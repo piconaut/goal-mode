@@ -5,6 +5,7 @@ import { PACKS, PROLOGUE_SCENARIOS, packOf } from '../../src/content/packs';
 import { MIDWEST_PROLOGUE, MIDWEST_PROLOGUE_GAME } from '../../src/content/prologue/game-prologue';
 import { MIDWEST, SCENARIOS } from '../../src/content/scenarios';
 import type { GameContent } from '../../src/content/types';
+import type { Scenario } from '../../src/sim/core/scenario';
 import { cardMechanisms } from '../../src/content/footprint';
 import { applyGameCommand, type GameCommand } from '../../src/game/commands';
 import { advance, newRun, requestChange, startDay } from '../../src/game/run';
@@ -138,30 +139,38 @@ describe('the prologue engine (PRO-02)', () => {
   // the consecutive-miss line. The same states end a Midwest run, which has neither guard.
   it('a written bill over the opex limit does not end the prologue, and it ends a Midwest run', () => {
     const bill = { month: 0, lines: [], total: 1_200_000 };
-    const atEnd = (r: RunState, sc: typeof MIDWEST, c: GameContent) =>
+    const atEnd = (r: RunState, sc: Scenario, c: GameContent) =>
       advance({ ...r, sim: { ...r.sim, cost: { ...r.sim.cost, bills: [bill] }, tick: TICKS_PER_DAY - 1 } }, sc, c, 1);
     const base = startDay(fresh(), content);
     const prologue = atEnd({ ...base, tutor: { ...base.tutor!, beat: 99 } }, MIDWEST_PROLOGUE, content);
-    expect(prologue.phase).not.toBe('GAMEOVER');
+    // The day really closed (the bill was read) and the run went on to the morning review.
+    expect(prologue.phase).toBe('REVIEW');
+    expect(prologue.endReason).toBeNull();
+    expect(prologue.billsSeen).toBe(1);
+    expect(prologue.reports.at(-1)!.day).toBe(0);
     expect(prologue.trust.Finance).toBeGreaterThanOrEqual(rules.trustFloor);
 
     const midwest = atEnd(startDay(newRun(MIDWEST, MIDWEST_GAME, 42), MIDWEST_GAME), MIDWEST, MIDWEST_GAME);
     expect(midwest.phase).toBe('GAMEOVER');
     expect(midwest.endReason).toContain('Opex overrun');
-  }, 60_000);
+  });
 
   it('a second consecutive batch miss does not end the prologue, and it ends a Midwest run', () => {
     const missed = { day: 0, jobs: 10, done: 9, criticalJobs: 2, criticalDone: 1, criticalEndSec: null, missedDeadline: true };
-    const atEnd = (r: RunState, sc: typeof MIDWEST, c: GameContent) =>
+    const atEnd = (r: RunState, sc: Scenario, c: GameContent) =>
       advance({ ...r, consecutiveBatchMisses: 1, sim: { ...r.sim, batch: { ...r.sim.batch, nights: [missed] }, tick: TICKS_PER_DAY - 1 } }, sc, c, 1);
     const base = startDay(fresh(), content);
     const prologue = atEnd({ ...base, tutor: { ...base.tutor!, beat: 99 } }, MIDWEST_PROLOGUE, content);
-    expect(prologue.phase).not.toBe('GAMEOVER');
+    // The night was read as a miss and it counted as the second one; the run went on anyway.
+    expect(prologue.phase).toBe('REVIEW');
+    expect(prologue.endReason).toBeNull();
+    expect(prologue.consecutiveBatchMisses).toBe(2);
+    expect(prologue.reports.at(-1)!.batchMissed).toBe(true);
 
     const midwest = atEnd(startDay(newRun(MIDWEST, MIDWEST_GAME, 42), MIDWEST_GAME), MIDWEST, MIDWEST_GAME);
     expect(midwest.phase).toBe('GAMEOVER');
     expect(midwest.endReason).toContain('Two consecutive batch deadline misses');
-  }, 60_000);
+  });
 
   it('the back-out list is empty for an unchanged run and has one line per changed setting', () => {
     const day1 = newRun(MIDWEST, MIDWEST_GAME, 42);

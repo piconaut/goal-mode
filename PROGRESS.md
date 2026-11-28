@@ -10,7 +10,7 @@ Size rule (under 450 lines, one line per status item): CLAUDE.md. Design: [SPEC.
 ## Current status
 
 Recent work, one line each (details in the PRs and Git history):
-- 2026-11-28: PRO-08 tests the two prologue loss conditions the first prologue test could not reach: a written bill over the opex limit and a second consecutive batch miss leave the prologue live (and floor trust), while the same states end a Midwest run; each case fails with its own guard removed (`endReason = null` in the prologue branch, `!inPrologue` on the consecutive-miss line), and compare is identical.
+- 2026-11-28: PRO-08 tests the two prologue loss conditions the first prologue test could not reach: a written bill over the opex limit and a second consecutive batch miss leave the prologue live (the opex day closes, reads the bill and leaves Finance at the floor; the miss counts as the second), while the same states end a Midwest run; each case fails with its own guard removed (`endReason = null` in the prologue branch, `!inPrologue` on the consecutive-miss line), and compare is identical.
 - 2026-11-28: PRO-03 adds the prologue UI shell (Ruth's panel, the spotlight and anchors, the top-bar date, the new-run offer and chapter list, put it back); compare identical. PRO-04 is ready; the prologue pauses here (Amy).
 - 2026-11-28: PRO-02 adds the prologue engine (scheduled cards, starting commands and cost, tutorial state and beats as stop ticks, prologue-only rules, back-out list, chapter replay, `play tutor`) on a two-beat test script; compare identical. PRO-03 is ready.
 - 2026-11-28: PRO-01 lets a scenario's calendar start on another day of the month (`monthDayAtStart`, default the 3rd); compare identical.
