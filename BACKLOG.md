@@ -230,18 +230,6 @@ goldens, bench hashes, bots or sweeps. Each PR pastes `npm run compare -- --base
 Harbourline bench hashes, and keeps the prologue out of `SCENARIOS`. Mentor text that states z/OS behaviour follows the
 design doc's §12 (an existing SPEC or research.md citation, or a `zos-docs` check).
 
-### PRO-08 · Test that no loss condition ends the prologue
-`list: prologue · status: ready · priority: high · size: S · area: game`
-
-Source: review of PR #518 (N1, 2026-11-28). The engine test "the trust floor holds … and no loss condition ends the
-prologue" (`tests/game/prologueEngine.test.ts`) still passes with `endReason = null` and the `!inPrologue` guard on
-the batch-miss line removed from `endDay` (`src/game/run.ts`): the trust floor alone keeps trust above zero, and
-`consecutiveBatchMisses` resets unless a miss happens that day. So the opex-overrun and two-batch-miss losses are
-untested, and the opex one matters once PRO-05 and PRO-06 seed the month and close a bill on Friday night. Add a case
-with a written bill over the opex limit and one with a batch miss on a day that starts with
-`consecutiveBatchMisses: 1`, each asserting the phase is not `GAMEOVER`, and the same two on a Midwest run asserting
-it is. Done when: each new case fails with its guard removed, and compare is identical.
-
 ### PRO-04 · Prologue Mon 26 and Tue 27, with the DDFLIMIT flaw
 `list: prologue · status: ready · priority: high · size: L · area: content`
 

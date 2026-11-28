@@ -133,6 +133,36 @@ describe('the prologue engine (PRO-02)', () => {
     for (const v of Object.values(r.trust)) expect(v).toBeGreaterThanOrEqual(rules.trustFloor);
   }, 60_000);
 
+  // PRO-08: the two loss conditions the first prologue test could not reach. Each case fails when its own guard is
+  // removed: the opex overrun by `endReason = null` in the prologue branch, the batch miss by the `!inPrologue` test on
+  // the consecutive-miss line. The same states end a Midwest run, which has neither guard.
+  it('a written bill over the opex limit does not end the prologue, and it ends a Midwest run', () => {
+    const bill = { month: 0, lines: [], total: 1_200_000 };
+    const atEnd = (r: RunState, sc: typeof MIDWEST, c: GameContent) =>
+      advance({ ...r, sim: { ...r.sim, cost: { ...r.sim.cost, bills: [bill] }, tick: TICKS_PER_DAY - 1 } }, sc, c, 1);
+    const base = startDay(fresh(), content);
+    const prologue = atEnd({ ...base, tutor: { ...base.tutor!, beat: 99 } }, MIDWEST_PROLOGUE, content);
+    expect(prologue.phase).not.toBe('GAMEOVER');
+    expect(prologue.trust.Finance).toBeGreaterThanOrEqual(rules.trustFloor);
+
+    const midwest = atEnd(startDay(newRun(MIDWEST, MIDWEST_GAME, 42), MIDWEST_GAME), MIDWEST, MIDWEST_GAME);
+    expect(midwest.phase).toBe('GAMEOVER');
+    expect(midwest.endReason).toContain('Opex overrun');
+  }, 60_000);
+
+  it('a second consecutive batch miss does not end the prologue, and it ends a Midwest run', () => {
+    const missed = { day: 0, jobs: 10, done: 9, criticalJobs: 2, criticalDone: 1, criticalEndSec: null, missedDeadline: true };
+    const atEnd = (r: RunState, sc: typeof MIDWEST, c: GameContent) =>
+      advance({ ...r, consecutiveBatchMisses: 1, sim: { ...r.sim, batch: { ...r.sim.batch, nights: [missed] }, tick: TICKS_PER_DAY - 1 } }, sc, c, 1);
+    const base = startDay(fresh(), content);
+    const prologue = atEnd({ ...base, tutor: { ...base.tutor!, beat: 99 } }, MIDWEST_PROLOGUE, content);
+    expect(prologue.phase).not.toBe('GAMEOVER');
+
+    const midwest = atEnd(startDay(newRun(MIDWEST, MIDWEST_GAME, 42), MIDWEST_GAME), MIDWEST, MIDWEST_GAME);
+    expect(midwest.phase).toBe('GAMEOVER');
+    expect(midwest.endReason).toContain('Two consecutive batch deadline misses');
+  }, 60_000);
+
   it('the back-out list is empty for an unchanged run and has one line per changed setting', () => {
     const day1 = newRun(MIDWEST, MIDWEST_GAME, 42);
     const end = fresh();
