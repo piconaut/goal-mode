@@ -35,7 +35,7 @@ import { requestOperation } from './operations';
 import { requestEventReply } from './run/events';
 import { requestBackout } from './run/otherTeamChanges';
 import { MECHANISMS, TRIGGERS } from './sla';
-import { dueBeat, enterBeat, progressTutor, tutorAck, tutorHint, tutorNote } from './tutor/engine';
+import { beatsOf, dueBeat, enterBeat, progressTutor, tutorAck, tutorHint, tutorNote } from './tutor/engine';
 import { canRefile, recordFiling, withdrawRca } from './tutor/rules';
 import { alsoAcceptedOf, groupAcceptedOf, rcaAnswerText, rcaGroupOf } from './run/rca';
 import { TRIGGER_LABEL } from '../content/rca';
@@ -110,9 +110,21 @@ export function applyGameCommand(
   // A prologue step completes however the player gets there: every command re-checks the current beat's steps. A beat
   // due at the briefing's own 06:00 (W1, H1) enters here, because the clock only runs in the live day (§11.3).
   let r = progressTutor(out.run, content.prologue);
+  // A beat due at the briefing's own 06:00 (W1, H1) or at the review's (F3, F6, F7) enters here, because the clock
+  // only runs in the live day (§11.3) and the day-end hook enters just one review beat. In the review only a review
+  // beat is entered: the next timed beat belongs to the morning the draft starts.
   if (r.phase === 'BRIEFING') {
     const due = dueBeat(r, content.prologue, false);
     if (due !== null) r = enterBeat(r, content.prologue, due);
+  } else if (r.phase === 'REVIEW') {
+    const next = beatsOf(content.prologue)[r.tutor!.beat + 1]?.beat;
+    // Only once the current review beat is finished: several beats can share the review's 06:00, and a jump would skip
+    // the open one's steps.
+    const finished = r.tutor!.step >= (beatsOf(content.prologue)[r.tutor!.beat]?.beat.steps.length ?? 0);
+    if (finished && next?.when?.id === 'phase' && next.when.args?.phase === 'REVIEW') {
+      const due = dueBeat(r, content.prologue, true);
+      if (due !== null) r = enterBeat(r, content.prologue, due);
+    }
   }
   return { ...out, run: r };
 }

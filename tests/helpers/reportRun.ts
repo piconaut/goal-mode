@@ -377,12 +377,16 @@ const emptyLparSum = (): LparSum => ({ deliveredCp: 0, effectiveCp: 0, effective
 
 /** Runs the scenario from 06:00 through the stress phases, then on into the evening batch until `nightUntilHour`
  * hours after the day's start. */
-export function runReportScenario(scenario: Scenario, seed = 7, nightUntilHour = 16): ReportRun {
+export function runReportScenario(scenario: Scenario, seed = 7, nightUntilHour = 16, start?: RunState): ReportRun {
   // The scenario's own game content without its event deck: the stress comes from the phases below, so a new
   // card cannot change what this suite covers. (A scenario with no pack yet runs on the default pack's budgets,
-  // which the reports don't depend on.)
-  const content: GameContent = { ...packOf(scenario.id).game, events: [] };
-  let run = startDay(newRun(scenario, content, seed), content);
+  // which the reports don't depend on.) A scheduled prologue's cards are stripped with the deck.
+  const content: GameContent = { ...packOf(scenario.id).game, events: [], scheduledCards: undefined };
+  // An extra fixture can begin from a state built elsewhere (the prologue reference week's end), with the tutorial
+  // off: its beats would stop the clock this suite drives tick by tick.
+  let run = start
+    ? startDay({ ...start, phase: 'BRIEFING', tutor: undefined, draft: null, pendingCommands: [] }, content)
+    : startDay(newRun(scenario, content, seed), content);
   const out: ReportRun = { scenario, content, seed, intervals: [], windows: [], hours: [], phases: [], tfpStart: null, final: run, dayReports: [], reportClassOf: {}, resourceGroup: null };
   const note = { reportClassOf: out.reportClassOf, resourceGroup: null as ReportRun['resourceGroup'] };
 

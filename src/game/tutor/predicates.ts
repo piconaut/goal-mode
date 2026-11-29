@@ -37,6 +37,8 @@ export const TUTOR_PREDICATES: Record<string, Predicate> = {
   asked: (run, args) => (run.inquiries?.asked ?? []).some((k) => k === String(args.topic) || k.startsWith(`${String(args.topic)}|`)),
   /** The scripted change failure has happened in a named beat (§5.3 W4). */
   scriptedFailed: (run, args) => (run.tutor?.scriptedFailures ?? []).includes(String(args.beat)),
+  /** No critical batch job is left abended (the abend beat's restart, §5.5 F5). */
+  jobRestarted: (run) => !run.sim.batch.jobs.some((j) => j.status === 'ABENDED' && j.def.critical),
   /** A CICS region on this image was recycled (§5.4 H2): an operations fix with nothing to undo. */
   recycled: (run, args) => (run.sim.cicsRecycles ?? []).some((r) => str(args, 'lparId') === undefined || r.lparId === str(args, 'lparId')),
   /** Every value the lesson's undo base holds is back to its start-of-beat value (W5, H3). No base = nothing to undo. */

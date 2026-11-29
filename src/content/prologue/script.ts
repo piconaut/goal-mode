@@ -18,6 +18,7 @@ const CAP_RELIEVED_OR_RIDE = {
 
 export const PROLOGUE_SCRIPT: PrologueRules = {
   ...PROLOGUE_TUNING,
+  end: { title: 'Production is yours', reason: 'Ruth retires today. The month is closed and the plant is handed over; on Monday it is yours.' },
   rcaExpect: [
     {
       chapter: 'TUE',
@@ -36,6 +37,12 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
       mechanism: 'THREAD_LIMIT',
       trigger: 'APPLICATION_ERROR',
       accepted: { mechanisms: ['THREAD_LIMIT', 'STORAGE'], triggers: ['APPLICATION_ERROR'] },
+    },
+    {
+      chapter: 'FRI',
+      mechanism: 'CPU_PRIORITY',
+      trigger: 'RUNAWAY_WORK',
+      accepted: { mechanisms: ['CPU_PRIORITY', 'CPU_CAPACITY', 'ROUTING'], triggers: ['RUNAWAY_WORK', 'POLICY'] },
     },
   ],
   chapters: [
@@ -428,6 +435,114 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             },
             { id: 'H5.reply', say: 'That DASD pin was not counted: the reply calls the value unremarkable. A pin counts only if it is about the hurt work, its server or its host, in the incident window, and notable. I set you up: everybody pins the scary number once. A normal LCU was not why the work queued for a task slot.', done: { id: 'ack' }, hints: [] },
             { id: 'H5.draft', say: 'The draft: pick one opportunity, or skip it. Every evening you get to choose one.', done: { id: 'drafted' }, hints: ['The draft is at the bottom of the review.'] },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'FRI',
+      day: 4,
+      title: 'Fri 30 · Nights and the long game',
+      beats: [
+        {
+          id: 'F1',
+          at: { day: 4, time: '06:00' },
+          grantTools: ['CAP_PLANNER', 'WHAT_IF', 'ALERTS', 'AUTOMATION', 'AIOPS'],
+          steps: [
+            {
+              id: 'F1.undo', say: 'Before anything else: yesterday\'s CICS settings are still changed. Put them back now, as a normal change at 06:00. Storage is a budget the other regions share.', target: 'changes.cics',
+              precondition: { id: 'undoPending', args: { scope: 'cics' } },
+              skipSay: 'The recycle left nothing behind, so there is nothing to put back.', done: { id: 'undoDone', args: { scope: 'cics' } },
+              hints: ['Restore the region settings and the routing to their start-of-day values.'],
+            },
+            { id: 'F1.tools', say: 'My last Friday. Capacity planner, What-if, Alerting rules, Automation and AIOps are on today, on my cost centre. They go when the month closes, so have a look at them now.', done: { id: 'ack' }, hints: [] },
+            {
+              id: 'F1.whatif', say: 'If we hadn\'t taken that cap out on Tuesday, what would today look like? Run the what-if with an empty basket and read the comparison: SLA hours, the batch end, the R4HA peak and the MLC estimate. It costs an engineer-hour.',
+              done: { id: 'noted', args: { kind: 'whatif' } },
+              hints: ['The briefing has the What-if button.', 'Run it as planned, with no extra changes.'],
+            },
+            { id: 'F1.planner', say: 'Capacity planner: the R4HA forecast with its widening bands. This is the conversation you will have with Finance in a few weeks.', target: 'tab.analytics', done: { id: 'ack' }, hints: ['Analytics, the planner chart.'] },
+            { id: 'F1.projects', say: 'Change Desk, Projects: multi-day improvements. Threadsafe CICS, zIIP-enable Java, SQL tuning. They pay off in weeks, not hours. Booking one is optional: it would start Monday under your name, and it is not carried over.', target: 'changes.projects', done: { id: 'ack' }, hints: ['Change Desk, Projects.'] },
+            { id: 'F1.alerts', say: 'Monitor III, Alerting rules: you can page yourself when a critical job abends, or when a PI crosses a line. A page at night costs the team its sleep; that is the price of being told.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, then Alerting rules.'] },
+          ],
+        },
+        {
+          id: 'F2',
+          at: { day: 4, time: '10:15' },
+          steps: [
+            { id: 'F2.card', say: 'This one is yours. I am getting coffee. An ad-hoc query on the BI thread is burning a CP and it will not stop by itself.', target: 'tab.console', done: { id: 'ack' }, hints: ['The incidents panel names the service.'] },
+            { id: 'F2.aiops', say: 'AIOps puts its top hypothesis on the incident card, with a confidence. It is right more often than it is wrong. That is not the same as right.', target: 'tab.console', done: { id: 'ack' }, hints: ['Read the hypothesis and its confidence on the card.'] },
+            { id: 'F2.diag', say: 'PROCU: the ad-hoc work\'s IIPCP time is on PROD2\'s general CPs. There is no zIIP there, so zIIP-eligible Db2 time pays general rates. That is a capacity story, not a priority one.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, PROCU.'] },
+            {
+              id: 'F2.fix', say: 'Stop it or shape it: cancel the thread from the card, or make a WLM change for the ad-hoc work. Either is a fair answer. The cancel costs hours and some Digital trust; the change lands on the handover back-out list. Or say you will let it run out.',
+              // The card ends when the player cancels the thread, when a WLM change makes it tolerable and it runs
+              // out, or when the player says they are done watching (design §5.5 F2: "no step tells the player which").
+              done: { id: 'anyOf', args: { refs: JSON.stringify([{ id: 'cardEnded', args: { card: 'RUNAWAY' } }, { id: 'noted', args: { kind: 'choice', ref: 'let-runaway-run' } }]) } },
+              choice: { label: 'Let it run out', noteKind: 'choice', ref: 'let-runaway-run' },
+              hints: ['The card offers the cancel.', 'Or Change Desk, WLM: cap or lower the ad-hoc work for the day.'],
+            },
+            { id: 'F2.check', say: 'Look again: is the CP back? If you changed the policy, check the work is running in it; if you cancelled, the thread is gone and the BI end rate is flat again.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, PROCU and the heat map.'] },
+          ],
+        },
+        {
+          id: 'F4',
+          at: { day: 4, time: '18:00' },
+          steps: [
+            { id: 'F4.batch', say: 'SMF 30 batch: last night\'s critical path as a Gantt, initiator queue time against elapsed. Batch is a chain: as fast as its slowest link and its longest wait for an initiator. Tonight\'s chain is longer, because it is month-end.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, batch (SMF 30).'] },
+            { id: 'F4.classes', say: 'Change Desk, Batch and operations: the job classes and their initiators, and Routing. Look, do not change. A night is won or lost by how many initiators the critical work can reach.', target: 'changes.ops', done: { id: 'ack' }, hints: ['Change Desk, Batch and operations.'] },
+            { id: 'F4.tso', say: 'And TSO: the team\'s own goal. If TSO gets slow, everything we do takes longer, including the work that keeps the bank running.', done: { id: 'ack' }, hints: [] },
+          ],
+        },
+        {
+          id: 'F5',
+          at: { day: 4, time: '01:50' },
+          steps: [
+            { id: 'F5.page', say: 'That is the page. A critical job abended at 01:40 and operations will not restart it without you.', target: 'tab.console', done: { id: 'ack' }, hints: ['The batch panel shows the abended job.'] },
+            { id: 'F5.diag', say: 'Which job, and how much slack is left before the six o\'clock deadline? Read the window before you touch it.', target: 'tab.console', done: { id: 'ack' }, hints: ['The batch Gantt and the projected critical end.'] },
+            {
+              id: 'F5.restart', say: 'Find out why it abended before it abends again. Tonight, just restart it.',
+              done: { id: 'jobRestarted' },
+              hints: ['The batch panel, the abended job, Restart.', 'A restarted job rejoins the critical path where it stopped.'],
+            },
+            { id: 'F5.auto', say: 'Automation: one rule can restart a critical job once when it abends. It can misfire, and it is still cheaper than waking you for a restart.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, Automation rules.'] },
+            { id: 'F5.night', say: 'Now let the night run. If it makes six, no incident is the best RCA. If it misses, the review will have one more for you.', done: { id: 'ack' }, hints: [] },
+          ],
+        },
+        {
+          id: 'F3',
+          at: { day: 5, time: '06:00' },
+          when: { id: 'phase', args: { phase: 'REVIEW' } },
+          steps: [
+            { id: 'F3.form', say: 'Friday\'s review, RCA #4. The runaway is this one: the ad-hoc work on PROD2, this morning\'s window. Fill it in alone, and I will comment after the reply.', done: { id: 'ack' }, hints: [] },
+            { id: 'F3.file', say: 'File it.', done: { id: 'rcaFiledToday' }, hints: [] },
+            { id: 'F3.reply', say: 'Read the reply\'s own lines. A runaway is a capacity problem: one query took the CPs the rest of the work could have had. The fix is the query or the policy, never the machine.', done: { id: 'ack' }, hints: [] },
+          ],
+        },
+        {
+          id: 'F6',
+          at: { day: 5, time: '06:00' },
+          when: { id: 'phase', args: { phase: 'REVIEW' } },
+          steps: [
+            { id: 'F6.bill', say: 'The month closed at midnight. Finance, Bills: the peak R4HA, the hour that set it, the products, the total against the opex budget, and the SCRT report.', target: 'tab.finance', done: { id: 'ack' }, hints: ['Finance, Bills.'] },
+            {
+              id: 'F6.peak', say: 'Read the peak from the bill itself: the hour that set it, and the work that was running then. If your week set it, say which hour and own it. If the 12th still holds it, your week did not move it, and that is a good week.',
+              done: { id: 'ack' }, hints: ['The bill names the hour that set the peak.'],
+            },
+            { id: 'F6.monday', say: 'Next month\'s bill starts Monday. It is yours.', done: { id: 'ack' }, hints: [] },
+          ],
+        },
+        {
+          id: 'F7',
+          at: { day: 5, time: '06:00' },
+          when: { id: 'phase', args: { phase: 'REVIEW' } },
+          handover: true,
+          endRun: true,
+          steps: [
+            { id: 'F7.card', say: 'The week report card: the score, the RCAs you filed, the changes you made and the ones you took back out.', done: { id: 'ack' }, hints: [] },
+            { id: 'F7.note', say: 'My handover note is in your inbox: what I learned, the three habits, what is still in, and what I never got round to. It is addressed to you; read it.', target: 'tab.inbox', done: { id: 'ack' }, hints: ['Inbox, Ruth\'s handover note.'] },
+            { id: 'F7.notebook', say: 'My notebook is in the Codex now: one page per lesson, in my words. It stays with you after this week.', target: 'tab.codex', done: { id: 'ack' }, hints: ['Codex, Ruth\'s notebook.'] },
+            { id: 'F7.unlocks', say: 'Two things from my desk are yours: the amber terminal and my pager. They are in the settings, and they are yours to keep.', done: { id: 'ack' }, hints: [] },
+            { id: 'F7.end', say: 'Production is yours on Monday. The new-run screen is behind this one: start with Story, and take the corner tutorial. I will be on a beach.', done: { id: 'ack' }, hints: [] },
           ],
         },
       ],

@@ -142,6 +142,10 @@ export interface TutorBeat {
   captureUndo?: 'hardware' | 'cics';
   /** Tools Ruth turns on for this beat on her cost centre, as the draft's TOOL_TRIAL does (§8.2; ignored if owned). */
   grantTools?: string[];
+  /** The handover (§3.2, §5.5 F7): entering this beat writes Ruth's note, with the back-out list, to the inbox. */
+  handover?: true;
+  /** The prologue ends when this beat's last step completes (§5.5 F7): VICTORY, with the content's own end text. */
+  endRun?: true;
 }
 
 export interface TutorChapter {
@@ -164,6 +168,8 @@ export interface PrologueRules {
   /** What each chapter's RCA must find, measured from the script's own run (§11.5). The test compares the truth
    *  engine's primary and accepted answers with these, so mentor text cannot drift ahead of the sim. */
   rcaExpect?: PrologueRcaExpect[];
+  /** The prologue's own end text (§5.5): the quarter is not a quarter, and no Regulator review can follow it. */
+  end?: { title: string; reason: string };
 }
 
 /** One chapter's expected RCA answers (§5.2 T6, §11.5): the truth engine's primary answer and its accepted set. */

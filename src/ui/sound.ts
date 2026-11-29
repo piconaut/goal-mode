@@ -24,5 +24,12 @@ export const pagerChime = () => {
   tone(660, 0.2, 0.25, 0.15);
 };
 
+/** Ruth's pager: three rising-falling notes, a little brighter than the default chime (design §8.3). */
+export const ruthPager = () => {
+  tone(1046, 0, 0.12, 0.14);
+  tone(1318, 0.14, 0.12, 0.14);
+  tone(1046, 0.28, 0.2, 0.14);
+};
+
 /** Barely-there tick at each simulated hour boundary. */
 export const hourTick = () => tone(1400, 0, 0.03, 0.03);

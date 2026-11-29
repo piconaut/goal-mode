@@ -173,15 +173,14 @@ describe('the prologue engine (PRO-02)', () => {
   });
 
   it('the back-out list is empty for an unchanged run and has one line per changed setting', () => {
-    const day1 = newRun(MIDWEST, MIDWEST_GAME, 42);
     const end = fresh();
-    expect(backoutList(end, day1)).toEqual([]);
+    expect(backoutList(end, MIDWEST)).toEqual([]);
     const lpars = end.sim.config.lpars.map((l) => (l.id === 'PROD1' ? { ...l, memoryGb: l.memoryGb + 16 } : l));
     const changed = { ...end, sim: { ...end.sim, config: { ...end.sim.config, lpars, rmfIntervalMin: 15 } } };
-    const prod1 = day1.sim.config.lpars.find((l) => l.id === 'PROD1')!;
-    expect(backoutList(changed, day1)).toEqual([
+    const prod1 = MIDWEST.world.lpars.find((l) => l.id === 'PROD1')!;
+    expect(backoutList(changed, MIDWEST)).toEqual([
       `LPAR PROD1 memoryGb: ${prod1.memoryGb} → ${prod1.memoryGb + 16}`,
-      `RMF interval: ${day1.sim.config.rmfIntervalMin} → 15`,
+      `RMF interval: ${MIDWEST.world.rmfIntervalMin} → 15`,
     ]);
   });
 
@@ -198,9 +197,10 @@ describe('the prologue engine (PRO-02)', () => {
     // The reference log itself completes every step: the emergency change is applied before the next step is
     // recorded, so chapter replay and skip start from a played week, not a skipped one.
     // PRO-05's undo steps skip when nothing is left in (the reference removes the cap on Tuesday and recycles the
-    // AORs), and W1's two fix steps skip once the cap is already out: four stated skips, nothing else.
+    // AORs), F1's carried undo skips for the same reason, and W1's two fix steps skip once the cap is already out:
+    // five stated skips, nothing else.
     expect(a.run.tutor!.done.filter((d) => d.startsWith('skipped:')).sort()).toEqual(
-      ['skipped:W1.fix', 'skipped:W1.raise', 'skipped:H1.undo', 'skipped:H3.undo'].sort(),
+      ['skipped:W1.fix', 'skipped:W1.raise', 'skipped:H1.undo', 'skipped:H3.undo', 'skipped:F1.undo'].sort(),
     );
     const tue = replayToChapter(log, 'TUE').run;
     expect(tue.day).toBe(1);

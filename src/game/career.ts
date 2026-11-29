@@ -11,9 +11,20 @@ export interface CareerState {
   runs: number;
   wins: number;
   bestPoints: number;
+  /** The shadow week's one-off reward has been paid (PRO-06, design §8.3). Absent on older careers. */
+  prologueXp?: boolean;
 }
 
 export const EMPTY_CAREER: CareerState = { version: 1, xp: 0, runs: 0, wins: 0, bestPoints: 0 };
+
+/** What finishing the shadow week is worth once (design §8.3): about five played days on Normal, too small to move
+ *  the unlock curve. It is not a main-game run, so it does not count in `runs` or `wins`. */
+export const PROLOGUE_XP = 50;
+
+export function recordPrologue(c: CareerState): { career: CareerState; awarded: number } {
+  if (c.prologueXp) return { career: c, awarded: 0 };
+  return { career: { ...c, xp: c.xp + PROLOGUE_XP, prologueXp: true }, awarded: PROLOGUE_XP };
+}
 
 export function runXp(rep: EndReport, difficulty: DifficultyId): number {
   const base = rep.daysPlayed * CAREER_XP.perDay + (rep.victory ? CAREER_XP.victory : 0) + CAREER_XP.grade[rep.grade];

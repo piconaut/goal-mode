@@ -54,7 +54,9 @@ export const MIDWEST_PROLOGUE_GAME: GameContent = {
   otherTeamChanges: undefined,
   startingFixes: undefined,
   story: PROLOGUE_STORY,
-  maxDays: 5,
+  // Five played days, and Friday's night is played inside day 4; the review after it is Saturday 06:00, where F7
+  // ends the week. The day count is a fallback only (handover never taken).
+  maxDays: 6,
   scheduledCards: PROLOGUE_CARDS,
   startingCommands: PROLOGUE_STARTING_COMMANDS,
   // The 1st–25th of the month before Day 1, seeded so the bill has a history (§8.4). FICTIONAL; no other pack sets it.
