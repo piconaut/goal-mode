@@ -90,11 +90,11 @@ export function Wlm({ v, game, rulesOpen, toggleRules }: { v: ViewModel; game: G
       <div className="form">
         <button
           className="primary"
-          disabled={(!game.pending && !jsonEdited) || !p.ok}
-          title={p.reason ?? undefined}
+          disabled={(!game.pending && !jsonEdited) || !p.ok || v.watchOnly}
+          title={v.watchOnly ? 'Monday we watch: the Change Desk does not submit on the shadow week\'s Monday' : p.reason ?? undefined}
           onClick={() => (jsonEdited ? game.send({ type: 'ACTIVATE_JSON', json }) : game.send({ type: 'ACTIVATE_PENDING' }))}
         >
-          Install &amp; activate{jsonEdited ? ' (edited JSON)' : game.pending ? ` ${game.pending.policyName}` : ''} · {costText(p)}
+          {v.watchOnly ? 'Monday we watch' : <>Install &amp; activate{jsonEdited ? ' (edited JSON)' : game.pending ? ` ${game.pending.policyName}` : ''} · {costText(p)}</>}
         </button>
         {(game.pending || jsonEdited) && (
           <button
@@ -165,11 +165,11 @@ export function PolicySchedule({ v, game }: { v: ViewModel; game: GameHandle }) 
               <span className="form" style={{ gap: 6 }}>
                 <button
                   aria-label={`Activate policy ${p.name} now`}
-                  disabled={!activation.ok || p.name === (v.plannedPolicy?.policyName ?? v.policyName)}
-                  title={activation.reason ?? undefined}
+                  disabled={!activation.ok || p.name === (v.plannedPolicy?.policyName ?? v.policyName) || v.watchOnly}
+                  title={v.watchOnly ? 'Monday we watch: the Change Desk does not submit on the shadow week\'s Monday' : activation.reason ?? undefined}
                   onClick={() => game.send({ type: 'ACTIVATE_SAVED_POLICY', name: p.name })}
                 >
-                  Activate now · {costText(activation)}
+                  {v.watchOnly ? 'Monday we watch' : <>Activate now · {costText(activation)}</>}
                 </button>
                 <button aria-label={`Load policy ${p.name} into the editor`} onClick={() => game.send({ type: 'LOAD_SAVED_POLICY', name: p.name })}>
                   Load into editor

@@ -67,12 +67,18 @@ export const hourOfText = (at: string): number => {
 };
 
 /** A day's cards: the scheduled ones when the content has a schedule (PRO-02), otherwise the draw. */
-function cardsOf(run: RunState, content: GameContent, day: number): { def: EventDef; hour: number; durationHours?: number | null; severity?: number }[] {
+function cardsOf(run: RunState, content: GameContent, day: number): { def: EventDef; hour: number; durationHours?: number | null; severity?: number; forewarning?: string | null }[] {
   if (!content.scheduledCards) return pickEvents(run, content, day, streamRng(run.seed, 'events', day));
   return content.scheduledCards.filter((s) => s.day === day).map((s) => {
     const def = content.events.find((d) => d.id === s.card);
     if (!def) throw new Error(`Scheduled card ${s.card} is not in the content's events`);
-    return { def, hour: hourOfText(s.at), ...(s.durationHours !== undefined ? { durationHours: s.durationHours } : {}), ...(s.severity !== undefined ? { severity: s.severity } : {}) };
+    return {
+      def,
+      hour: hourOfText(s.at),
+      ...(s.durationHours !== undefined ? { durationHours: s.durationHours } : {}),
+      ...(s.severity !== undefined ? { severity: s.severity } : {}),
+      ...(s.forewarning !== undefined ? { forewarning: s.forewarning } : {}),
+    };
   });
 }
 
@@ -83,7 +89,7 @@ export function drawEvents(run: RunState, content: GameContent, day: number): Ru
   const profiles = content.scheduledCards ? [] : content.otherTeamChanges ?? [];
   const notices: { def: OtherTeamChangeDef; startTick: number; endTick: number | null; uid?: string }[] = [];
   let r = run;
-  for (const { def, hour, durationHours, severity } of picked) {
+  for (const { def, hour, durationHours, severity, forewarning } of picked) {
     const profile = profileOf(profiles, def.id);
     const scheduledTick = changeTick(day, hour);
     // Repeat rollouts share their card's effect. Let the previous rollout finish before the new one can change it.
@@ -113,7 +119,10 @@ export function drawEvents(run: RunState, content: GameContent, day: number): Ru
       r = { ...r, bonusHours: [...r.bonusHours, { hours: def.hoursDelta, untilDay: day + days }], hoursLeft: Math.max(0, r.hoursLeft + def.hoursDelta) };
     }
     if (profile) notices.push({ def: profile, startTick, endTick, uid: ev.uid });
-    else if (def.forewarning) r = msg(r, 'Inbox', `For day ${day + 1}`, def.forewarning, day, def.reply ? ev.uid : undefined);
+    else {
+      const warn = forewarning === undefined ? def.forewarning : forewarning;
+      if (warn) r = msg(r, 'Inbox', `For day ${day + 1}`, warn, day, def.reply ? ev.uid : undefined);
+    }
   }
   if (profiles.length) {
     // Sample the same deck and rollout windows with a separate seed stream. This avoids pairing a routine notice

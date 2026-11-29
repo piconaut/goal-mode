@@ -4,6 +4,7 @@ import { HARBOURLINE_EVENTS } from '../../src/content/events/harbourline-events'
 import { MIDWEST_EVENTS } from '../../src/content/events/midwest-events';
 import { MIDWEST_GAME } from '../../src/content/game-midwest';
 import { MIDWEST } from '../../src/content/scenarios';
+import { MIDWEST_PROLOGUE, MIDWEST_PROLOGUE_GAME } from '../../src/content/prologue/game-prologue';
 import { PROJECTS } from '../../src/content/projects';
 import { TOOLS } from '../../src/content/tools';
 import { codexDiscovered } from '../../src/game/codex';
@@ -48,5 +49,18 @@ describe('Codex', () => {
     expect(codexDiscovered(noteReportOpened(r, 'WLM_SUMMARY'))).toContain('end-rate');
     const withEvent = { ...r, events: [{ ...({} as (typeof r.events)[number]), defId: 'DASD_DEGRADED', started: true }] };
     expect(codexDiscovered(withEvent)).toContain('hyperpav');
+  });
+
+  it('Ruth\'s notebook pages are prologue-only and appear on their own day (PRO-04)', () => {
+    const r = newRun(MIDWEST, { ...MIDWEST_GAME, events: [] }, 7);
+    expect(codexDiscovered(r)).not.toContain('ruth-notebook-mon');
+    expect(codexDiscovered(r)).not.toContain('ruth-notebook-tue');
+    const monday = newRun(MIDWEST_PROLOGUE, MIDWEST_PROLOGUE_GAME, 12);
+    expect(codexDiscovered(monday)).toContain('ruth-notebook-mon');
+    // Tuesday's page would give the diagnosis away on Monday, so it waits for Tuesday's first beat.
+    expect(codexDiscovered(monday)).not.toContain('ruth-notebook-tue');
+    const tuesday = { ...monday, tutor: { ...monday.tutor!, chapter: 1 } };
+    expect(codexDiscovered(tuesday)).toContain('ruth-notebook-tue');
+    expect(codexDiscovered(tuesday)).toContain('ruth-notebook-mon');
   });
 });

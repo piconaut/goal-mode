@@ -1,26 +1,24 @@
-// The optional guided prologue, the shadow week (docs/prologue-design.md, BACKLOG list `prologue`). PRO-02 ships the
-// engine with a two-beat test script; the chapters' content (Mon 26 … Fri 30) arrives with PRO-04 … PRO-06. The
-// scenario is registered in `PROLOGUE_SCENARIOS`, never in `SCENARIOS` or `PACKS`, so goldens, bench, bots, sweeps and
-// the balance gate never see it.
+// The optional guided prologue, the shadow week (docs/prologue-design.md, BACKLOG list `prologue`). PRO-02 shipped the
+// engine; PRO-03 the UI shell; PRO-04 the first two chapters, Ruth's flaw and Tuesday's campaign. The scenario is
+// registered in `PROLOGUE_SCENARIOS`, never in `SCENARIOS` or `PACKS`, so goldens, bench, bots, sweeps and the balance
+// gate never see it.
 import type { Scenario } from '../../sim/core/scenario';
 import { MIDWEST_GAME } from '../game-midwest';
 import { MIDWEST } from '../scenarios';
 import type { GameContent, PrologueRules } from '../types';
+import { PROLOGUE_STARTING_COMMANDS } from './flaw';
+import { PROLOGUE_CARDS, PROLOGUE_STORY } from './schedule';
+import { PROLOGUE_SCRIPT } from './script';
 
 /** Midwest's plant as is (§11.1); only the calendar moves: Monday the 26th of the month before Day 1. */
 export const MIDWEST_PROLOGUE: Scenario = { ...MIDWEST, id: 'midwest-prologue', monthDayAtStart: 26 };
 
-export const PROLOGUE_TUNING = {
-  // FICTIONAL: high enough that no prologue day can end near a loss; the week's trust still moves visibly.
+/** The engine's own test script: one chapter, two beats. PRO-04 shipped the real chapters above; this stays because
+ *  the engine tests exercise beats at controlled times, not the content's. */
+export const PROLOGUE_TEST_SCRIPT: PrologueRules = {
   trustFloor: 20,
   refilesPerRca: 1,
-  // FICTIONAL: "breaks the system badly" (§6.4): an SLA hour this far down is no tuning slip.
   putBackAttainmentPct: 50,
-} as const;
-
-/** The engine's test script: one chapter, two beats (PRO-02). */
-export const PROLOGUE_TEST_SCRIPT: PrologueRules = {
-  ...PROLOGUE_TUNING,
   chapters: [{
     id: 'MON',
     day: 0,
@@ -51,11 +49,21 @@ export const PROLOGUE_TEST_SCRIPT: PrologueRules = {
 
 export const MIDWEST_PROLOGUE_GAME: GameContent = {
   ...MIDWEST_GAME,
-  // The cards stay Midwest's defs (footprints, truth, fixes) but none is drawn: only the schedule starts them.
+  // The cards stay Midwest's defs (footprints, truth, fixes) but only the schedule starts them.
   otherTeamChanges: undefined,
   startingFixes: undefined,
-  story: [],
+  story: PROLOGUE_STORY,
   maxDays: 5,
-  scheduledCards: [],
+  scheduledCards: PROLOGUE_CARDS,
+  startingCommands: PROLOGUE_STARTING_COMMANDS,
+  prologue: PROLOGUE_SCRIPT,
+};
+
+/** The engine's test content: the same pack with the controlled two-beat script and neither the flaw nor the
+ *  campaign, so an engine test starts from the plant as it is (the chapter tests own the content). */
+export const MIDWEST_PROLOGUE_TEST_GAME: GameContent = {
+  ...MIDWEST_PROLOGUE_GAME,
   prologue: PROLOGUE_TEST_SCRIPT,
+  startingCommands: undefined,
+  scheduledCards: [],
 };

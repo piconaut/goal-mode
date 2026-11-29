@@ -12,8 +12,10 @@ export interface CodexEntry {
   category: 'WLM' | 'PR/SM' | 'Capacity & cost' | 'Subsystems' | 'I/O & CF' | 'Measurement';
   body: string;
   sources: CodexSource[];
-  /** How it is discovered: known from the start, or on buying a tool, opening a report kind, or an event. */
-  discover: { start?: boolean; tools?: string[]; reports?: string[]; events?: string[]; flags?: CodexFlag[] };
+  /** How it is discovered: known from the start, on buying a tool, opening a report kind, an event, a run flag, or
+   *  in the guided prologue from a chapter on (Ruth's notebook pages, §9; the number is the chapter index, so a
+   *  page is not readable before its day). */
+  discover: { start?: boolean; tools?: string[]; reports?: string[]; events?: string[]; flags?: CodexFlag[]; prologue?: number };
 }
 
 const ABCS_WLM: CodexSource = { label: 'IBM Redbook SG24-7621, ABCs of z/OS System Programming Vol. 12 (WLM)', url: 'https://www.redbooks.ibm.com/redbooks/pdfs/sg247621.pdf' };
@@ -214,15 +216,38 @@ export const CODEX: CodexEntry[] = [
     discover: { start: true },
   },
   {
+    id: 'ruth-notebook-mon',
+    title: "Ruth's notebook: Monday",
+    category: 'WLM',
+    body: 'Read the room before you touch anything. A period’s PI below 1 means it meets its goal; a PI above 1 means it misses, and a class can be missing its goal for hours without the business noticing. An SLA breach is what makes an incident. The bank’s services are measured at the edge (the transaction), not at the machine, so a busy CP and an unhappy customer are different questions.',
+    sources: [
+      { label: 'IBM Redbook SG24-7621, ABCs of z/OS System Programming Vol. 12 (WLM), PDF p.95 (printed 83) §3.6: the performance index (PI > 1 misses the goal, PI < 1 beats it)', url: 'https://www.redbooks.ibm.com/redbooks/pdfs/sg247621.pdf#page=95' },
+      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management (SC34-2662), PDF p.71 (printed 51): an SLA\'s end-to-end response time versus the system response time WLM manages', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=71' },
+    ],
+    discover: { prologue: 0 },
+  },
+  {
+    id: 'ruth-notebook-tue',
+    title: "Ruth's notebook: Tuesday",
+    category: 'WLM',
+    body: 'A resource group maximum is enforced whether or not the machine is busy: work above it sleeps, and the sleep shows as CAP delay in WLMGL and as RG-Cap in Monitor III DELAY. That is how you tell a cap from a crowded CEC: the hurt class is delayed, the image still has room, and the resource group in the policy names the culprit. Caps are a fine tool. A cap nobody remembers is not.',
+    sources: [
+      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management (SC34-2662), PDF p.57 (printed 37): resource-group maximum', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=57' },
+      { label: 'IBM, z/OS 3.1 RMF Report Analysis (SC34-2665-60), PDF p.540 (printed 500): WLMGL capping delay', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/erbb500_v3r1.pdf#page=540' },
+      { label: 'IBM, z/OS 3.1 RMF Report Analysis (SC34-2665-60), PDF p.110 (printed 70): Monitor III DELAY and RG-Cap', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/erbb500_v3r1.pdf#page=110' },
+    ],
+    discover: { prologue: 1 },
+  },
+  {
     id: 'resource-groups',
     title: 'Resource groups (minimum and maximum)',
     category: 'WLM',
     body: 'A resource group limits or protects the CPU of the service classes in it. The maximum is always enforced, so work above it waits (capping delay) even when the CPC is idle. For work with a goal, the minimum is honoured only while the group is below it and its work misses its goals, even at the expense of more important work. Discretionary work below its group’s minimum can receive CPU ahead of work meeting its goals, but yields while goal work outside the group misses its goals. Type 1 is service units per second across the sysplex, type 2 a percentage of the LPAR’s share, type 3 a number of CPs × 100. Service units are hard to judge: one MSU is a million service units per hour, about 277.8 SU/s, and a general CP delivers its MSU rating × 277.8 SU/s. A 100-MSU CP therefore provides about 27,800 SU/s, so a 100 SU/s limit is only ≈ 0.36 MSU, a fraction of one CP; the editor shows the MSU and per-CPC CP equivalents for type 1 limits.',
     sources: [
       ABCS_WLM,
-      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management, p.57–59', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=57' },
+      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management (SC34-2662), PDF p.57–59 (printed 37–39)', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=57' },
       { label: 'IBM Redbook SG24-6472-03 (March 2008), p.63', url: 'https://www.redbooks.ibm.com/redbooks/pdfs/sg246472.pdf#page=63' },
-      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management, p.251', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=251' },
+      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management (SC34-2662), PDF p.251 (printed 231)', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=251' },
     ],
     discover: { start: true },
   },

@@ -22,7 +22,7 @@ import type { GameHandle } from '../../src/ui/useGame';
 const pack = PROLOGUE_SCENARIOS['midwest-prologue']!;
 const rules = pack.game.prologue!;
 const steps = rules.chapters.flatMap((c) => c.beats.flatMap((b) => b.steps));
-const game = { history: [], send: () => {}, setBasket: () => {} } as unknown as GameHandle;
+const game = { history: [], basket: [], results: [], send: () => {}, setBasket: () => {} } as unknown as GameHandle;
 
 /** The first state of the reference replay at which each targeted step is current. */
 function stepStates(): Map<string, ViewModel> {

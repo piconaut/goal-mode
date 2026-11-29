@@ -143,6 +143,8 @@ export interface ViewModel {
   scenario: { id: string; name: string };
   /** The guided prologue's panel, spotlight and date (PRO-03); null on every other run. */
   tutor: TutorView | null;
+  /** The prologue's Monday: nothing is submitted to the Change Desk yet (§5.1, §6.4). */
+  watchOnly: boolean;
   clock: string;
   hourOfDay: number;
   tickOfDay: number;
@@ -316,6 +318,7 @@ export function buildView(run: RunState, scenario: Scenario): ViewModel {
     difficulty: (({ id, name, pauseAllowed }) => ({ id, name, pauseAllowed }))(difficultyOf(run.difficulty)),
     scenario: { id: pack.id, name: pack.name },
     tutor: tutorView(run, pack.game),
+    watchOnly: run.tutor !== undefined && run.day === 0,
     clock: formatClock(sim.tick),
     hourOfDay: c.hourOfDay,
     tickOfDay,

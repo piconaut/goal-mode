@@ -371,7 +371,18 @@ export function advance(run: RunState, baseScenario: Scenario, content: GameCont
       r = deliverInquiries(closeHour(r, scenario, content), scenario, content);
       hour = undefined;
     }
-    if ((tick + 1) % TICKS_PER_DAY === 0) r = endDay(r, scenario, content);
+    if ((tick + 1) % TICKS_PER_DAY === 0) {
+      r = endDay(r, scenario, content);
+      // A chapter's review beat is due at the day boundary, when the run moves to REVIEW (§5.1 M6, §5.2 T6): the
+      // clock has stopped, so it is entered here rather than at an hour boundary.
+      if (rules && r.phase !== 'LIVE') {
+        const review = dueBeat(r, rules, true);
+        if (review !== null) {
+          r = enterBeat(r, rules, review);
+          break;
+        }
+      }
+    }
     // Condition beats are checked where the game evaluates incidents, at the hour boundary (§11.3).
     if (rules && (tick + 1) % TICKS_PER_HOUR === 0) {
       r = progressTutor(r, rules);
@@ -592,7 +603,7 @@ export function continueEndless(run: RunState, content: GameContent): RunState {
 function openReview(r: RunState, content: GameContent, day: number): RunState {
   const draft = ((rng: Rng) => {
     // The hoarder perk is the advisor tool for free: pointless once it is owned.
-    const pool = DRAFT_OPTIONS.filter((d) => !r.perks.includes(d.id) && !(d.id === 'RC_HOARDER' && r.tools.includes('RC_ADVISOR')) && !(d.id === 'SQL_SPRINT' && r.projects?.some((p) => p.id === 'SQL_TUNING' && p.done)) && !(d.id === 'MENTOR' && difficultyOf(r.difficulty).hints === 'CLEAR') && !(d.id === 'TOOL_TRIAL' && !trialTool(r)));
+    const pool = DRAFT_OPTIONS.filter((d) => !r.perks.includes(d.id) && !(d.id === 'RC_HOARDER' && r.tools.includes('RC_ADVISOR')) && !(d.id === 'SQL_SPRINT' && r.projects?.some((p) => p.id === 'SQL_TUNING' && p.done)) && !(d.id === 'MENTOR' && (difficultyOf(r.difficulty).hints === 'CLEAR' || content.prologue !== undefined)) && !(d.id === 'TOOL_TRIAL' && !trialTool(r)));
     const out = [];
     for (let i = 0; i < 3 && pool.length > 0; i++) {
       const p = rng.pickWeighted(pool, (d) => d.weight)!;

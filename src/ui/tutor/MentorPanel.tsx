@@ -97,6 +97,16 @@ export function MentorPanel({ t, game, showTab }: { t: TutorView; game: GameHand
                 Show me: {s.showMe.label}
               </button>
             )}
+            {s?.choice && (
+              <button
+                type="button"
+                className="primary"
+                title="Take this route; the step completes either way"
+                onClick={() => game.send({ type: 'TUTOR_NOTE', kind: s.choice!.noteKind, ref: s.choice!.ref })}
+              >
+                {s.choice.label}
+              </button>
+            )}
             {s?.isAck && (
               <button type="button" className="primary" onClick={() => game.send({ type: 'TUTOR_ACK' })}>
                 Next
