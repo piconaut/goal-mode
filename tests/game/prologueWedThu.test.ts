@@ -319,7 +319,7 @@ describe('the script covers Wednesday and Thursday (§9)', () => {
 
 /** Wednesday and Thursday's alternatives, played from the reference chapter start: each accepted route through the
  *  cooling fault and the CICS leak, including the undo beats (§11.5 requires one playthrough per alternative). */
-type Route = { cooling: 'change' | 'ride'; leaveW5: boolean; cics: 'recycle' | 'edsalim'; leaveH3: boolean };
+type Route = { cooling: 'change' | 'ride'; leaveW5: boolean; cics: 'recycle' | 'edsalim' | 'mxt' | 'route'; leaveH3: boolean };
 
 function playRoute(route: Route): RunState {
   let r = replayToChapter(PROLOGUE_REFERENCE, 'WED').run;
@@ -334,6 +334,12 @@ function playRoute(route: Route): RunState {
   const day2 = () => r.incidents.find((i) => i.day === 2 && i.truth.cause === 'POWER_CAP@2')!;
   const day3 = () => r.incidents.find((i) => i.day === 3 && i.truth.cause === 'CICS_SOS@3')!;
   const edsalim = (mb: number) => ({ kind: 'CHANGE' as const, req: { label: 'EDSA limit', commands: [{ kind: 'SET_CICS' as const, name: 'CICSAOR2', edsaLimitMb: mb }] } });
+  // Start-of-Thursday values the other two accepted fixes restore: MXT and one workload's routing.
+  const mxt0 = r.sim.config.cics.find((c) => c.name === 'CICSAOR2')!.maxTasks;
+  const rbank = allWorkloads(MIDWEST, r).find((w) => w.id === 'RBANK')!;
+  const route0 = { ...(r.sim.routing['RBANK'] ?? rbank.routing) };
+  const mxt = (n: number) => ({ kind: 'CHANGE' as const, req: { label: 'MXT', commands: [{ kind: 'SET_CICS' as const, name: 'CICSAOR2', maxTasks: n }] } });
+  const routeTo = (routing: Record<string, number>) => ({ kind: 'CHANGE' as const, req: { label: 'CICS routing', commands: [{ kind: 'SET_ROUTING' as const, workloadId: 'RBANK', routing }] } });
   for (let guard = 0; guard < 300; guard++) {
     if (r.tutor!.chapter === 3 && r.tutor!.beat === 22 && r.tutor!.step >= 5) return r;
     if (r.phase === 'BRIEFING') {
@@ -390,19 +396,22 @@ function playRoute(route: Route): RunState {
       case 'H1.ask': send({ kind: 'ASK', topic: 'CICS_CHANGES', workloadId: null }); break;
       case 'H1.cics': send({ kind: 'TUTOR_NOTE', noteKind: 'choice', ref: 'ruth-cics' }); break;
       case 'H1.cf': send({ kind: 'TUTOR_NOTE', noteKind: 'choice', ref: 'ruth-cf' }); break;
-      case 'H2.fix':
-        if (route.cics === 'recycle') send({ kind: 'OPERATION', op: { kind: 'RECYCLE_CICS', targets: [{ name: 'CICSAOR2', lparId: 'PROD2' }, { name: 'CICSAOR4', lparId: 'PROD2' }] } });
+      case 'H2.fix': {
+        const fix = route.cics === 'edsalim' ? edsalim(900) : route.cics === 'mxt' ? mxt(120) : route.cics === 'route' ? routeTo({ PROD1: 0.9, PROD2: 0.1 }) : null;
+        if (!fix) send({ kind: 'OPERATION', op: { kind: 'RECYCLE_CICS', targets: [{ name: 'CICSAOR2', lparId: 'PROD2' }, { name: 'CICSAOR4', lparId: 'PROD2' }] } });
         else {
           // The first change of Thursday fails only when Wednesday's ride left the failure unused.
-          const first = send(edsalim(900));
-          if (!first) expect(send(edsalim(900))).toBe(true);
+          if (!send(fix)) expect(send(fix)).toBe(true);
           r = advance(r, MIDWEST_PROLOGUE, game, 2);
         }
         break;
+      }
       case 'H3.undo':
         if (route.leaveH3) send({ kind: 'TUTOR_NOTE', noteKind: 'choice', ref: 'leave-cics' });
         else {
-          send(edsalim(CICS_STORAGE.defaultEdsaLimitMb));
+          if (route.cics === 'edsalim') send(edsalim(CICS_STORAGE.defaultEdsaLimitMb));
+          else if (route.cics === 'mxt') send(mxt(mxt0));
+          else if (route.cics === 'route') send(routeTo(route0));
           r = advance(r, MIDWEST_PROLOGUE, game, 2);
         }
         break;
@@ -449,6 +458,20 @@ describe('the accepted alternatives reach their undo beats (PRO-05, §11.5)', ()
     // The choice defers the undo to F1, so the setting is still changed at the end of Thursday.
     expect(undoPendingKeys(later, 'cics').length).toBeGreaterThan(0);
     expect(later.tutor!.notes.some((n) => n.kind === 'choice' && n.ref === 'leave-cics')).toBe(true);
+  }, 420_000);
+
+  it('lowering MXT reaches the undo beat and restoring it completes', () => {
+    const r = playRoute({ cooling: 'change', leaveW5: false, cics: 'mxt', leaveH3: false });
+    expect(r.tutor!.done).toContain('H3.undo');
+    expect(undoPendingKeys(r, 'cics')).toEqual([]);
+    expect(r.sim.config.cics.find((c) => c.name === 'CICSAOR2')!.maxTasks).toBe(200);
+  }, 420_000);
+
+  it('routing the CICS work to PROD1 reaches the undo beat and restoring it completes', () => {
+    const r = playRoute({ cooling: 'change', leaveW5: false, cics: 'route', leaveH3: false });
+    expect(r.tutor!.done).toContain('H3.undo');
+    expect(undoPendingKeys(r, 'cics')).toEqual([]);
+    expect(r.sim.routing['RBANK']).toEqual({ PROD1: 0.55, PROD2: 0.45 });
   }, 420_000);
 
   it('a recycle is accepted and leaves nothing to undo', () => {
