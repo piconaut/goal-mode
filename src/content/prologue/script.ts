@@ -318,9 +318,9 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             { id: 'W6.form', say: 'Wednesday\'s review, RCA #2. Cards broke at noon, and so did mobile and retail: one machine, less of it. I have prefilled the affected service and the window.', done: { id: 'ack' }, hints: [] },
             { id: 'W6.which', say: 'Which resource? Was the machine full, or did something take the CPU? What started it?', done: { id: 'ack' }, hints: ['CPU Activity: the change reason is MACHINE.', 'Partition Data: same engines, less MSU per image.'] },
             {
-              id: 'W6.pin', say: 'Pin the reading that shows the machine got smaller. Partition Data or SYSINFO: the capacity adjustment on the CPC header.', target: 'tab.reports',
+              id: 'W6.pin', say: 'Pin the reading that shows the machine got smaller. Monitor III, CPC: the capacity-adjusted line under the CPC header. Partition Data shows the same arithmetic if you have it.', target: 'tab.monitor',
               done: { id: 'pinned', args: { source: 'CPC', metric: 'CAPACITY_ADJ' } },
-              hints: ['RMF Reports, Partition Data, the capacity-adjusted column.', 'Use the pin control on the CPC row.'],
+              hints: ['Monitor III, the CPC view.', 'Use the pin control beside the capacity-adjusted line.'],
             },
             {
               id: 'W6.file', say: 'File it. If it is not accepted, read the reply\'s own lines and file once more: one refile is allowed here.',

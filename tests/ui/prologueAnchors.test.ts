@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { act, createElement, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PROLOGUE_SCENARIOS } from '../../src/content/packs';
 import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
 import { replayStates } from '../../src/game/tutor/replay';
@@ -50,6 +50,50 @@ let cleanup: (() => void) | null = null;
 afterEach(() => {
   cleanup?.();
   cleanup = null;
+});
+
+describe('the spotlight does not fight the player (PRO-05)', () => {
+  it('asks the Change Desk for a step target’s area once, not on every update tick (B3)', () => {
+    vi.useFakeTimers();
+    const areas: unknown[] = [];
+    const onArea = (e: Event) => areas.push((e as CustomEvent).detail);
+    window.addEventListener('prologue:desk-area', onArea);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    cleanup = () => {
+      act(() => root.unmount());
+      container.remove();
+      window.removeEventListener('prologue:desk-area', onArea);
+      vi.useRealTimers();
+    };
+    const show = (stepKey: string) =>
+      act(() => root.render(createElement(Spotlight, { target: 'changes.hmc', stepKey, tab: 'changes' as Tab, showTab: () => {} })));
+    show('W4.response');
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(areas).toEqual(['lpars']);
+    // The player may switch to the area W4's own alternative lives in; the update loop must not drag them back.
+    show('W4.response');
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(areas).toEqual(['lpars']);
+    // A new step may ask again.
+    show('W5.note');
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(areas).toEqual(['lpars', 'lpars']);
+  });
+
+  it('W6’s capacity pin points at the tab that has the control (B4)', () => {
+    // The CPC capacity-adjusted pin lives in Monitor III CPC (src/ui/monitor/Cpc.tsx); RMF Reports has no such pin.
+    const pin = steps.find((s) => s.id === 'W6.pin')!;
+    expect(pin.target).toBe('tab.monitor');
+    expect(anchorOf(pin.target!)!.tab).toBe('monitor');
+  });
 });
 
 describe('prologue anchors (PRO-03)', () => {
