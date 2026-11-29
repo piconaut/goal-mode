@@ -82,7 +82,7 @@ export function Overlays({ v, game, open, setOpen }: { v: ViewModel; game: GameH
               <CareerLine game={game} />
               {v.endReport && <EndReportView r={v.endReport} />}
               {v.endReport && <ShareBox v={v} r={v.endReport} />}
-              {v.phase === 'VICTORY' && v.endlessFromDay === null && (
+              {v.phase === 'VICTORY' && v.endlessFromDay === null && !v.tutor && (
                 <p>
                   <button className="primary" onClick={() => game.send({ type: 'CONTINUE_ENDLESS' })}>
                     Keep going (endless)

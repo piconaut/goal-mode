@@ -49,6 +49,9 @@ const policyOf = (d: ServiceDefinition) => ({
   classes: d.classes,
   reportClasses: d.reportClasses,
   resourceGroups: d.resourceGroups,
+  // The policy-wide settings besides its name: a player can change these from the editor too.
+  cicsRegionMode: d.cicsRegionMode ?? 'TRANSACTION',
+  ioPriorityManagement: d.ioPriorityManagement ?? true,
   subsystems: d.subsystems,
 });
 

@@ -594,7 +594,8 @@ function endDay(run: RunState, scenario: Scenario, content: GameContent): RunSta
  * drawing; a fresh quarter's capex arrives. The run ends only on a loss, and still counts as a victory.
  */
 export function continueEndless(run: RunState, content: GameContent): RunState {
-  if (run.phase !== 'VICTORY' || run.endlessFromDay !== undefined) return run;
+  // The shadow week hands over to Day 1; there is no endless prologue (design §5.5 F7: the new-run screen is next).
+  if (run.phase !== 'VICTORY' || run.endlessFromDay !== undefined || run.tutor) return run;
   let r: RunState = {
     ...run,
     endlessFromDay: run.day,

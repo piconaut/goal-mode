@@ -18,7 +18,7 @@ export function SoundToggle({ v }: { v: ViewModel }) {
   const unlocked = flag === 'done';
   const raw: Mode = stored === 'on' ? 'chime' : stored;
   const mode: Mode = raw === 'pager' && !unlocked ? 'chime' : raw;
-  const next: Mode = mode === 'off' ? 'chime' : mode === 'chime' ? (unlocked ? 'pager' : 'off') : 'off';
+  const next: Mode = stored === 'on' ? 'off' : mode === 'off' ? 'chime' : mode === 'chime' ? (unlocked ? 'pager' : 'off') : 'off';
   const lastIncident = useRef<number | null>(null);
   const lastHour = useRef<number | null>(null);
   const newestId = v.incidents.at(-1)?.id ?? 0;

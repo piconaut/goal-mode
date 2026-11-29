@@ -501,6 +501,8 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             { id: 'F5.diag', say: 'Which job, and how much slack is left before the six o\'clock deadline? Read the window before you touch it.', target: 'tab.console', done: { id: 'ack' }, hints: ['The batch Gantt and the projected critical end.'] },
             {
               id: 'F5.restart', say: 'Find out why it abended before it abends again. Tonight, just restart it.',
+              precondition: { id: 'cardStarted', args: { card: 'JOB_ABEND' } },
+              skipSay: 'The abend card never started in this week.',
               done: { id: 'jobRestarted' },
               hints: ['The batch panel, the abended job, Restart.', 'A restarted job rejoins the critical path where it stopped.'],
             },

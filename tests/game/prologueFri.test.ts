@@ -1,6 +1,7 @@
 // PRO-06: Friday 30 and the handover (docs/prologue-design.md §3.2, §5.5, §8.2, §8.3). The sim decides whether the
 // script's claims are true: the runaway opens in F2's window with the truth the script expects, the abend pages at
 // 01:40 and its restart clears it, the week's handover note is computed from the run, and the month's bill is real.
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { MIDWEST_PROLOGUE, MIDWEST_PROLOGUE_GAME } from '../../src/content/prologue/game-prologue';
 import { PROLOGUE_CARDS } from '../../src/content/prologue/schedule';
@@ -8,7 +9,7 @@ import { MIDWEST_GAME } from '../../src/content/game-midwest';
 import { MIDWEST } from '../../src/content/scenarios';
 import type { RunState } from '../../src/game/types';
 import { applyGameCommand } from '../../src/game/commands';
-import { advance, newRun } from '../../src/game/run';
+import { advance, continueEndless, newRun } from '../../src/game/run';
 import { currentStep, tutorNote } from '../../src/game/tutor/engine';
 import { beatTick } from '../../src/game/tutor/engine';
 import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
@@ -22,8 +23,9 @@ import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/sim/core/units';
 const game = MIDWEST_PROLOGUE_GAME;
 const rules = game.prologue!;
 const seed = PROLOGUE_REFERENCE.seed;
-/** A normal Day 1's sim, taken before the prologue is ever replayed in this file (the isolation check below). */
-const DAY1_BEFORE = JSON.stringify(newRun(MIDWEST, MIDWEST_GAME, seed).sim);
+/** A normal Day 1's state hash, taken before the prologue is ever replayed in this file (the isolation check below). */
+const hash = (r: RunState) => createHash('sha256').update(JSON.stringify(r)).digest('hex').slice(0, 16);
+const DAY1_BEFORE = hash(newRun(MIDWEST, MIDWEST_GAME, seed));
 
 /** The reference week's end, replayed once: the whole log costs about a minute. */
 let END: RunState | null = null;
@@ -111,6 +113,12 @@ describe('the reference week ends at the handover (PRO-06, §5.5 F6–F7)', () =
     );
   }, 300_000);
 
+  it('cannot be continued as an endless run: the handover is the end', () => {
+    const r = continueEndless(endRun(), game);
+    expect(r.phase).toBe('VICTORY');
+    expect(r.endlessFromDay).toBeUndefined();
+  }, 300_000);
+
   it('leaves an empty back-out list and a handover note that says so', () => {
     const r = endRun();
     expect(backoutList(r, MIDWEST)).toEqual([]);
@@ -154,8 +162,8 @@ describe('the reference week ends at the handover (PRO-06, §5.5 F6–F7)', () =
     expect(day1.tools).toEqual([]);
     expect(day1.insight).toBe(15);
     expect(day1.tutor).toBeUndefined();
-    // The day-0 state is identical to one started without the prologue having ever been played.
-    expect(JSON.stringify(day1.sim)).toBe(DAY1_BEFORE);
+    // The whole day-0 run (not only its sim) is identical to one started before the prologue was ever replayed.
+    expect(hash(day1)).toBe(DAY1_BEFORE);
   }, 300_000);
 });
 

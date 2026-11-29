@@ -253,7 +253,7 @@ export const CODEX: CodexEntry[] = [
     id: 'ruth-notebook-thu',
     title: "Ruth's notebook: Thursday",
     category: 'Subsystems',
-    body: 'A region has a storage limit. When in-flight tasks no longer fit, CICS stops starting new ones, so they queue for a slot even though MXT would allow more: more slots do not help when it is storage that is short. EDSALIM and MXT are a budget the other regions share. A recycle is a clean fix, because it changes a region\'s memory and not its settings. And the busiest LCU is a scary number, not a cause: response, IOSQ and DISC tell you whether the disk is why the work is slow.',
+    body: 'A region has a storage limit. When in-flight tasks no longer fit, CICS stops starting new ones, so they queue for a slot even though MXT would allow more: more slots do not help when it is storage that is short. MXT caps how many tasks run at once, and EDSA is where their storage lives, so lowering MXT also lowers what is in flight. A recycle buys clean storage, not a fix. And the busiest LCU is a scary number, not a cause: response, IOSQ and DISC tell you whether the disk is why the work is slow.',
     sources: [
       { label: 'IBM, CICS TS 6 Performance Guide, PDF p.73, 76, 78 (printed 65, 68, 70): SOS, DSALIM/EDSALIM and per-task storage', url: 'https://www.ibm.com/docs/en/SSJL4D_6.x/pdf/performance_pdf.pdf#page=73' },
       { label: 'IBM, CICS TS 6 Performance Guide, PDF p.89 (printed 81): MXT limits concurrent user tasks (10–2000)', url: 'https://www.ibm.com/docs/en/SSGMCP_6.1.0/pdf/performance_pdf.pdf#page=89' },

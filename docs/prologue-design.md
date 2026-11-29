@@ -1073,11 +1073,14 @@ Tuning order:
   prologue, which cannot have a formal review.
 - **The handover note.** Entering F7 writes Ruth's note to the inbox: what she learned, the three habits, the
   back-out list, and the two "never got round to" flaws (F6, F9). The list compares the run with the canonical Day 1
-  state (`initState` of the scenario) section by section (`backout.ts`); the WLM entry compares the policy's content,
-  not its display name (an activation names it BASEPOL2, which is not a setting to back out). The reference week's
+  state (`initState` of the scenario) section by section (`backout.ts`); the WLM entry compares the policy's content
+  — classes, report classes, resource groups, subsystems, I/O priority management and the CICS region mode — not its
+  display name (an activation names it BASEPOL2, which is not a setting to back out). The reference week's
   list is empty, so the note says "Nothing left in. Good."
 - **Rewards.** The week pays 50 career XP once (`CareerState.prologueXp`), does not count in `runs`/`wins`, and
-  unlocks Ruth's amber theme and pager sound, both viewer preferences gated on the existing prologue flag.
+  unlocks Ruth's amber theme and pager sound, both viewer preferences gated on the existing prologue flag. A tutor
+  command can end the run, and the worker's frame loop stops on a non-live phase, so `settle` records the career at
+  the phase change itself. The end screen offers no endless continuation: the handover is the end.
 - **What-if.** The worker records `TUTOR_NOTE { kind: 'whatif' }` when the simulation runs, so F1's step completes
   from the run rather than from a click the sim cannot see.
 - **Measured on seed 12 (the reference route).** The runaway opens a CARDAUTH incident in the 09:00 hour with

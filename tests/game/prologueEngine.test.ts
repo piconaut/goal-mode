@@ -182,6 +182,13 @@ describe('the prologue engine (PRO-02)', () => {
       `LPAR PROD1 memoryGb: ${prod1.memoryGb} → ${prod1.memoryGb + 16}`,
       `RMF interval: ${MIDWEST.world.rmfIntervalMin} → 15`,
     ]);
+    // The policy's own settings are named too, not only its classes and groups (the adversarial review's finding).
+    const policy = { ...end.sim.wlm.definition, ioPriorityManagement: false, cicsRegionMode: 'REGION' as const };
+    const opted = { ...end, sim: { ...end.sim, wlm: { ...end.sim.wlm, definition: policy } } };
+    expect(backoutList(opted, MIDWEST)).toEqual([
+      'WLM policy cicsRegionMode: TRANSACTION → REGION',
+      'WLM policy ioPriorityManagement: true → false',
+    ]);
   });
 
   it('a chapter start state replays from the reference command log, identically', () => {
@@ -205,7 +212,8 @@ describe('the prologue engine (PRO-02)', () => {
     const tue = replayToChapter(log, 'TUE').run;
     expect(tue.day).toBe(1);
     expect(tue.phase).toBe('BRIEFING');
-  }, 120_000);
+    // The log now plays all five days (PRO-06), so the four replays this test makes cost about three minutes.
+  }, 420_000);
 
   it('stays out of SCENARIOS and PACKS, and a Midwest run has no tutor', () => {
     expect(Object.keys(SCENARIOS)).not.toContain('midwest-prologue');

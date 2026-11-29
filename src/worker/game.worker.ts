@@ -126,8 +126,12 @@ function returnFailed(before: RunState) {
 }
 
 function settle(out: { run: RunState; ok: boolean; message: string }) {
+  const was = run.phase;
   run = out.run;
   post({ type: 'RESULT', ok: out.ok, message: out.message });
+  // A tutor command can end the run (F7's handover): the frame loop stops on a non-live phase, so the phase-change
+  // autosave would never see this one.
+  if (run.phase !== was && (run.phase === 'VICTORY' || run.phase === 'GAMEOVER')) recordCareer();
 }
 
 /** Run a command of the shared layer (src/game/commands.ts) against the current run and pending policy. */
@@ -407,6 +411,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       if (out.ok) trace(m.type === 'TUTOR_ACK' ? { cmd: 'tutor', action: 'ack' } : m.type === 'TUTOR_HINT' ? { cmd: 'tutor', action: 'hint' } : { cmd: 'tutor', action: 'note', noteKind: m.kind, ref: m.ref });
       // A note is quiet: the tab the player opened is its own feedback.
       if (m.type === 'TUTOR_NOTE') run = out.run;
+      if (m.type === 'TUTOR_NOTE' && (run.phase === 'VICTORY' || run.phase === 'GAMEOVER')) recordCareer();
       else settle(out);
       break;
     }
