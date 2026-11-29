@@ -7,6 +7,7 @@ import { MIDWEST_GAME } from '../game-midwest';
 import { MIDWEST } from '../scenarios';
 import type { GameContent, PrologueRules } from '../types';
 import { PROLOGUE_STARTING_COMMANDS } from './flaw';
+import { prologueCost } from './cost';
 import { PROLOGUE_CARDS, PROLOGUE_STORY } from './schedule';
 import { PROLOGUE_SCRIPT } from './script';
 
@@ -56,6 +57,8 @@ export const MIDWEST_PROLOGUE_GAME: GameContent = {
   maxDays: 5,
   scheduledCards: PROLOGUE_CARDS,
   startingCommands: PROLOGUE_STARTING_COMMANDS,
+  // The 1st–25th of the month before Day 1, seeded so the bill has a history (§8.4). FICTIONAL; no other pack sets it.
+  startingCost: prologueCost(MIDWEST.products),
   prologue: PROLOGUE_SCRIPT,
 };
 
@@ -66,4 +69,5 @@ export const MIDWEST_PROLOGUE_TEST_GAME: GameContent = {
   prologue: PROLOGUE_TEST_SCRIPT,
   startingCommands: undefined,
   scheduledCards: [],
+  startingCost: undefined,
 };

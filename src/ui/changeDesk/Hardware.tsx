@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { HARDWARE } from '../../content/hardware-catalog';
 import { validateDefinedCapacity, validateLogical, validateMemory, validateWeight } from '../../game/changeDesk';
 import type { ViewModel } from '../../game/view';
@@ -54,6 +54,17 @@ function LparProfile({ desk, lparId }: { desk: Desk; lparId: string }) {
   const draftLogical = draftFor(desk, `SET_LOGICAL:${lparId}:CP`);
   const weight = draftWeight?.kind === 'SET_WEIGHT' ? draftWeight.weight : l.weight;
   const logical = draftLogical?.kind === 'SET_LOGICAL' ? draftLogical.logical : l.cpLogical;
+  // The prologue's W2 waits for the preview to show a change; the draft is the only record the sim-side script can
+  // read, so tell it once per draft (§5.3 W2).
+  const previewing = !!draftWeight || !!draftLogical;
+  const previewNoted = useRef(false);
+  const note = desk.note;
+  useEffect(() => {
+    if (previewing && !previewNoted.current) {
+      previewNoted.current = true;
+      note?.('polarity', lparId);
+    } else if (!previewing) previewNoted.current = false;
+  }, [previewing, lparId, note]);
   const cpEngines = desk.cfg.cpcs.find((x) => x.id === l.cpcId)?.engines.CP ?? 0;
   return (
     <>

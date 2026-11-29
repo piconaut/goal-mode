@@ -35,7 +35,7 @@ import { requestOperation } from './operations';
 import { requestEventReply } from './run/events';
 import { requestBackout } from './run/otherTeamChanges';
 import { MECHANISMS, TRIGGERS } from './sla';
-import { progressTutor, tutorAck, tutorHint, tutorNote } from './tutor/engine';
+import { dueBeat, enterBeat, progressTutor, tutorAck, tutorHint, tutorNote } from './tutor/engine';
 import { canRefile, recordFiling, withdrawRca } from './tutor/rules';
 import { alsoAcceptedOf, groupAcceptedOf, rcaAnswerText, rcaGroupOf } from './run/rca';
 import { TRIGGER_LABEL } from '../content/rca';
@@ -106,8 +106,15 @@ export function applyGameCommand(
   opts: { mon3History?: Mon3PinLookup } = {},
 ): GameCommandResult {
   const out = applyOne(run, pending, cmd, content, sc, opts);
-  // A prologue step completes however the player gets there: every command re-checks the current beat's steps.
-  return content.prologue && out.run.tutor ? { ...out, run: progressTutor(out.run, content.prologue) } : out;
+  if (!content.prologue || !out.run.tutor) return out;
+  // A prologue step completes however the player gets there: every command re-checks the current beat's steps. A beat
+  // due at the briefing's own 06:00 (W1, H1) enters here, because the clock only runs in the live day (§11.3).
+  let r = progressTutor(out.run, content.prologue);
+  if (r.phase === 'BRIEFING') {
+    const due = dueBeat(r, content.prologue, false);
+    if (due !== null) r = enterBeat(r, content.prologue, due);
+  }
+  return { ...out, run: r };
 }
 
 function applyOne(

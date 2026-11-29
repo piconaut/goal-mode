@@ -1,7 +1,7 @@
 // "Ask around" (Inbox): people in the organisation know fragments of what the game hides.
 // Asking costs a little time, the answer comes hours later, and each reply gives one piece at best.
 
-export type InquiryKind = 'CRITICAL_PATH' | 'LOCK_HEAVY' | 'JOB_CLASSES' | 'APP_ENTRY' | 'GROWTH' | 'CALENDAR';
+export type InquiryKind = 'CRITICAL_PATH' | 'LOCK_HEAVY' | 'JOB_CLASSES' | 'APP_ENTRY' | 'GROWTH' | 'CALENDAR' | 'CICS_CHANGES';
 
 export interface InquiryTopic {
   id: InquiryKind;
@@ -15,6 +15,10 @@ export interface InquiryTopic {
   dontKnowFrac: number;
   /** The question is about one business workload. */
   perWorkload?: boolean;
+  /** A scripted answer (the prologue's CICS question, §5.4 H1) instead of a fragment the answer engine chooses. */
+  fixedAnswer?: string;
+  /** Offered only in the guided prologue: about this business's own subsystem team. */
+  prologueOnly?: boolean;
 }
 
 // FICTIONAL: costs, delays and how often people don't know.
@@ -25,6 +29,18 @@ export const INQUIRY_TOPICS: InquiryTopic[] = [
   { id: 'APP_ENTRY', contact: 'the application owner', question: 'How does this application reach the mainframe (transaction codes, user IDs, packages)?', hours: 0.5, replyHours: [2, 7], dontKnowFrac: 0.2, perWorkload: true },
   { id: 'GROWTH', contact: 'Marco Bianchi (business planning)', question: 'How fast is this business volume expected to grow?', hours: 0.25, replyHours: [4, 10], dontKnowFrac: 0.25, perWorkload: true },
   { id: 'CALENDAR', contact: 'Lena Fischer (business relationship manager)', question: 'Is anything coming up that could hit the systems?', hours: 0.25, replyHours: [1, 4], dontKnowFrac: 0.1 },
+  // §5.4 H1: Ruth suggests asking the CICS team. The answer is scripted and arrives at about 09:30, so the prologue's
+  // beat can wait for it: it names a release and "more storage in test", never the fault.
+  {
+    id: 'CICS_CHANGES',
+    contact: 'the CICS team',
+    question: 'Has anything changed in the CICS regions recently?',
+    hours: 0.25,
+    replyHours: [3, 3],
+    dontKnowFrac: 0,
+    fixedAnswer: 'A new release went live on the PROD2 AORs last week. It uses more storage in test than the old one did, so we are watching it. Nothing else changed.',
+    prologueOnly: true,
+  },
 ];
 
 export const INQUIRY = {

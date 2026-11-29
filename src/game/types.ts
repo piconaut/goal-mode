@@ -575,6 +575,10 @@ export interface TutorState {
   notes: { kind: string; ref: string; tick: number }[];
   /** Start-of-beat values of what the current lesson's undo covers (JSON text by key), or null. */
   undoBase: Record<string, string> | null;
+  /** The step whose precondition was already evaluated as it became current: a step is judged as it starts, so a
+   *  condition that stops holding because the player just did the step cannot turn it into a skip (PRO-05). Absent
+   *  on saves written by a build before it existed, which evaluate the current step's precondition once more. */
+  enteredStep?: string;
   /** Beats whose scripted change failure has happened. */
   scriptedFailures: string[];
   /** When each change the player made in the prologue took effect (change id → tick), for Ruth's put-it-back offer.

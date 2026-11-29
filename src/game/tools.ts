@@ -1,5 +1,6 @@
 import type { ServiceDefinition } from '../sim/wlm/types';
 import { INSIGHT, toolDef, TOOLS, type ToolDef, type ToolFeature } from '../content/tools';
+import { DRAFT_TUNING } from '../content/draft';
 import { RMF_GATHERER_JOBNAME } from '../content/operations';
 import type { Command } from '../sim/core/commands';
 import type { Scenario } from '../sim/core/scenario';
@@ -49,6 +50,19 @@ export function trialTool(run: RunState): ToolDef | null {
   const c = TOOLS.filter((t) => !run.tools.includes(t.id) && !t.comingSoon && t.overhead === null && t.prereqs.every(owned));
   c.sort((a, b) => b.insightCost - a.insightCost || (a.id < b.id ? -1 : 1));
   return c[0] ?? null;
+}
+
+/** Ruth's cost centre lends a tool as the draft's TOOL_TRIAL does (§8.2): owned with an expiry, no Insight, no
+ *  measurement overhead (a reporting tool's cost is the gatherer it would install, and a trial installs none). */
+export function grantToolTrial(run: RunState, toolId: string, days = DRAFT_TUNING.toolTrialDays): RunState {
+  const t = toolDef(toolId);
+  if (!t || run.tools.includes(toolId)) return run;
+  return {
+    ...run,
+    tools: [...run.tools, toolId],
+    toolTrials: [...(run.toolTrials ?? []), { id: toolId, untilDay: run.day + 1 + days }],
+    log: [...run.log, `Analytics: ${t.name} on a ${days}-day trial (Ruth's cost centre)`],
+  };
 }
 
 /** End of `day`: trials that run out are uninstalled (no overhead to reset: trial tools have none). */

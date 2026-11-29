@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { addToBasket, commandTarget } from '../game/changeDesk';
 import type { ViewModel } from '../game/view';
 import { cfUsedGb } from '../sim/cf/cf';
@@ -26,6 +26,7 @@ export function Actions({ v, game }: { v: ViewModel; game: GameHandle }) {
     stage: (commands) => setBasket((b) => addToBasket(b, commands)),
     setDraft: (target, cmd) => setBasket((b) => (cmd ? addToBasket(b, [cmd]) : b.filter((c) => commandTarget(c) !== target))),
     invalid,
+    ...(v.tutor ? { note: (kind: string, ref: string) => game.send({ type: 'TUTOR_NOTE', kind, ref }) } : {}),
     setInvalid: (target, message) =>
       setInvalidMap((m) => {
         if ((m[target] ?? null) === message) return m;
@@ -34,6 +35,15 @@ export function Actions({ v, game }: { v: ViewModel; game: GameHandle }) {
       }),
   };
   const [area, setArea] = useStored<Area>('goalmode.desk.area', 'wlm');
+  // The prologue's spotlight may target a section in another area; switching it is navigation, not a player action.
+  useEffect(() => {
+    const onArea = (e: Event) => {
+      const next = (e as CustomEvent<string>).detail;
+      if (AREAS.some((x) => x.id === next)) setArea(next as Area);
+    };
+    window.addEventListener('prologue:desk-area', onArea);
+    return () => window.removeEventListener('prologue:desk-area', onArea);
+  }, [setArea]);
   const pendingProjects = v.projects.filter((p) => p.hoursDone > 0 && !p.done).length;
   const counts: Partial<Record<Area, ReactNode>> = {
     wlm: game.pending ? <span className="tag warn">pending</span> : null,

@@ -10,6 +10,8 @@ export interface Anchor {
   section?: string;
   /** What the outline's label says. */
   label: string;
+  /** The Change Desk area (tab of sections) this section lives in, so the spotlight can open it (PRO-05). */
+  area?: string;
 }
 
 const TAB_LABELS: Record<Tab, string> = {
@@ -24,9 +26,16 @@ const SECTIONS: Record<string, string> = {
   ops: 'Operations', routing: 'Routing and batch initiators', projects: 'Projects',
 };
 
+/** The Change Desk area each section sits in (the `Area` tabs in `Actions.tsx`). */
+const SECTION_AREA: Record<string, string> = {
+  wlm: 'wlm', policies: 'wlm', hmc: 'lpars', hardware: 'lpars',
+  systems: 'systems', cf: 'systems', dasd: 'systems', db2: 'systems', mq: 'systems', cics: 'systems',
+  ops: 'ops', routing: 'ops', projects: 'projects',
+};
+
 export const ANCHORS: Record<string, Anchor> = {
   ...Object.fromEntries(TABS.map((t) => [`tab.${t}`, { tab: t, label: TAB_LABELS[t] }])),
-  ...Object.fromEntries(Object.entries(SECTIONS).map(([id, label]) => [`changes.${id}`, { tab: 'changes' as Tab, section: id, label }])),
+  ...Object.fromEntries(Object.entries(SECTIONS).map(([id, label]) => [`changes.${id}`, { tab: 'changes' as Tab, section: id, label, ...(SECTION_AREA[id] ? { area: SECTION_AREA[id] } : {}) }])),
   'console.pi-heatmap': { tab: 'console', label: 'PI heat map' },
 };
 

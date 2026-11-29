@@ -14,6 +14,8 @@ export interface Desk {
   setDraft: (target: string, cmd: Command | null) => void;
   /** Report a field whose typed value is invalid (or null when it is fixed or gone), so the request can't be submitted past it. */
   setInvalid: (target: string, message: string | null) => void;
+  /** Tell the prologue's script the player saw something the sim cannot see (a live polarity preview, §5.3 W2). */
+  note?: (kind: string, ref: string) => void;
   invalid: Record<string, string>;
 }
 

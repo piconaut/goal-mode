@@ -197,7 +197,11 @@ describe('the prologue engine (PRO-02)', () => {
     // first beat (the tutor's chapter index moves when a beat from it is entered).
     // The reference log itself completes every step: the emergency change is applied before the next step is
     // recorded, so chapter replay and skip start from a played week, not a skipped one.
-    expect(a.run.tutor!.done.filter((d) => d.startsWith('skipped:'))).toEqual([]);
+    // PRO-05's undo steps skip when nothing is left in (the reference removes the cap on Tuesday and recycles the
+    // AORs), and W1's two fix steps skip once the cap is already out: four stated skips, nothing else.
+    expect(a.run.tutor!.done.filter((d) => d.startsWith('skipped:')).sort()).toEqual(
+      ['skipped:W1.fix', 'skipped:W1.raise', 'skipped:H1.undo', 'skipped:H3.undo'].sort(),
+    );
     const tue = replayToChapter(log, 'TUE').run;
     expect(tue.day).toBe(1);
     expect(tue.phase).toBe('BRIEFING');

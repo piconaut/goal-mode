@@ -25,9 +25,14 @@ export interface InquiryState {
   pending: PendingInquiry[];
   /** Fragments already given (never repeated). */
   revealed: string[];
+  /** Questions asked this run, as `topic` or `topic|workload` (the prologue's steps read it, §5.4 H1). Absent on
+   *  saves written by a build before it existed. */
+  asked?: string[];
 }
 
 const empty = (): InquiryState => ({ pending: [], revealed: [] });
+
+const askedKey = (topic: InquiryKind, wid: string | null): string => (wid ? `${topic}|${wid}` : topic);
 
 type Out = { run: RunState; ok: boolean; message: string };
 
@@ -47,7 +52,7 @@ export function askAround(run: RunState, topicId: InquiryKind, workloadId: strin
   const delayH = rng.range(t.replyHours[0], t.replyHours[1]);
   const p: PendingInquiry = { id: run.nextId, topic: topicId, workloadId: wid, askedTick: run.sim.tick, replyTick: run.sim.tick + Math.round((delayH * 3600) / TICK_SEC) };
   return {
-    run: { ...run, nextId: run.nextId + 1, hoursLeft: run.hoursLeft - hours, inquiries: { ...st, pending: [...st.pending, p] } },
+    run: { ...run, nextId: run.nextId + 1, hoursLeft: run.hoursLeft - hours, inquiries: { ...st, pending: [...st.pending, p], asked: [...(st.asked ?? []), askedKey(topicId, wid)] } },
     ok: true,
     message: `Asked ${who(topicId, wid, content)}; expect an answer in a few hours`,
   };
@@ -74,7 +79,8 @@ export function deliverInquiries(run: RunState, scenario: Scenario, content: Gam
     const subject = `Re: ${t.question}${p.workloadId ? ` (${p.workloadId})` : ''}`;
     const mood = moodOf(trustOf(run, scenario, p), rng);
     let body: string;
-    if (mood === 'RUDE') body = pick(rng, RUDE_REPLIES);
+    if (t.fixedAnswer) body = t.fixedAnswer;
+    else if (mood === 'RUDE') body = pick(rng, RUDE_REPLIES);
     else if (rng.chance(t.dontKnowFrac * (mood === 'CURT' ? INQUIRY.mood.grumpyDontKnowMult : mood === 'FRIENDLY' ? INQUIRY.mood.friendlyDontKnowMult : 1))) body = shrug(p.topic, rng);
     else {
       const ans = answer(run, scenario, content, p, revealed, rng);
@@ -115,6 +121,7 @@ const SHRUGS: Record<InquiryKind, string[]> = {
   APP_ENTRY: ["I'd have to ask the developers; they're heads-down on a release."],
   GROWTH: ['Our forecasts are being redone this quarter. Ask me again next week?'],
   CALENDAR: ['Nothing I have heard of. That does not mean nothing is coming.'],
+  CICS_CHANGES: ['The team is heads-down on a release; try again later.'],
 };
 const shrug = (k: InquiryKind, rng: Rng) => SHRUGS[k][Math.floor(rng.float() * SHRUGS[k].length) % SHRUGS[k].length]!;
 
@@ -137,6 +144,9 @@ function answer(run: RunState, scenario: Scenario, content: GameContent, p: Pend
       const j = pick(rng, c);
       return { text: `${j.v.name} takes a lot of row locks on the account tables. When it runs while online is busy, online sees lock waits rather than CPU delay.`, key: j.key };
     }
+    case 'CICS_CHANGES':
+      // Scripted: the prologue's reply is fixed and bypasses this function; keep the case total.
+      return { text: INQUIRY_TOPICS.find((x) => x.id === 'CICS_CHANGES')!.fixedAnswer ?? 'Nothing to report.', key: null };
     case 'JOB_CLASSES': {
       const classes = [...new Set(network.map((j) => j.jobClass))].sort();
       const facts = [
@@ -203,7 +213,7 @@ export function inquiriesView(run: RunState, scenario: Scenario, content: GameCo
   const st = run.inquiries ?? empty();
   return {
     apps: allWorkloads(scenario, run).map((w) => ({ id: w.id, name: w.name })),
-    topics: INQUIRY_TOPICS.map((t) => ({ id: t.id, contact: t.contact, question: t.question, hours: inquiryHours(t.hours, run.perks), perWorkload: !!t.perWorkload })),
+    topics: INQUIRY_TOPICS.filter((t) => !t.prologueOnly || !!content.prologue).map((t) => ({ id: t.id, contact: t.contact, question: t.question, hours: inquiryHours(t.hours, run.perks), perWorkload: !!t.perWorkload })),
     pending: st.pending.map((p) => ({ id: p.id, topic: p.topic, workloadId: p.workloadId, who: who(p.topic, p.workloadId, content), question: INQUIRY_TOPICS.find((t) => t.id === p.topic)!.question })),
     maxOpen: INQUIRY.maxOpen,
   };

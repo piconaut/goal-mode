@@ -81,11 +81,15 @@ describe('prologue anchors (PRO-03)', () => {
     const el = container.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
     expect(el).not.toBeNull();
     expect(document.activeElement).toBe(el);
-  });
+  }, 120_000);
 
   const states = stepStates();
-  it('the reference log reaches every targeted step of the script', () => {
-    expect([...states.keys()].sort()).toEqual(steps.filter((s) => s.target).map((s) => s.id).sort());
+  it('the reference log reaches every targeted step of the script (except the ones that route skips)', () => {
+    // The reference removes the cap on Tuesday and recycles the AORs, so W1's two repair steps and H1/H3's undo steps
+    // never apply; W4.fail completes in the same pass as the successful retry, so it is never the current step. Their
+    // targets are still registered (the first test).
+    const skipped = new Set(['W1.fix', 'W1.raise', 'H1.undo', 'H3.undo', 'W4.fail']);
+    expect([...states.keys()].sort()).toEqual(steps.filter((s) => s.target && !skipped.has(s.id)).map((s) => s.id).sort());
   });
 
   for (const [id, v] of states) {

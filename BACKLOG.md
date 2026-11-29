@@ -277,28 +277,8 @@ goldens, bench hashes, bots or sweeps. Each PR pastes `npm run compare -- --base
 Harbourline bench hashes, and keeps the prologue out of `SCENARIOS`. Mentor text that states z/OS behaviour follows the
 design doc's §12 (an existing SPEC or research.md citation, or a `zos-docs` check).
 
-### PRO-05 · Prologue Wed 28 and Thu 29: cooling fault, CICS SOS, undo beats, seeded bill
-`list: prologue · status: ready · priority: high · size: L · area: content`
-
-Design doc §5.3, §5.4, §8.4.
-- **Wednesday:** beats W1–W6 and H1–H5, with `POWER_CAP` at 12:00 and the scripted failure on the first change in
-  W4.
-- **Thursday:** `CICS_SOS` at 10:00 on the PROD2 AORs, and the Ask around reply scripted for ~09:30.
-- **Undo beats:** W5 and H3, each either an emergency change now or a normal change in the next briefing, carried
-  into H1 or F1.
-- **Ruth's cost-centre tools:** `TOOL_TRIAL` with an expiry when the player is short of Insight.
-- **The seeded month-to-date cost state** (`cost.ts`, `// FICTIONAL:`): the 1st–25th with a peak a little below what
-  Tuesday's campaign afternoon produces when the cap is removed early and a little above a quiet week (design §8.4),
-  under the opex budget.
-
-Done when the do-nothing, reference and alternative playthroughs hold for these days:
-- incidents open in their windows, with truth equal to `expect`;
-- every alternative fix reaches its undo beat exactly when it should;
-- RCA #3's planted DASD pin is judged "not about the work";
-- after the reference undos, the LPAR profiles, CICS settings and routing equal their start-of-day values.
-
 ### PRO-06 · Prologue Fri 30 and the handover; rewards
-`list: prologue · status: blocked: after PRO-05 · priority: high · size: L · area: content`
+`list: prologue · status: ready · priority: high · size: L · area: content`
 
 Design doc §5.5, §8.2, §8.3, §3.2.
 - **Friday:** `RUNAWAY` at 09:30 (solo, hint ladder, AIOps hypothesis) and `JOB_ABEND` at ~01:40 with Ruth's alert

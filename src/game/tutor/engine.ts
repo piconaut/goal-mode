@@ -7,6 +7,8 @@ import { TICKS_PER_DAY } from '../../sim/core/units';
 import { hourOfText } from '../run/events';
 import type { RunState, TutorState } from '../types';
 import { holds } from './predicates';
+import { captureUndo } from './undo';
+import { grantToolTrial } from '../tools';
 
 export const newTutor = (): TutorState => ({
   chapter: 0, beat: -1, step: 0, done: [], hintsUsed: 0, hintRung: 0, refiles: {}, notes: [], undoBase: null, scriptedFailures: [], appliedTicks: {},
@@ -57,11 +59,16 @@ export function enterBeat(run: RunState, rules: PrologueRules, index: number): R
   const beats = beatsOf(rules);
   const skipped = beats.slice(t.beat + 1, index).flatMap((b) => b.beat.steps.map((s) => `skipped:${s.id}`));
   const rest = currentStep(run, rules)?.beat.steps.slice(t.step).map((s) => `skipped:${s.id}`) ?? [];
-  const tutor: TutorState = { ...t, beat: index, step: 0, hintRung: 0, chapter: beats[index]!.chapter, done: [...t.done, ...rest, ...skipped] };
+  const beat = beats[index]!.beat;
+  // A lesson's undo base is the configuration at the beat that opens before its changes (W2, H2): capture it once.
+  const undoBase = beat.captureUndo ? { ...(t.undoBase ?? {}), ...captureUndo(run, beat.captureUndo) } : t.undoBase;
+  const tutor: TutorState = { ...t, beat: index, step: 0, hintRung: 0, chapter: beats[index]!.chapter, done: [...t.done, ...rest, ...skipped], undoBase };
   return progressTutor({ ...run, tutor }, rules);
 }
 
-/** Complete the current beat's steps while their predicates hold; skip a step whose precondition does not. */
+/** Complete the current beat's steps while their predicates hold; skip a step whose precondition does not hold *as it
+ *  starts* (§6.2). The precondition is judged once, when the step becomes current: a step like an undo must not turn
+ *  into a skip merely because the player has just done what it asked. */
 export function progressTutor(run: RunState, rules: PrologueRules): RunState {
   let t = run.tutor;
   if (!t || t.beat < 0) return run;
@@ -70,9 +77,17 @@ export function progressTutor(run: RunState, rules: PrologueRules): RunState {
   while (t.step < beat.steps.length) {
     const s: TutorStep = beat.steps[t.step]!;
     const r = { ...run, tutor: t };
-    if (s.precondition && !holds(r, s.precondition)) t = { ...t, step: t.step + 1, hintRung: 0, done: [...t.done, `skipped:${s.id}`] };
-    else if (holds(r, s.done)) t = { ...t, step: t.step + 1, hintRung: 0, done: [...t.done, s.id] };
-    else break;
+    const fresh = t.enteredStep !== s.id;
+    if (fresh && s.precondition && !holds(r, s.precondition)) {
+      t = { ...t, step: t.step + 1, hintRung: 0, done: [...t.done, `skipped:${s.id}`] };
+      continue;
+    }
+    if (holds(r, s.done)) {
+      t = { ...t, step: t.step + 1, hintRung: 0, done: [...t.done, s.id] };
+      continue;
+    }
+    if (fresh) t = { ...t, enteredStep: s.id };
+    break;
   }
   return t === run.tutor ? run : { ...run, tutor: t };
 }
@@ -92,7 +107,10 @@ export function tutorAck(run: RunState, rules: PrologueRules): { run: RunState; 
 export function tutorNote(run: RunState, rules: PrologueRules, kind: string, ref: string): RunState {
   const t = run.tutor;
   if (!t) return run;
-  return progressTutor({ ...run, tutor: { ...t, notes: [...t.notes, { kind, ref, tick: run.sim.tick }] } }, rules);
+  // A choice that lends a tool puts it on Ruth's cost centre for a few days (a trial, §8.2), then records the choice.
+  const choice = currentStep(run, rules)?.step?.choice;
+  const lent = choice && choice.noteKind === kind && choice.ref === ref && choice.trialTool ? grantToolTrial(run, choice.trialTool) : run;
+  return progressTutor({ ...lent, tutor: { ...t, notes: [...t.notes, { kind, ref, tick: run.sim.tick }] } }, rules);
 }
 
 /** The next rung of the current step's hint ladder (§6.3). Past the last rung the last one repeats, uncounted. */

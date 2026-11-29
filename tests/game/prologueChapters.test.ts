@@ -197,7 +197,8 @@ describe('the reference playthrough (PRO-04)', () => {
   it('accepts raising the maximum instead, and riding it out into the next briefing', () => {
     for (const alt of ['raise', 'ride'] as const) {
       const r = reference(alt);
-      expect(r.tutor!.done.filter((d) => d.startsWith('skipped:')), alt).toEqual([]);
+      // Riding it out leaves the cap on, so Wednesday's "did yesterday's change work?" step does not apply.
+      expect(r.tutor!.done.filter((d) => d.startsWith('skipped:')), alt).toEqual(alt === 'ride' ? ['skipped:W1.check'] : []);
       const group = r.sim.wlm.definition.resourceGroups.find((x) => x.id === 'DDFLIMIT');
       if (alt === 'raise') expect(group!.max).toBe(90);
       else {
@@ -258,7 +259,11 @@ describe('the script covers Monday and Tuesday (§9)', () => {
     const cls = r.sim.wlm.definition.classes.find((c) => c.id === 'DDFPRD')!;
     expect(cls.resourceGroup).toBe('DDFLIMIT');
     expect(r.sim.wlm.definition.resourceGroups).toEqual([DDF_LIMIT]);
-    expect(game.scheduledCards).toEqual([expect.objectContaining({ card: 'CAMPAIGN', day: 1, at: '11:00' })]);
+    expect(game.scheduledCards).toEqual([
+      expect.objectContaining({ card: 'CAMPAIGN', day: 1, at: '11:00' }),
+      expect.objectContaining({ card: 'POWER_CAP', day: 2, at: '12:00' }),
+      expect.objectContaining({ card: 'CICS_SOS', day: 3, at: '10:00' }),
+    ]);
     expect(PACKS['midwest-prologue']).toBeUndefined();
     // The starting policy is BASEPOL plus the group: nothing else moved.
     expect({ ...PROLOGUE_POLICY, resourceGroups: [], classes: BASEPOL.classes }).toEqual(BASEPOL);

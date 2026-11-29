@@ -391,7 +391,7 @@ export function renderScrt(
   ];
   for (const l of lines) {
     const p = products.find((x) => x.id === l.product)!;
-    out.push(`${padRight(p.name, 16)} ${padRight(p.lpars.join(','), 29)} ${f(l.peakMsu, 1, 13)}   ${padRight(l.peakMsu > 0 ? clockText(l.peakTick) : '-', 22)} ${f(l.cost, 0, 10)}`);
+    out.push(`${padRight(p.name, 16)} ${padRight(p.lpars.join(','), 29)} ${f(l.peakMsu, 1, 13)}   ${padRight(l.peakMsu > 0 ? (l.peakLabel ?? clockText(l.peakTick)) : '-', 22)} ${f(l.cost, 0, 10)}`);
   }
   out.push('', `TOTAL ${f(lines.reduce((a, l) => a + l.cost, 0), 0, 82)}`, '', 'PEAK-HOUR CONTRIBUTION BY LPAR (R4HA, limited by defined capacity)');
   for (const l of lines) {

@@ -14,16 +14,21 @@ export function spotlightTarget(target: string | null, opensTab: string | null, 
 // Anchor ids are registry keys (letters, dots, colons, #), never quotes, so the selector needs no escaping.
 const find = (id: string) => document.querySelector<HTMLElement>(`[data-tour="${id}"]`);
 
-/** Open the target's Change Desk section (a closed `<details>` hides it). */
-function openSection(section: string | undefined) {
-  if (!section) return;
+/** Open the target's Change Desk section (a closed `<details>` hides it, and another area does not render it at all). */
+function openSection(section: string | undefined, area: string | undefined): boolean {
+  if (!section) return true;
   const d = find(`changes.${section}`);
   if (d instanceof HTMLDetailsElement && !d.open) d.open = true;
+  // The Change Desk renders one area at a time; ask it for the section's area (PRO-05's HMC, CICS and MQ steps).
+  if (!d && area) window.dispatchEvent(new CustomEvent('prologue:desk-area', { detail: area }));
+  return d !== null;
 }
 
 export function Spotlight({ target, stepKey, tab, showTab }: { target: string | null; stepKey: string; tab: Tab; showTab: (t: Tab) => void }) {
   const anchor = target ? anchorOf(target) : null;
   const [rect, setRect] = useState<DOMRect | null>(null);
+  // Bumped after asking the Change Desk for another area: the section does not exist until that render has happened.
+  const [retry, setRetry] = useState(0);
   const focused = useRef('');
   const onTabBar = !!target?.startsWith('tab.');
 
@@ -37,30 +42,31 @@ export function Spotlight({ target, stepKey, tab, showTab }: { target: string | 
       setRect(null);
       return;
     }
-    openSection(anchor.section);
     const key = `${stepKey}|${target}`;
-    const el = find(target);
-    if (el && focused.current !== key) {
-      focused.current = key;
-      el.scrollIntoView?.({ block: 'start' });
-      if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
-      el.focus({ preventScroll: true });
-    }
+    if (!openSection(anchor.section, anchor.area) && anchor.section && anchor.area && retry < 10) setRetry((n) => n + 1);
+    // The anchor may appear only after the Change Desk switches area, so focus is retried with the rect.
     const update = () => {
+      openSection(anchor.section, anchor.area);
       const e = find(target);
+      if (e && focused.current !== key) {
+        focused.current = key;
+        e.scrollIntoView?.({ block: 'start' });
+        if (e.tabIndex < 0 && !e.hasAttribute('tabindex')) e.setAttribute('tabindex', '-1');
+        e.focus({ preventScroll: true });
+      }
       setRect(e ? e.getBoundingClientRect() : null);
     };
     update();
     window.addEventListener('scroll', update, true);
     window.addEventListener('resize', update);
     // Layout shifts (a report loading, a section opening) move the target without a scroll or resize.
-    const timer = window.setInterval(update, 400);
+    const timer = window.setInterval(update, 200);
     return () => {
       window.removeEventListener('scroll', update, true);
       window.removeEventListener('resize', update);
       window.clearInterval(timer);
     };
-  }, [target, anchor, stepKey, tab]);
+  }, [target, anchor, stepKey, tab, retry]);
 
   if (!anchor || !rect || rect.width === 0) return null;
   return (

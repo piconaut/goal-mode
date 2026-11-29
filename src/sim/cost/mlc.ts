@@ -10,6 +10,9 @@ export interface ProductPeak {
   product: string;
   peakMsu: number;
   peakTick: number;
+  /** A calendar label for a peak that happened before the run (a seeded month), e.g. "the 12th, 14:00". Absent on
+   *  peaks the sim recorded, which are labelled by the played day. */
+  peakLabel?: string;
   /** Each LPAR's (DC-limited) R4HA in the peak hour: who drove the bill. */
   peakByLpar?: Record<string, number>;
 }
@@ -34,7 +37,7 @@ export interface TfpState {
 
 export interface Bill {
   month: number;
-  lines: { product: string; peakMsu: number; peakTick: number; cost: number; peakByLpar?: Record<string, number>; msuHours?: number; baselineMsuHours?: number }[];
+  lines: { product: string; peakMsu: number; peakTick: number; peakLabel?: string; cost: number; peakByLpar?: Record<string, number>; msuHours?: number; baselineMsuHours?: number }[];
   total: number;
 }
 
@@ -116,7 +119,10 @@ export function recordHour(
       msu += byLpar[l]!;
     }
     hourly[pk.product] = [...(cost.hourly[pk.product] ?? []), msu];
-    return msu > pk.peakMsu ? { ...pk, peakMsu: msu, peakTick: tick, peakByLpar: byLpar } : pk;
+    if (msu <= pk.peakMsu) return pk;
+    // A played peak replaces a seeded one, including its calendar label: the row now belongs to a real hour.
+    const { peakLabel: _seeded, ...rest } = pk;
+    return { ...rest, peakMsu: msu, peakTick: tick, peakByLpar: byLpar };
   });
   return { ...cost, peaks, hourly };
 }
@@ -177,11 +183,11 @@ export function billLines(cost: CostState, products: readonly ProductDef[]): Bil
   return cost.peaks.map((pk) => {
     const p = products.find((x) => x.id === pk.product)!;
     const peakCost = subcap > 0 ? subcap * tieredMonthlyCost(pk.peakMsu, p.priceFactor) : 0;
-    if (!tfp) return { product: pk.product, peakMsu: pk.peakMsu, peakTick: pk.peakTick, cost: peakCost, peakByLpar: pk.peakByLpar };
+    if (!tfp) return { product: pk.product, peakMsu: pk.peakMsu, peakTick: pk.peakTick, ...(pk.peakLabel ? { peakLabel: pk.peakLabel } : {}), cost: peakCost, peakByLpar: pk.peakByLpar };
     const used = tfp.consumed[p.id] ?? 0;
     const base = (tfp.terms.baselineMsuHours[p.id] ?? 0) * tfp.monthFrac;
     const cost_ = peakCost + tfpCharge(used, base, tfp.terms.pricePerMsuHour[p.id] ?? 0, tfp.terms.overageFrac);
-    return { product: pk.product, peakMsu: pk.peakMsu, peakTick: pk.peakTick, cost: cost_, peakByLpar: pk.peakByLpar, msuHours: used, baselineMsuHours: base };
+    return { product: pk.product, peakMsu: pk.peakMsu, peakTick: pk.peakTick, ...(pk.peakLabel ? { peakLabel: pk.peakLabel } : {}), cost: cost_, peakByLpar: pk.peakByLpar, msuHours: used, baselineMsuHours: base };
   });
 }
 
