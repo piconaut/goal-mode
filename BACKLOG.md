@@ -200,6 +200,45 @@ confirmed (a citation in the code comment) or this entry is rewritten as the fix
 
 ## realism-fixes
 
+### RF-14 · Why a binding resource-group cap opens an unrelated incident
+`list: realism-fixes · status: ready · priority: high · size: M · area: sim`
+
+Source: PRO-04 (PR #521) tuning, 2026-11-29. The prologue installs a type 2 resource-group maximum on DDFPRD
+(`DDFLIMIT`, 50 % of each image's entitlement). A cap that binds on Monday (46–49 %, tested over seeds 3, 6, 7, 12)
+also opens a CARDAUTH CPU_PRIORITY incident on PROD2 in the same hour: Cards work (ONLHI transactions in the CICS
+AORs) misses its 100 ms SLA because the image's remaining work is slower, not because the capped class took its CPU.
+With the cap fitted not to bind (50 %), Monday is quiet but there is no CAP delay at all (0.01 % of samples, the
+lunch response time identical to an uncapped run), so the design's "warm with CAP delay" Monday (docs/prologue-design.md
+§3.4) cannot be produced.
+
+That looks wrong against the model's own rules: a maximum only makes the group's work wait — "the maximum is always
+enforced, so work above it waits" (z/OS 3.1 MVS Planning: Workload Management SC34-2662 PDF p.57 (printed 37)) — and
+RMF reports that wait as capping delay (RMF Report Analysis SC34-2665-60 PDF p.540 (printed 500); Monitor III DELAY's
+RG-Cap reason, PDF p.110 (printed 70)). Capping DDF should leave the CICS AORs more CPU, not less.
+
+Candidate causes to settle, in this order:
+1. **Blocked-work promotion of capped work.** `src/sim/core/tick/dispatch.ts` promotes any period with
+   `starvedSec >= blwlinthdSec`; capped periods get no CPU and accumulate starvation like any other. Real promotion
+   applies to ready work that was not dispatched (MVS Init & Tuning Reference, IEAOPTxx BLWLINTHD/BLWLTRPCT), not to
+   work WLM itself made non-dispatchable. Check whether promotion is what displaces the CICS AORs; if so, exclude
+   capped slices and test the before/after.
+2. **PR/SM share.** When the capped class sleeps, PROD2's demand falls, so its weight share buys less real CPU and the
+   remaining latency-bound work slows. Settle it with the PR/SM weight and dispatch rules (how an LPAR's share follows
+   its demand), cited from the PR/SM book, then test.
+3. **DP ladder shift.** Adding a group reorders dispatch priorities even when the cap does not bite (observed:
+   DDFPRD#1 238 → 242, ONLHI#1 240 → 238 between the capped and uncapped runs). WLM places periods by importance
+   and goal; a group must not move them. If it does, that is the bug.
+
+Done when:
+- a regression test binds DDFPRD's cap on PROD2 and shows CAP delay on DDFPRD while CARDAUTH (or another unrelated
+  class) keeps its SLA — or, if the measured behaviour turns out to be real z/OS, the test asserts that behaviour and
+  this entry's text is replaced by the citation that explains it;
+- `npm run compare` is identical and the bench hashes unchanged (no shipped scenario has a resource group; goldens
+  move only if a shipped scenario does, and then a `npm run sweep:remote` is recorded);
+- PROGRESS records the mechanism;
+- if the cap's side effects go away, open a PRO entry to restore PRO-04's Monday symptom (a binding cap with CAP delay
+  and no breach) and retune `DDFLIMIT`.
+
 ## balance
 
 Balance calls stay on the main agent (CLAUDE.md "Working process"); a loop may pick these only on the main agent.
