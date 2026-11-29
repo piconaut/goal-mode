@@ -207,7 +207,8 @@ Source: PRO-04 (PR #521) tuning, 2026-11-29. The prologue installs a type 2 reso
 (`DDFLIMIT`, 50 % of each image's entitlement). A cap that binds on Monday (46–49 %, tested over seeds 3, 6, 7, 12)
 also opens a CARDAUTH CPU_PRIORITY incident on PROD2 in the same hour: Cards work (ONLHI transactions in the CICS
 AORs) misses its 100 ms SLA because the image's remaining work is slower, not because the capped class took its CPU.
-With the cap fitted not to bind (50 %), Monday is quiet but there is no CAP delay at all (0.01 % of samples, the
+With the cap fitted not to bind (50 %), Monday on the reference week (seed 12) is quiet (seed 7 still opens the Cards
+incident at 50 %, docs/prologue-design.md §11.9) but there is no CAP delay at all (0.01 % of samples, the
 lunch response time identical to an uncapped run), so the design's "warm with CAP delay" Monday (docs/prologue-design.md
 §3.4) cannot be produced.
 
