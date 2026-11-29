@@ -260,7 +260,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
               done: { id: 'noted', args: { kind: 'polarity' } },
               hints: ['Open the HMC, then edit DEVT\'s CP weight.', 'Watch the VH/VM/VL column change in the preview.'],
             },
-            { id: 'W2.cpc', say: 'Monitor III CPC: logical and physical utilisation per partition, and PR/SM delay. That delay is the share the machine gave you, before z/OS decides who runs.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, the CPC view.'] },
+            { id: 'W2.cpc', say: 'Monitor III CPC: logical and physical utilisation per partition, and its PR/SM delay reading. That delay is the share the machine gave you, before z/OS decides who runs. On a real system there is no such field: you infer it when average MVS utilisation sits above average CPU utilisation in SYSINFO.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, the CPC view.'] },
             { id: 'W2.ziip', say: 'One line on the zIIP pool: Java and DDF can run on zIIPs, which are cheaper. When zIIP work has to run on a CP, PROCU shows it.', done: { id: 'ack' }, hints: [] },
           ],
         },
