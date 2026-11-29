@@ -227,10 +227,8 @@ export const CODEX: CodexEntry[] = [
     title: "Ruth's notebook: Tuesday",
     category: 'WLM',
     body: 'A resource group maximum is enforced whether or not the machine is busy: work above it sleeps, and the sleep shows as CAP delay in WLMGL and as RG-Cap in Monitor III DELAY. That is how you tell a cap from a crowded CEC: the hurt class is delayed, the image still has room, and the resource group in the policy names the culprit. Caps are a fine tool. A cap nobody remembers is not.',
-    sources: [
-      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management, p.57–59 (resource groups, maximum)', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=57' },
-      ABCS_WLM,
-    ],
+    // The page-level resource-group sources stay on the `resource-groups` entry this page points at.
+    sources: [ABCS_WLM],
     discover: { prologue: true },
   },
   {
@@ -240,9 +238,9 @@ export const CODEX: CodexEntry[] = [
     body: 'A resource group limits or protects the CPU of the service classes in it. The maximum is always enforced, so work above it waits (capping delay) even when the CPC is idle. For work with a goal, the minimum is honoured only while the group is below it and its work misses its goals, even at the expense of more important work. Discretionary work below its group’s minimum can receive CPU ahead of work meeting its goals, but yields while goal work outside the group misses its goals. Type 1 is service units per second across the sysplex, type 2 a percentage of the LPAR’s share, type 3 a number of CPs × 100. Service units are hard to judge: one MSU is a million service units per hour, about 277.8 SU/s, and a general CP delivers its MSU rating × 277.8 SU/s. A 100-MSU CP therefore provides about 27,800 SU/s, so a 100 SU/s limit is only ≈ 0.36 MSU, a fraction of one CP; the editor shows the MSU and per-CPC CP equivalents for type 1 limits.',
     sources: [
       ABCS_WLM,
-      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management, p.57–59', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=57' },
+      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management (SC34-2662), PDF p.57–59 (printed 37–39)', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=57' },
       { label: 'IBM Redbook SG24-6472-03 (March 2008), p.63', url: 'https://www.redbooks.ibm.com/redbooks/pdfs/sg246472.pdf#page=63' },
-      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management, p.251', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=251' },
+      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management (SC34-2662), PDF p.251 (printed 231)', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=251' },
     ],
     discover: { start: true },
   },
