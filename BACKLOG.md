@@ -219,10 +219,13 @@ RG-Cap reason, PDF p.110 (printed 70)). Capping DDF should leave the CICS AORs m
 
 Candidate causes to settle, in this order:
 1. **Blocked-work promotion of capped work.** `src/sim/core/tick/dispatch.ts` promotes any period with
-   `starvedSec >= blwlinthdSec`; capped periods get no CPU and accumulate starvation like any other. Real promotion
-   applies to ready work that was not dispatched (MVS Init & Tuning Reference, IEAOPTxx BLWLINTHD/BLWLTRPCT), not to
-   work WLM itself made non-dispatchable. Check whether promotion is what displaces the CICS AORs; if so, exclude
-   capped slices and test the before/after.
+   `starvedSec >= blwlinthdSec`. The cap's own cut is not starvation: `src/sim/wlm/eval/prepare.ts` removes it from
+   the slice's dispatchable demand and `src/sim/wlm/eval/results.ts` reports it as `delayCap`, while `starved` reads
+   only `delayCpu`. Real promotion applies to work with ready-to-run units that gets no CPU "because of its low
+   dispatch priority" (z/OS 3.1 MVS Init & Tuning Reference SA23-1380-60 PDF p.427 (printed 391), IEAOPTxx
+   BLWLINTHD), and capped work is marked non-dispatchable (RMF Report Analysis PDF p.540 (printed 500)). Check which
+   periods are promoted on PROD2 with and without the cap (DDFPRD's uncapped remainder, or another class); if the cap
+   changes promotion so that it displaces the CICS AORs, fix that and test the before/after.
 2. **PR/SM share.** When the capped class sleeps, PROD2's demand falls, so its weight share buys less real CPU and the
    remaining latency-bound work slows. Settle it with the PR/SM weight and dispatch rules (how an LPAR's share follows
    its demand), cited from the PR/SM book, then test.
