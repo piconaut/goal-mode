@@ -230,8 +230,11 @@ Candidate causes to settle, in this order:
    remaining latency-bound work slows. Settle it with the PR/SM weight and dispatch rules (how an LPAR's share follows
    its demand), cited from the PR/SM book, then test.
 3. **DP ladder shift.** Adding a group reorders dispatch priorities even when the cap does not bite (observed:
-   DDFPRD#1 238 → 242, ONLHI#1 240 → 238 between the capped and uncapped runs). WLM places periods by importance
-   and goal; a group must not move them. If it does, that is the bug.
+   DDFPRD#1 238 → 242, ONLHI#1 240 → 238 between the capped and uncapped runs). A changed dispatching priority is one of
+   the ways the system slows work that exceeds its maximum (WLM Planning SC34-2662-60 PDF p.57 (printed 37)), but
+   that applies to the group's own work while it is over the maximum, not to a cap that does not bite or to ONLHI,
+   which is outside the group. Check how the sim's ladder placement reads the group; if a group that is not binding
+   moves periods, that is the bug.
 
 Done when:
 - a regression test binds DDFPRD's cap on PROD2 and shows CAP delay on DDFPRD while CARDAUTH (or another unrelated
