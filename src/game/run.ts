@@ -550,7 +550,7 @@ function endDay(run: RunState, scenario: Scenario, content: GameContent): RunSta
   };
 
   const bonus = r.bonusHours.filter((b) => b.untilDay > day + 1);
-  r = expireToolTrials(r, day);
+  r = expireToolTrials(r, day, scenario);
   r = {
     ...r,
     trust,

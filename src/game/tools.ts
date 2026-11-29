@@ -68,17 +68,20 @@ export function grantToolTrial(run: RunState, toolId: string, days = DRAFT_TUNIN
   return withMeasurement(r, packOf(run.scenarioId).scenario);
 }
 
-/** End of `day`: trials that run out are uninstalled (no overhead to reset: trial tools have none). */
-export function expireToolTrials(run: RunState, day: number): RunState {
+/** End of `day`: trials that run out are uninstalled, and the measurement overhead a lent tool carried goes with it
+ *  (Ruth's trials do carry one; a draft trial's tool has none, so its expiry is hash-neutral). `scenario` is the run's
+ *  own; without it the pack lookup can misname a custom scenario's workloads. */
+export function expireToolTrials(run: RunState, day: number, scenario?: Scenario): RunState {
   const expired = (run.toolTrials ?? []).filter((t) => t.untilDay <= day + 1).map((t) => t.id);
   if (!expired.length) return run;
-  return {
+  const r = {
     ...run,
     tools: run.tools.filter((t) => !expired.includes(t)),
     toolsOff: run.toolsOff.filter((t) => !expired.includes(t)),
     toolTrials: (run.toolTrials ?? []).filter((t) => !expired.includes(t.id)),
     log: [...run.log, ...expired.map((id) => `Analytics: ${toolDef(id)?.name ?? id} trial ended`)],
   };
+  return withMeasurement(r, scenario ?? packOf(run.scenarioId).scenario);
 }
 
 /** Why a tool can't be bought right now, or null. */

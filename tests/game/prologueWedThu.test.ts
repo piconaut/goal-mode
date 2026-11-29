@@ -277,6 +277,17 @@ describe('the review fixes (adversarial review, 2026-11-29)', () => {
     expect(() => [...replayStates(log)]).toThrow(/expected/);
   });
 
+  it('an expired trial takes its measurement overhead with it (N2)', () => {
+    const base = newRun(MIDWEST_PROLOGUE, game, seed);
+    const lent = grantToolTrial(base, 'CICS_MON');
+    const running = { ...lent, sim: { ...lent.sim, mods: { ...lent.sim.mods, measureCpu: { CARDAUTH: 1.04 } } }, pendingCommands: [] };
+    const gone = expireToolTrials(running, running.day + 10);
+    expect(gone.tools).not.toContain('CICS_MON');
+    // The 4 % SMF 110 overhead is reset: no stale 1.04 is left behind.
+    const measured = gone.pendingCommands.filter((c) => c.kind === 'SET_MODIFIER' && c.mod === 'measureCpu');
+    expect(measured.map((c) => (c.kind === 'SET_MODIFIER' ? c.value : null))).toEqual([1]);
+  });
+
   it('the prologue-only CICS question cannot be asked on a normal run', async () => {
     const { askAround } = await import('../../src/game/inquiries');
     const { MIDWEST_GAME } = await import('../../src/content/game-midwest');
