@@ -39,6 +39,8 @@ type Out = { run: RunState; ok: boolean; message: string };
 export function askAround(run: RunState, topicId: InquiryKind, workloadId: string | null, scenario: Scenario, content: GameContent = packOf(run.scenarioId).game): Out {
   const t = INQUIRY_TOPICS.find((x) => x.id === topicId);
   if (!t) return { run, ok: false, message: `Unknown question; topics: ${INQUIRY_TOPICS.map((x) => x.id).join(', ')}` };
+  // A prologue-only question cannot be asked on a normal run, even through the CLI (the view filters it too).
+  if (t.prologueOnly && !content.prologue) return { run, ok: false, message: 'That question is not available in this run' };
   // REVIEW spends tomorrow's hours, like planning a change; the reply clock starts at once.
   if (run.phase !== 'BRIEFING' && run.phase !== 'LIVE' && run.phase !== 'REVIEW') return { run, ok: false, message: 'The run is over' };
   const st = run.inquiries ?? empty();

@@ -3,6 +3,7 @@
 // predicate that asks whether every one of those values is back. Keys are prefixed with the scope, so the two
 // lessons never read each other's base. Strings only: `TutorState.undoBase` is plain serialisable data.
 import { allWorkloads } from '../workloads';
+import { CICS_STORAGE } from '../../content/subsys';
 import { packOf } from '../../content/packs';
 import type { RunState } from '../types';
 
@@ -46,6 +47,13 @@ function hardwareValues(run: RunState): Record<string, string> {
   for (const c of def.classes) out[`wlm:class:${c.id}`] = stable(c);
   for (const g of def.resourceGroups) out[`wlm:rg:${g.id}`] = stable(g);
   for (const j of run.sim.config.jobClasses) out[`job:${j.jobClass}`] = stable(j);
+  // The policy's rules and its membership: a class, group or rule added after the capture must also read as a change
+  // (the per-key loop above only sees what existed when the base was taken).
+  out['wlm:subsystems'] = stable(def.subsystems);
+  out['wlm:classIds'] = def.classes.map((c) => c.id).sort().join(',');
+  out['wlm:groupIds'] = def.resourceGroups.map((g) => g.id).sort().join(',');
+  out['job:ids'] = run.sim.config.jobClasses.map((j) => j.jobClass).sort().join(',');
+  out['lpar:ids'] = run.sim.config.lpars.map((l) => l.id).sort().join(',');
   return out;
 }
 
@@ -54,7 +62,9 @@ function hardwareValues(run: RunState): Record<string, string> {
 function cicsValues(run: RunState): Record<string, string> {
   const out: Record<string, string> = {};
   for (const r of run.sim.config.cics) {
-    out[`region:${r.name}`] = stable({ maxTasks: r.maxTasks, qrFrac: r.qrFrac, edsaLimitMb: r.edsaLimitMb ?? null });
+    // The effective limit: an absent field means the content default, which is the value the editor writes when the
+    // player restores a raised limit, so both spellings must compare equal.
+    out[`region:${r.name}`] = stable({ maxTasks: r.maxTasks, qrFrac: r.qrFrac, edsaLimitMb: r.edsaLimitMb ?? CICS_STORAGE.defaultEdsaLimitMb });
   }
   const scenario = packOf(run.scenarioId).scenario;
   for (const w of allWorkloads(scenario, run)) {

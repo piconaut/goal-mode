@@ -130,7 +130,7 @@ export const PROLOGUE_REFERENCE: ReplayLog = {
     { kind: 'ADVANCE', ticks: 200000 },
     { kind:  'TUTOR_ACK'},
     { kind:  'PIN', req:  { source:  'DASD', lcuId:  '10', metric:  'DASD_RESP', index:  158}},
-    { kind:  'RCA', incidentId:  19, mechanism:  'THREAD_LIMIT', trigger:  'APPLICATION_ERROR', evidenceIds:  [22]},
+    { kind:  'RCA', incidentId:  20, mechanism:  'THREAD_LIMIT', trigger:  'APPLICATION_ERROR', evidenceIds:  [25]},
     { kind:  'TUTOR_ACK'},
     { kind:  'DRAFT', optionId:  null},
   ],

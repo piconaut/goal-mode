@@ -994,10 +994,10 @@ Tuning order:
   (THREAD_LIMIT / APPLICATION_ERROR, accepting STORAGE).
 - **Seeded bill.** `prologueCost` writes an hourly sample per product for the 1st–25th and a peak on the 12th at
   14:00 with a calendar label (`ProductPeak.peakLabel`, display only; a played peak drops it). Measured on seed 12:
-  the seed's ZOS 1035 sits between a quiet Monday–Wednesday (about 1007) and the uncapped Tuesday campaign afternoon
-  (1038), so the cap decision and the campaign visibly move the month's peak at Wednesday's W3; the month-end days
-  later exceed it in every route. The bill closes at Friday's midnight through the existing `closeMonth` and stays
-  under the opex budget (which the seed alone does not move).
+  ZOS 1037 sits between a quiet Monday–Wednesday (1036.7) and the uncapped Tuesday campaign (1037.9, against 1036.6
+  capped), so at Wednesday's W3 the cap decision visibly decides whether the month's peak moved; the window is only
+  ~1 MSU (0.1 %), and the month-end days later exceed the seed in every route. The bill closes at Friday's midnight
+  through the existing `closeMonth` and stays under the opex budget (which the seed alone does not move).
 - **The scripted failure once a week.** `failFirstChange` still marks the beat current, but the failure is used once:
   a beat whose change never came (W4's "ride it out") carries the flag to Thursday's first change (H2). The reference
   route's Wednesday change fails as designed and its retry applies.
@@ -1012,8 +1012,9 @@ Tuning order:
 - **Briefing beats.** `applyGameCommand` enters a beat due at the briefing's own 06:00 (W1, H1) after any command, so
   a chapter's first beat is current before the player presses Start; the SIM is untouched.
 - **Ruth's cost centre.** A step's `choice` may name a `trialTool`: the choice installs it like the draft's
-  TOOL_TRIAL (`toolTrials` with an expiry, no Insight). H1 uses it for CICS monitoring (SMF 110) and the CF/DASD
-  reports, and W1 for Partition Data; the trial ends after the handover.
+  TOOL_TRIAL (`toolTrials` with an expiry, no Insight, and the same measurement overhead a bought tool carries, so
+  H1's "note their CPU overhead" is true). H1 uses it for CICS monitoring (SMF 110) and the CF/DASD reports, W1 for
+  Partition Data, and H4's beat grants SMF 113 for the tour (`grantTools`); the trials end after the handover.
 - **The CICS question.** `INQUIRY_TOPICS` gains the prologue-only `CICS_CHANGES` (three-hour, scripted answer: a new
   release on the PROD2 AORs "using more storage in test"), shown only when the content has a prologue; H1's step
   records the question in `InquiryState.asked`.

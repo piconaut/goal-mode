@@ -30,8 +30,11 @@ export function* replayStates(log: ReplayLog): Generator<{ run: RunState; pendin
   for (const e of log.entries) {
     if (e.kind === 'ADVANCE') run = advance(run, pack.scenario, pack.game, e.ticks);
     else if (e.kind === 'EXPECT_FAIL') {
+      const before = run.tutor?.scriptedFailures.length ?? 0;
       const out = applyGameCommand(run, pending, e.command, pack.game, scenarioFor(pack.scenario, run.difficulty));
-      if (out.ok) throw new Error(`Replay expected ${e.command.kind} to fail`);
+      // Only the beat's scripted failure counts: any other refusal is a stale log too.
+      if (out.ok || (out.run.tutor?.scriptedFailures.length ?? 0) !== before + 1)
+        throw new Error(`Replay expected ${e.command.kind} to fail on the scripted change failure`);
       run = out.run;
       pending = out.pending;
     } else if (e.kind !== 'CHAPTER') {

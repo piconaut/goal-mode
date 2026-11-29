@@ -231,8 +231,8 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             },
             {
               id: 'W1.fix', say: 'You rode it out, so make the change now, in the briefing. Take DDFPRD out of DDFLIMIT, or delete the group: a normal change applies at 06:00 today and costs no trust.', target: 'changes.wlm',
-              precondition: { id: 'ddfCapped', args: { class: 'DDFPRD' } },
-              skipSay: 'The cap is already off DDFPRD.', done: { id: 'ddfCapRelieved', args: { class: 'DDFPRD', reliefMax: 90 } },
+              precondition: { id: 'ddfCapCapped', args: { class: 'DDFPRD', reliefMax: 90 } },
+              skipSay: 'The cap is already off DDFPRD.', done: { id: 'ddfCapOut', args: { class: 'DDFPRD' } },
               hints: ['Remove DDFPRD from DDFLIMIT in the WLM editor.', 'Then install the policy.'],
             },
             {
@@ -401,12 +401,13 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
         {
           id: 'H4',
           at: { day: 3, time: '14:40' },
+          grantTools: ['SMF113'],
           steps: [
             { id: 'H4.db2', say: 'The subsystem tour. Db2 accounting (SMF 101): class 1 elapsed time, CPU per transaction against its baseline, class 3 suspensions. Db2 statistics: DBAT waits at MAXDBAT.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, Db2 101.'] },
             { id: 'H4.mq', say: 'Change Desk, MQ: the queue managers, queue depth, and where MQ\'s address spaces are classified.', target: 'changes.mq', done: { id: 'ack' }, hints: ['Change Desk, Systems, MQ.'] },
             { id: 'H4.cf', say: 'RMF, CF Activity: two coupling facilities, sync and async requests. When a CF is slow, z/OS spins waiting for it, so a CF problem can look like a CPU problem.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, CF Activity.'] },
             { id: 'H4.dasd', say: 'RMF, DASD Activity: response, IOSQ and DISC per LCU. Change Desk, DASD: HyperPAV aliases per LCU. A busy LCU is a scary number, and often not the reason the work is slow.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, DASD Activity.', 'Change Desk, Systems, DASD.'] },
-            { id: 'H4.cpumf', say: 'SMF 113, CPU MF: one sentence on cache misses, and why low-polarity engines lose cache. I will turn it on for the afternoon if you have not bought it.', target: 'tab.reports', done: { id: 'ack' }, hints: [] },
+            { id: 'H4.cpumf', say: 'SMF 113, CPU MF: one sentence on cache misses, and why low-polarity engines lose cache. I have turned it on for the afternoon: it costs a little, but you should see it once.', target: 'tab.reports', done: { id: 'ack' }, hints: [] },
           ],
         },
         {

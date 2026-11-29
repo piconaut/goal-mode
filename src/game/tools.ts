@@ -1,6 +1,7 @@
 import type { ServiceDefinition } from '../sim/wlm/types';
 import { INSIGHT, toolDef, TOOLS, type ToolDef, type ToolFeature } from '../content/tools';
 import { DRAFT_TUNING } from '../content/draft';
+import { packOf } from '../content/packs';
 import { RMF_GATHERER_JOBNAME } from '../content/operations';
 import type { Command } from '../sim/core/commands';
 import type { Scenario } from '../sim/core/scenario';
@@ -52,17 +53,19 @@ export function trialTool(run: RunState): ToolDef | null {
   return c[0] ?? null;
 }
 
-/** Ruth's cost centre lends a tool as the draft's TOOL_TRIAL does (§8.2): owned with an expiry, no Insight, no
- *  measurement overhead (a reporting tool's cost is the gatherer it would install, and a trial installs none). */
+/** Ruth's cost centre lends a tool as the draft's TOOL_TRIAL does (§8.2): owned with an expiry, no Insight, and the
+ *  same measurement overhead a bought tool carries (SMF 110's per-transaction CPU is real data collection, not a
+ *  gatherer address space), so the lesson "note their CPU overhead" is true. */
 export function grantToolTrial(run: RunState, toolId: string, days = DRAFT_TUNING.toolTrialDays): RunState {
   const t = toolDef(toolId);
   if (!t || run.tools.includes(toolId)) return run;
-  return {
+  const r = {
     ...run,
     tools: [...run.tools, toolId],
     toolTrials: [...(run.toolTrials ?? []), { id: toolId, untilDay: run.day + 1 + days }],
     log: [...run.log, `Analytics: ${t.name} on a ${days}-day trial (Ruth's cost centre)`],
   };
+  return withMeasurement(r, packOf(run.scenarioId).scenario);
 }
 
 /** End of `day`: trials that run out are uninstalled (no overhead to reset: trial tools have none). */

@@ -58,6 +58,15 @@ export const TUTOR_PREDICATES: Record<string, Predicate> = {
     const cls = run.sim.wlm.definition.classes.find((c) => c.id === str(args, 'class'));
     return !!cls?.resourceGroup;
   },
+  /** The class is in its group with the shipped maximum (the "rode it out" repair applies); a raised maximum is the
+   *  stopgap step's, not this one. */
+  ddfCapCapped: (run, args) => {
+    const def = run.sim.wlm.definition;
+    const cls = def.classes.find((c) => c.id === str(args, 'class'));
+    if (!cls?.resourceGroup) return false;
+    const group = def.resourceGroups.find((g) => g.id === cls.resourceGroup);
+    return !!group && (group.max === null || group.max < Number(args.reliefMax ?? Infinity));
+  },
   /** The class is still in its group, and the only relief so far is a maximum at or above the content's line (the
    *  Tuesday stopgap, §5.3 W1: the player must take the class out properly). */
   ddfCapStopgap: (run, args) => {

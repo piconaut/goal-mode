@@ -140,6 +140,8 @@ export interface TutorBeat {
   /** Take the undo lesson's start-of-beat values when this beat opens (§5.3 W5, §5.4 H3): the hardware lesson captures
    *  before its changes (W2), the subsystem lesson before its own (H2). */
   captureUndo?: 'hardware' | 'cics';
+  /** Tools Ruth turns on for this beat on her cost centre, as the draft's TOOL_TRIAL does (§8.2; ignored if owned). */
+  grantTools?: string[];
 }
 
 export interface TutorChapter {

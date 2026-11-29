@@ -1,15 +1,16 @@
 // The prologue's seeded month-to-date cost state: the 1st–25th of the month before Day 1 (PRO-05, §8.4).
 // Every value here is FICTIONAL: a plausible monthly shape, not a replay of anything. The peak is tuned by the runs
-// it produces (PRO-05 measured): a little below the 1037.9 MSU that Tuesday's campaign afternoon reaches with the cap
-// removed early, and a little above the 1007.3 MSU of a quiet week, so the player's week decides whether the month's
-// peak moves. The month closes at Friday's midnight through the existing `closeMonth` (§11.1).
+// it produces (PRO-05 measured on seed 12): a little below the 1037.9 MSU that Tuesday's campaign afternoon reaches
+// with the cap removed early, and a little above the 1036.7 MSU that a quiet Monday–Wednesday reaches. The window is
+// only about 1 MSU (0.1 %), so the seed holds the capped Tuesday and the quiet midweek but the month-end days later
+// move it in every route (F6's lesson). The month closes at Friday's midnight through the existing `closeMonth` (§11.1).
 import type { CostState, ProductPeak } from '../../sim/cost/mlc';
 import type { ProductDef } from '../pricing';
 import { tickOfPlayedHour } from '../../sim/core/clock';
 import { TICKS_PER_DAY } from '../../sim/core/units';
 
 /** FICTIONAL peak 4HRA MSU per product, on the 12th at 14:00. */
-const SEED_PEAK: Record<string, number> = { ZOS: 1035, DB2: 1022, CICS: 965, MQ: 965 };
+const SEED_PEAK: Record<string, number> = { ZOS: 1037, DB2: 1024, CICS: 990, MQ: 990 };
 
 /** FICTIONAL share of each product's peak by LPAR, from the measured peak hour of the midweek campaign. */
 const SEED_SPLIT: Record<string, Record<string, number>> = {
@@ -20,7 +21,6 @@ const SEED_SPLIT: Record<string, Record<string, number>> = {
 };
 
 const DAYS = 25;
-const MONTH_DAY = 30;
 
 /** The calendar weekday of a day of the month (the 26th, Day 1, is a Monday). */
 const weekday = (dom: number): number => (((dom - 26) % 7) + 7) % 7;
@@ -59,6 +59,8 @@ export function prologueCost(products: readonly ProductDef[]): CostState {
     peaks.push({
       product: p.id,
       peakMsu: peak,
+      // The 12th counted from the month's 1st, which is what a tick means to the clock; `peakLabel` is what the Finance
+      // tab and the SCRT report show, because the run's own tick 0 is the 26th.
       peakTick: 11 * TICKS_PER_DAY + tickOfPlayedHour(14),
       peakLabel: 'the 12th, 14:00',
       peakByLpar: byLpar,
@@ -66,6 +68,3 @@ export function prologueCost(products: readonly ProductDef[]): CostState {
   }
   return { month: 0, peaks, hourly, usage, usageHours: DAYS * 24, bills: [] };
 }
-
-/** The seeded state for Midwest's products; the pack's own list, so a reused plant keeps its billing (unused here). */
-export { MONTH_DAY };
