@@ -221,8 +221,8 @@ export const CODEX: CodexEntry[] = [
     category: 'WLM',
     body: 'Read the room before you touch anything. A period’s PI below 1 means it meets its goal; a PI above 1 means it misses, and a class can be missing its goal for hours without the business noticing. An SLA breach is what makes an incident. The bank’s services are measured at the edge (the transaction), not at the machine, so a busy CP and an unhappy customer are different questions.',
     sources: [
-      ABCS_WLM,
-      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management (SC34-2662), PDF p.71 (printed 51): response-time goals and the performance index', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=71' },
+      { label: 'IBM Redbook SG24-7621, ABCs of z/OS System Programming Vol. 12 (WLM), PDF p.95 (printed 83) §3.6: the performance index (PI > 1 misses the goal, PI < 1 beats it)', url: 'https://www.redbooks.ibm.com/redbooks/pdfs/sg247621.pdf#page=95' },
+      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management (SC34-2662), PDF p.71 (printed 51): an SLA\'s end-to-end response time versus the system response time WLM manages', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=71' },
     ],
     discover: { prologue: 0 },
   },
