@@ -59,5 +59,11 @@ export const MIDWEST_PROLOGUE_GAME: GameContent = {
   prologue: PROLOGUE_SCRIPT,
 };
 
-/** The engine's test content: the same pack with the controlled two-beat script (tests and `play tutor` fixtures). */
-export const MIDWEST_PROLOGUE_TEST_GAME: GameContent = { ...MIDWEST_PROLOGUE_GAME, prologue: PROLOGUE_TEST_SCRIPT };
+/** The engine's test content: the same pack with the controlled two-beat script and neither the flaw nor the
+ *  campaign, so an engine test starts from the plant as it is (the chapter tests own the content). */
+export const MIDWEST_PROLOGUE_TEST_GAME: GameContent = {
+  ...MIDWEST_PROLOGUE_GAME,
+  prologue: PROLOGUE_TEST_SCRIPT,
+  startingCommands: undefined,
+  scheduledCards: [],
+};

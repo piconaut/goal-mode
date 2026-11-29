@@ -193,9 +193,11 @@ describe('the prologue engine (PRO-02)', () => {
     expect(a.run.sim.tick).toBeGreaterThan(0);
     const mon = replayToChapter(log, 'MON').run;
     expect(JSON.stringify(mon)).toBe(JSON.stringify(newRun(MIDWEST_PROLOGUE, MIDWEST_PROLOGUE_GAME, log.seed)));
+    // The marker sits at Tuesday's 06:00 briefing, before the day starts: the chapter itself is entered with its
+    // first beat (the tutor's chapter index moves when a beat from it is entered).
     const tue = replayToChapter(log, 'TUE').run;
-    expect(tue.tutor!.chapter).toBe(1);
     expect(tue.day).toBe(1);
+    expect(tue.phase).toBe('BRIEFING');
   }, 60_000);
 
   it('stays out of SCENARIOS and PACKS, and a Midwest run has no tutor', () => {
