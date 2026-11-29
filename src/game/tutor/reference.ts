@@ -65,6 +65,7 @@ export const PROLOGUE_REFERENCE: ReplayLog = {
     { kind: 'TUTOR_ACK' },
     { kind: 'WLM_EDIT', edit: { op: 'SET_RESOURCE_GROUP', classId: 'DDFPRD', group: null } },
     { kind: 'ACTIVATE' },
+    { kind: 'ADVANCE', ticks: 2 },
     { kind: 'TUTOR_ACK' },
     { kind: 'ADVANCE', ticks: 200000 },
     { kind: 'TUTOR_ACK' },

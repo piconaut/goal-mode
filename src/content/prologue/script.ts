@@ -10,7 +10,7 @@ const CAP_RELIEVED_OR_RIDE = {
   id: 'anyOf',
   args: {
     refs: JSON.stringify([
-      { id: 'ddfCapRelieved' },
+      { id: 'ddfCapRelieved', args: { class: 'DDFPRD', reliefMax: 90 } },
       { id: 'noted', args: { kind: 'choice', ref: 'ride' } },
     ]),
   },
@@ -177,7 +177,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
               choice: { label: 'Ride it out', noteKind: 'choice', ref: 'ride' },
               hints: ['Remove DDFPRD from DDFLIMIT in the WLM editor.', 'Submit the change and install it, or ride it out.'],
             },
-            { id: 'T4.cost', say: 'An emergency change costs trust and carries a little failure risk. A normal change waits for the briefing at six. In my day we rode it out and took it to the board. You decide.', done: { id: 'ack' }, hints: [] },
+            { id: 'T4.cost', say: 'An emergency change costs trust, and this one is checked, so nothing rolls the dice today. A normal change waits for the briefing at six and costs nothing but the wait. In my day we rode it out and took it to the board. You decide.', done: { id: 'ack' }, hints: [] },
           ],
         },
         {

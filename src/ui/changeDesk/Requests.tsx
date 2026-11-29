@@ -14,12 +14,9 @@ import type { GameHandle } from '../useGame';
 import type { Desk } from './shared';
 import { ACTIVATE_PREVIEW, costText, preview } from './shared';
 
-/** Ruth's Monday rule (§5.1, §6.4): on the shadow week's Monday the draft still works, but nothing is submitted. */
-const prologueWatchOnly = (v: ViewModel): boolean => v.tutor !== null && v.day === 0;
-
 export function PendingBanner({ v, game }: { v: ViewModel; game: GameHandle }) {
   const p = preview(v, { commands: ACTIVATE_PREVIEW });
-  const watch = prologueWatchOnly(v);
+  const watch = v.watchOnly;
   return (
     <div className="banner">
       <span>
@@ -192,7 +189,7 @@ export function ChangeRequestBar({ desk, setBasket, game }: { desk: Desk; setBas
   if (basket.length === 0 && bad.length === 0) return null;
   const ordered = orderBasket(cfg, basket);
   const p = preview(v, { commands: ordered });
-  const watch = prologueWatchOnly(v);
+  const watch = v.watchOnly;
   const request = [
     p.emergency ? (p.trustCostEach > 0 ? `emergency: −${p.trustCostEach} trust each` : 'emergency') : 'planned: takes effect at 06:00',
     ...(p.staffMult > 1 ? [`${p.staffMult}× slow TSO`] : []),

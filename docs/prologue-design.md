@@ -960,11 +960,16 @@ Tuning order:
   engine's two-beat script stays as `PROLOGUE_TEST_SCRIPT`/`MIDWEST_PROLOGUE_TEST_GAME` for the engine tests.
 - **The flaw's maximum: type 2, 50 %.** Measured on seed 12: Monday has no incident, DDFPRD period 1 is 0.129 s at the
   lunch peak (0.072 s without the cap) and shows no CAP delay; Tuesday 11:00–13:00 shows CAP delay on 24–35 % of
-  samples and MOBILE's incident is CAPPING / `CAMPAIGN@1`, with PROD2 not full. The maximum does not bind on Monday
-  in any seed tested (3, 6, 7, 10, 12): every cap ≤ 49 % that delays DDFPRD on Monday also opens a CARDAUTH
-  CPU_PRIORITY incident in the same hour, so "PI near 1 with CAP delay and no breach" is not a state this model can
-  produce; Monday's beat is worded to what the player sees, and the campaign is what makes the cap visible. Any
-  later retune must keep this measurement in the PR.
+  samples and MOBILE's incident is CAPPING / `CAMPAIGN@1`, with PROD2 not full. A cap that actually delays DDFPRD on
+  Monday opens a CARDAUTH CPU_PRIORITY incident in the same hour (46–49 %, seeds 3, 6, 7, 12), so "PI near 1 with CAP
+  delay and no breach" is not a state this model can produce. Monday's quiet is a property of the reference week
+  (seed 12, which every new prologue uses): seeds 3, 6 and 10 are also quiet at 50 %, while seed 7 opens that Cards
+  incident even at 50 %. Monday's beat is worded to what the player sees, and the campaign is what makes the cap
+  visible. Any later retune must keep this measurement in the PR.
+- **The draft**: `openReview` excludes the MENTOR perk whenever the content has a prologue, so Ruth stays the mentor.
+- **Steps that are read-only in the UI** (`M3.warm`'s heat-map row, `M6.wlmgl`'s interval, `T4.rules`' test bench) are
+  `ack` steps with a spotlighted target: the UI records tab navigation, not row selections or bench runs. Recorded
+  here as a deliberate simplification, not as a completion predicate.
 - **Review beats.** A beat at the day boundary (`{ day: n+1, time: '06:00' }`) whose `when` is the REVIEW phase is
   entered by `advance` when the day closes (M6, T6), because the clock has stopped and no hour boundary follows.
 - **Alternatives.** Reaching T4's end means DDFPRD is out of DDFLIMIT, DDFLIMIT's maximum is above the shipped one,

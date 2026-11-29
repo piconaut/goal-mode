@@ -3,6 +3,8 @@
 // every step completes on the reference route, and the two alternatives (raise the cap, ride it out) both finish T4.
 import { describe, expect, it } from 'vitest';
 import { PACKS } from '../../src/content/packs';
+import { MIDWEST_GAME } from '../../src/content/game-midwest';
+import { MIDWEST } from '../../src/content/scenarios';
 import { MIDWEST_PROLOGUE, MIDWEST_PROLOGUE_GAME } from '../../src/content/prologue/game-prologue';
 import { PROLOGUE_POLICY } from '../../src/content/prologue/flaw';
 import { DDF_LIMIT } from '../../src/content/prologue/tuning';
@@ -10,6 +12,7 @@ import type { GameContent } from '../../src/content/types';
 import { applyGameCommand, type GameCommand } from '../../src/game/commands';
 import { advance, newRun, startDay } from '../../src/game/run';
 import { currentStep } from '../../src/game/tutor/engine';
+import { holds } from '../../src/game/tutor/predicates';
 import type { RunState } from '../../src/game/types';
 import { clockAt } from '../../src/sim/core/clock';
 import { TICKS_PER_DAY } from '../../src/sim/core/units';
@@ -91,6 +94,8 @@ describe('Monday 26 and Tuesday 27, do nothing (PRO-04)', () => {
 
 /** The reference route, as a player would take it: every step's own action, the emergency fix in T4, the pins and
  *  the RCA with the script's answers. `alt` replaces T4's fix with an accepted alternative. */
+const lowestHours: Record<number, number> = {};
+
 function reference(alt: 'fix' | 'raise' | 'ride' = 'fix'): RunState {
   let r = newRun(MIDWEST_PROLOGUE, game, seed);
   let pending: ServiceDefinition | null = null;
@@ -99,6 +104,8 @@ function reference(alt: 'fix' | 'raise' | 'ride' = 'fix'): RunState {
     expect(out.ok, `${c.kind}: ${out.message}`).toBe(true);
     r = out.run;
     pending = out.pending;
+    // endDay resets hoursLeft to the base, so the day's low point is sampled while the day runs.
+    if (r.phase === 'LIVE') lowestHours[r.day] = Math.min(lowestHours[r.day] ?? Infinity, r.hoursLeft);
   };
   const pin = (source: 'WLMGL' | 'CPC', metric: 'DELAY_CAP' | 'CPC_BUSY'): void => {
     const inc = r.incidents.find((i) => i.workloadId === 'MOBILE')!;
@@ -107,6 +114,8 @@ function reference(alt: 'fix' | 'raise' | 'ride' = 'fix'): RunState {
     else send({ kind: 'PIN', req: { source: 'CPC', lparId: 'PROD2', metric: 'CPC_BUSY', index } });
   };
   for (let guard = 0; guard < 400; guard++) {
+    // Tuesday's review is the last beat: its draft moves the run to Wednesday's briefing, which is the end state.
+    if (r.day >= 2) return r;
     if (r.phase === 'BRIEFING') {
       send({ kind: 'START' });
       continue;
@@ -120,7 +129,6 @@ function reference(alt: 'fix' | 'raise' | 'ride' = 'fix'): RunState {
     if (!step) {
       if (r.phase === 'REVIEW') {
         send({ kind: 'DRAFT', optionId: null });
-        if (r.day > 2) return r;
         continue;
       }
       r = advance(r, MIDWEST_PROLOGUE, game, 200000);
@@ -135,14 +143,6 @@ function reference(alt: 'fix' | 'raise' | 'ride' = 'fix'): RunState {
         break;
       case 'toolOwned':
         send({ kind: 'BUY', toolId: String(step.done.args!.tool) });
-        break;
-      case 'ddfCapRelieved':
-        if (alt === 'ride') send({ kind: 'TUTOR_NOTE', noteKind: 'choice', ref: 'ride' });
-        else {
-          send({ kind: 'WLM_EDIT', edit: { op: 'SET_RESOURCE_GROUP', classId: 'DDFPRD', group: alt === 'raise' ? { ...DDF_LIMIT, max: 90 } : null } });
-          send({ kind: 'ACTIVATE' });
-          r = advance(r, MIDWEST_PROLOGUE, game, 2);
-        }
         break;
       case 'anyOf':
         if (alt === 'ride') send({ kind: 'TUTOR_NOTE', noteKind: 'choice', ref: 'ride' });
@@ -176,26 +176,65 @@ function reference(alt: 'fix' | 'raise' | 'ride' = 'fix'): RunState {
 }
 
 describe('the reference playthrough (PRO-04)', () => {
-  it('completes every step, leaves at least two engineer-hours a day, and ends with BASEPOL', () => {
+  it('completes every step, leaves at least two engineer-hours on each day, and ends with BASEPOL', () => {
     const r = reference('fix');
-    const skipped = r.tutor!.done.filter((d) => d.startsWith('skipped:'));
-    expect(skipped).toEqual([]);
-    // Engineer-hours: the scripted work is the only cost; each day keeps a real margin (§11.5).
-    expect(r.hoursLeft).toBeGreaterThanOrEqual(2);
+    expect(r.tutor!.done.filter((d) => d.startsWith('skipped:'))).toEqual([]);
+    // Engineer-hours: the scripted work is the only cost. endDay resets hoursLeft, so the driver's per-day low
+    // point is the evidence, not the value at the end of the week (§11.5).
+    expect(lowestHours[0]).toBeGreaterThanOrEqual(2);
+    expect(lowestHours[1]).toBeGreaterThanOrEqual(2);
     const def = r.sim.wlm.definition;
     const strip = (d: ServiceDefinition) => ({ classes: d.classes, reportClasses: d.reportClasses, resourceGroups: d.resourceGroups, subsystems: d.subsystems });
     expect(strip(def)).toEqual(strip(BASEPOL));
   }, 120_000);
 
-  it('accepts raising the maximum instead, and riding it out', () => {
+  it('accepts raising the maximum instead, and riding it out into the next briefing', () => {
     for (const alt of ['raise', 'ride'] as const) {
       const r = reference(alt);
       expect(r.tutor!.done.filter((d) => d.startsWith('skipped:')), alt).toEqual([]);
       const group = r.sim.wlm.definition.resourceGroups.find((x) => x.id === 'DDFLIMIT');
       if (alt === 'raise') expect(group!.max).toBe(90);
-      else expect(group!.max).toBe(DDF_LIMIT.max);
+      else {
+        expect(group!.max).toBe(DDF_LIMIT.max);
+        // The choice survives the day boundary, which is what PRO-05's W1 reads to carry the change into Wednesday.
+        expect(r.tutor!.notes.some((n) => n.kind === 'choice' && n.ref === 'ride')).toBe(true);
+      }
     }
   }, 180_000);
+});
+
+describe('the cap relief predicate (PRO-04)', () => {
+  const withDef = (max: number | null, capped = true): RunState => {
+    const r = newRun(MIDWEST_PROLOGUE, game, seed);
+    const def: ServiceDefinition = {
+      ...r.sim.wlm.definition,
+      resourceGroups: max === null ? [] : [{ ...DDF_LIMIT, max }],
+      classes: r.sim.wlm.definition.classes.map((c) => (c.id === 'DDFPRD' ? { ...c, resourceGroup: capped ? 'DDFLIMIT' : null } : c)),
+    };
+    return { ...r, sim: { ...r.sim, wlm: { ...r.sim.wlm, definition: def } } };
+  };
+  const ref = { id: 'ddfCapRelieved', args: { class: 'DDFPRD', reliefMax: 90 } };
+
+  it('is met by taking the class out, or by raising the maximum to the relief point, and not by a token raise', () => {
+    expect(holds(withDef(DDF_LIMIT.max), ref)).toBe(false);
+    expect(holds(withDef(51), ref)).toBe(false);
+    expect(holds(withDef(90), ref)).toBe(true);
+    expect(holds(withDef(null, false), ref)).toBe(true);
+  });
+});
+
+describe('the prologue draft (PRO-04)', () => {
+  it('never offers the MENTOR perk, which is Ruth\'s place', () => {
+    let r = startDay(simOnly(), game);
+    r = advance(r, MIDWEST_PROLOGUE, game, TICKS_PER_DAY);
+    expect(r.phase).toBe('REVIEW');
+    expect(r.draft!.map((d) => d.id)).not.toContain('MENTOR');
+    // The Midwest run at the same difficulty still can: the exclusion belongs to the prologue.
+    let m = startDay(newRun(MIDWEST, MIDWEST_GAME, seed), MIDWEST_GAME);
+    m = advance(m, MIDWEST, MIDWEST_GAME, TICKS_PER_DAY);
+    expect(m.phase).toBe('REVIEW');
+    expect(m.draft!).toHaveLength(3);
+  }, 60_000);
 });
 
 describe('the script covers Monday and Tuesday (§9)', () => {

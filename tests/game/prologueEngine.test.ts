@@ -195,10 +195,13 @@ describe('the prologue engine (PRO-02)', () => {
     expect(JSON.stringify(mon)).toBe(JSON.stringify(newRun(MIDWEST_PROLOGUE, MIDWEST_PROLOGUE_GAME, log.seed)));
     // The marker sits at Tuesday's 06:00 briefing, before the day starts: the chapter itself is entered with its
     // first beat (the tutor's chapter index moves when a beat from it is entered).
+    // The reference log itself completes every step: the emergency change is applied before the next step is
+    // recorded, so chapter replay and skip start from a played week, not a skipped one.
+    expect(a.run.tutor!.done.filter((d) => d.startsWith('skipped:'))).toEqual([]);
     const tue = replayToChapter(log, 'TUE').run;
     expect(tue.day).toBe(1);
     expect(tue.phase).toBe('BRIEFING');
-  }, 60_000);
+  }, 120_000);
 
   it('stays out of SCENARIOS and PACKS, and a Midwest run has no tutor', () => {
     expect(Object.keys(SCENARIOS)).not.toContain('midwest-prologue');

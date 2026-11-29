@@ -17,11 +17,13 @@ export const PROLOGUE_TUNING = {
  * FICTIONAL, tuned by the set of runs it produces (PRO-04 measured, seed 12, normal):
  * - Tuesday's `CAMPAIGN` (MOBILE rate ×2.5, 11:00–13:00) pushes DDFPRD into the cap: WLMGL shows CAP delay 20–35 %
  *   of samples and MOBILE breaks its SLA with a CAPPING verdict caused by `CAMPAIGN@1`;
- * - Monday is a normal day (no incident), with the cap in place but not binding: the mobile peaks fit.
- * The design's "Monday runs warm with CAP delay" cannot be had with a binding cap at all: every cap that delays
- * DDFPRD on Monday also opens a CARDAUTH CPU_PRIORITY incident in the same hour (measured 46–49 % across seeds
- * 3, 6, 7, 12), because capping DDF changes which work the shared CEC's PROD2 share carries. Monday's lesson is
- * therefore "nothing has complained yet", and Tuesday's campaign is what makes the cap visible (§11.5 tuning order).
+ * - Monday is a normal day on the reference week (seed 12; every new prologue uses that seed): no incident, with the
+ *   cap in place but not binding, so the mobile peaks fit.
+ * The design's "Monday runs warm with CAP delay" cannot be had with a binding cap at all: a cap that delays DDFPRD
+ * on Monday also opens a CARDAUTH CPU_PRIORITY incident in the same hour (measured at 46–49 % on seeds 3, 6, 7, 12),
+ * because capping DDF changes which work the shared CEC's PROD2 share carries. Monday's quiet is a property of the
+ * reference week, not of every seed (seed 7 opens that Cards incident even at 50 %); Monday's lesson is "nothing has
+ * complained yet", and Tuesday's campaign is what makes the cap visible (§11.5 tuning order).
  */
 export const DDF_LIMIT: ResourceGroupDef = { id: 'DDFLIMIT', type: 2, min: null, max: 50 };
 
