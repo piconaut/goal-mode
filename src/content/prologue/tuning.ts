@@ -29,3 +29,7 @@ export const DDF_LIMIT: ResourceGroupDef = { id: 'DDFLIMIT', type: 2, min: null,
 
 /** Tuesday's forewarned campaign (the existing `CAMPAIGN` card, §5.2 T3): 11:00 for two hours. */
 export const CAMPAIGN_AT = { day: 1, at: '11:00', durationHours: 2 } as const;
+/** Wednesday's cooling fault (§5.3 W4): the card's own six-hour duration, from 12:00. */
+export const POWER_CAP_AT = { day: 2, at: '12:00' } as const;
+/** Thursday's CICS storage leak (§5.4 H2): the card's own four hours on the PROD2 AORs, from 10:00. */
+export const CICS_SOS_AT = { day: 3, at: '10:00' } as const;

@@ -1,6 +1,6 @@
-// Ruth's script, Monday 26 and Tuesday 27 (PRO-04, docs/prologue-design.md §5.1–§5.2, §6.2, §11.1). All mentor text
-// lives here. A step names its completion predicate by id (no closures); a beat stops the clock at its `at` (or at
-// the first hour boundary where `when` holds). CAPPING and resource groups are cited in SPEC §5.5.6 and
+// Ruth's script, Monday 26 to Thursday 29 (PRO-04, PRO-05; docs/prologue-design.md §5.1–§5.4, §6.2, §11.1). All mentor
+// text lives here. A step names its completion predicate by id (no closures); a beat stops the clock at its `at` (or
+// at the first hour boundary where `when` holds). CAPPING and resource groups are cited in SPEC §5.5.6 and
 // docs/research.md; the RCA wording follows docs/rca-design.md §4.
 import type { PrologueRules } from '../types';
 import { PROLOGUE_TUNING } from './tuning';
@@ -24,6 +24,18 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
       mechanism: 'CAPPING',
       trigger: 'DEMAND_SURGE',
       accepted: { mechanisms: ['CAPPING', 'ROUTING'], triggers: ['DEMAND_SURGE'] },
+    },
+    {
+      chapter: 'WED',
+      mechanism: 'CPU_CAPACITY',
+      trigger: 'HARDWARE_FAULT',
+      accepted: { mechanisms: ['CPU_CAPACITY', 'DEPENDENCY'], triggers: ['HARDWARE_FAULT'] },
+    },
+    {
+      chapter: 'THU',
+      mechanism: 'THREAD_LIMIT',
+      trigger: 'APPLICATION_ERROR',
+      accepted: { mechanisms: ['THREAD_LIMIT', 'STORAGE'], triggers: ['APPLICATION_ERROR'] },
     },
   ],
   chapters: [
@@ -199,6 +211,223 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             { id: 'T6.evidence', say: 'Attach your two pins. The recipe is the symptom on the right subject, then the reading that rules out the look-alike: the machine had room, so this was not capacity. A complete recipe earns full evidence points.', done: { id: 'ack' }, hints: [] },
             { id: 'T6.file', say: 'File it. Read the reply line by line: accepted or not, proven or not, and each pin counted or explained.', done: { id: 'rcaFiled', args: { workload: 'MOBILE' } }, hints: ['Use the RCA form in the review.'] },
             { id: 'T6.draft', say: 'Last, the draft: pick one of three opportunities. Every evening you get to choose one.', done: { id: 'drafted' }, hints: ['The draft is at the bottom of the review.'] },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'WED',
+      day: 2,
+      title: 'Wed 28 · The box',
+      beats: [
+        {
+          id: 'W1',
+          at: { day: 2, time: '06:00' },
+          steps: [
+            {
+              id: 'W1.check', say: 'Did yesterday\'s change work? Open the Change Desk results and the active policy. A change is only done when the work is running without the cap.', target: 'changes.wlm',
+              precondition: { id: 'ddfCapRelieved', args: { class: 'DDFPRD', reliefMax: 90 } },
+              skipSay: 'Nothing to check: the cap is still on.', done: { id: 'ack' }, hints: ['The Requests results are under the Change Desk.'],
+            },
+            {
+              id: 'W1.fix', say: 'You rode it out, so make the change now, in the briefing. Take DDFPRD out of DDFLIMIT, or delete the group: a normal change applies at 06:00 today and costs no trust.', target: 'changes.wlm',
+              precondition: { id: 'ddfCapCapped', args: { class: 'DDFPRD', reliefMax: 90 } },
+              skipSay: 'The cap is already off DDFPRD.', done: { id: 'ddfCapOut', args: { class: 'DDFPRD' } },
+              hints: ['Remove DDFPRD from DDFLIMIT in the WLM editor.', 'Then install the policy.'],
+            },
+            {
+              id: 'W1.raise', say: 'You raised the maximum instead of removing it. Raising a cap is a stopgap: the work will touch it again. Take DDFPRD out of DDFLIMIT properly, as a normal change at 06:00.', target: 'changes.wlm',
+              precondition: { id: 'ddfCapStopgap', args: { class: 'DDFPRD', reliefMax: 90 } },
+              skipSay: 'There is no raised maximum left to remove.', done: { id: 'ddfCapOut', args: { class: 'DDFPRD' } },
+              hints: ['Remove DDFPRD from the group, then install the policy.'],
+            },
+            {
+              id: 'W1.partition', say: 'Today the machine itself. Turn on Partition Data: it is PR/SM\'s view of the four images sharing one box, and we will need it at seven.', target: 'tab.analytics',
+              done: { id: 'anyOf', args: { refs: JSON.stringify([{ id: 'toolOwned', args: { tool: 'PARTITION_DATA' } }, { id: 'noted', args: { kind: 'choice', ref: 'ruth-partition' } }]) } },
+              choice: { label: 'Ruth finds the money', noteKind: 'choice', ref: 'ruth-partition', trialTool: 'PARTITION_DATA' },
+              hints: ['Analytics, then buy Partition Data with Insight.'],
+            },
+          ],
+        },
+        {
+          id: 'W2',
+          at: { day: 2, time: '07:00' },
+          captureUndo: 'hardware',
+          steps: [
+            { id: 'W2.partition', say: 'Partition Data: one CPC, eight shared CPs, four images with their weights, logical CPs and share. Weight buys entitlement: PROD1 at 500 of 1,950 weight gets about a quarter of eight engines, whether or not it asks for them.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, Partition Data.'] },
+            {
+              id: 'W2.polarity', say: 'Change Desk, LPARs and hardware, the HMC. Change DEVT\'s weight in the draft and watch the polarity preview. Vertical highs are engines that are really yours; lows are borrowed. Then discard the draft.', target: 'changes.hmc',
+              done: { id: 'noted', args: { kind: 'polarity' } },
+              hints: ['Open the HMC, then edit DEVT\'s CP weight.', 'Watch the VH/VM/VL column change in the preview.'],
+            },
+            { id: 'W2.cpc', say: 'Monitor III CPC: logical and physical utilisation per partition, and its PR/SM delay reading. That delay is the share the machine gave you, before z/OS decides who runs. On a real system there is no such field: you infer it when average MVS utilisation sits above average CPU utilisation in SYSINFO.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, the CPC view.'] },
+            { id: 'W2.ziip', say: 'One line on the zIIP pool: Java and DDF can run on zIIPs, which are cheaper. When zIIP work has to run on a CP, PROCU shows it.', done: { id: 'ack' }, hints: [] },
+          ],
+        },
+        {
+          id: 'W3',
+          at: { day: 2, time: '08:00' },
+          steps: [
+            { id: 'W3.bill', say: 'Finance: the monthly budget, the bill to date, and the R4HA chart. Software is billed on the peak four-hour rolling average of the month, not the average. One bad afternoon sets the bill. Look where this month\'s peak is.', target: 'tab.finance', done: { id: 'ack' }, hints: ['Finance, then the R4HA chart.'] },
+            { id: 'W3.r4ha', say: 'The console has the same gauge. Yesterday\'s campaign got close to the peak; if you had removed the cap at lunch, it would have gone past it.', target: 'tab.console', done: { id: 'ack' }, hints: ['The R4HA gauge on the Ops Console.'] },
+            { id: 'W3.dev', say: 'DEVT is uncapped, so its busy hours add to the peak. Dev is everyone\'s favourite thing to cap. It is also the developers\' whole day.', done: { id: 'ack' }, hints: [] },
+          ],
+        },
+        {
+          id: 'W4',
+          at: { day: 2, time: '12:20' },
+          failFirstChange: true,
+          steps: [
+            { id: 'W4.what', say: 'Same machine, less of it. Facilities says the CPC is running on reduced capacity; find it in SYSINFO or Partition Data. What changed?', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III SYSINFO, or RMF Partition Data.'] },
+            { id: 'W4.verdict', say: 'Is the box full, or is someone in the way? Capacity is when the processor is saturated and nothing displaceable is running. Priority is when less important work is using CPU the hurt work could have had. Look at CPC busy and at what is running at low importance.', done: { id: 'ack' }, hints: ['Monitor III CPC and the service-class rows.'] },
+            {
+              id: 'W4.response', say: 'Pick a response. Lower DEVT\'s weight or cap it in the HMC, hold discretionary batch, lower TSO\'s importance, or protect importance-1 work. Or ride it out: the fault ends tonight.', target: 'changes.hmc',
+              done: { id: 'anyOf', args: { refs: JSON.stringify([{ id: 'undoPending', args: { scope: 'hardware' } }, { id: 'noted', args: { kind: 'choice', ref: 'ride-cooling' } }]) } },
+              choice: { label: 'Ride it out', noteKind: 'choice', ref: 'ride-cooling' },
+              hints: ['DEVT\'s weight is in the HMC.', 'A change made now, during the day, is an emergency: trust and failure risk are real.'],
+            },
+            {
+              id: 'W4.fail', say: 'A failed change is information, not a disaster. Read the reason in the results, then submit it again.', target: 'changes.wlm',
+              done: { id: 'anyOf', args: { refs: JSON.stringify([{ id: 'scriptedFailed', args: { beat: 'W4' } }, { id: 'noted', args: { kind: 'choice', ref: 'ride-cooling' } }]) } },
+              hints: ['The Requests results say why.'],
+            },
+            {
+              id: 'W4.onoff', say: 'One more lever: On/Off CoD, temporary capacity you pay for by the day. It is not for a six-hour fault: buying capacity for an afternoon costs more than it saves.', done: { id: 'ack' }, hints: [],
+            },
+          ],
+        },
+        {
+          id: 'W5',
+          at: { day: 2, time: '18:10' },
+          steps: [
+            {
+              id: 'W5.undo', say: 'The chiller is fixed and the machine is back. Take your cap off. Remember Tuesday: a temporary fix is not a fix. Undo it now as an emergency change, and it costs trust; leave it overnight and do it in tomorrow\'s briefing, and it costs only the wait.', target: 'changes.hmc',
+              precondition: { id: 'undoPending', args: { scope: 'hardware' } },
+              skipSay: 'You changed nothing this afternoon, so there is nothing to put back.', done: { id: 'anyOf', args: { refs: JSON.stringify([{ id: 'undoDone', args: { scope: 'hardware' } }, { id: 'noted', args: { kind: 'choice', ref: 'leave-hardware' } }]) } },
+              choice: { label: 'Leave it for tomorrow', noteKind: 'choice', ref: 'leave-hardware' },
+              hints: ['Put the LPAR weight or cap back, and any policy change with it.'],
+            },
+            { id: 'W5.note', say: 'A temporary fix nobody removes is how you end up being the next person\'s DDFLIMIT. Write down what you changed and what puts it back.', done: { id: 'ack' }, hints: [] },
+          ],
+        },
+        {
+          id: 'W6',
+          at: { day: 3, time: '06:00' },
+          when: { id: 'phase', args: { phase: 'REVIEW' } },
+          steps: [
+            { id: 'W6.form', say: 'Wednesday\'s review, RCA #2. Cards broke at noon, and so did mobile and retail: one machine, less of it. I have prefilled the affected service and the window.', done: { id: 'ack' }, hints: [] },
+            { id: 'W6.which', say: 'Which resource? Was the machine full, or did something take the CPU? What started it?', done: { id: 'ack' }, hints: ['CPU Activity: the change reason is MACHINE.', 'Partition Data: same engines, less MSU per image.'] },
+            {
+              id: 'W6.pin', say: 'Pin the reading that shows the machine got smaller. Monitor III, CPC: the capacity-adjusted line under the CPC header. Partition Data shows the same arithmetic if you have it.', target: 'tab.monitor',
+              done: { id: 'pinned', args: { source: 'CPC', metric: 'CAPACITY_ADJ' } },
+              hints: ['Monitor III, the CPC view.', 'Use the pin control beside the capacity-adjusted line.'],
+            },
+            {
+              id: 'W6.file', say: 'File it. If it is not accepted, read the reply\'s own lines and file once more: one refile is allowed here.',
+              done: { id: 'rcaFiledToday' },
+              hints: ['Use the RCA form in the review.'],
+            },
+            { id: 'W6.trust', say: 'An RCA\'s trust reward counts once per incident in its group, so the four services hurt by one fault do not pay four times. That is also why the truth engine groups them.', done: { id: 'ack' }, hints: [] },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'THU',
+      day: 3,
+      title: 'Thu 29 · Inside the subsystems',
+      beats: [
+        {
+          id: 'H1',
+          at: { day: 3, time: '06:00' },
+          steps: [
+            {
+              id: 'H1.undo', say: 'Before anything else: yesterday\'s temporary change is still in. Put it back now, as a normal change at 06:00. This is the briefing I told you about.', target: 'changes.hmc',
+              precondition: { id: 'undoPending', args: { scope: 'hardware' } },
+              skipSay: 'Nothing was left in overnight.', done: { id: 'undoDone', args: { scope: 'hardware' } },
+              hints: ['Restore the LPAR weight or cap you changed, and the policy if you touched it.'],
+            },
+            { id: 'H1.monthend', say: 'Month-end starts today: more traffic and a heavier night. Friday night the month closes and Finance writes the bill.', done: { id: 'ack' }, hints: [] },
+            {
+              id: 'H1.ask', say: 'Ask around before you dig. The CICS team changed something recently; ask them what. It costs a little time; the answer comes during office hours.', target: 'tab.inbox',
+              done: { id: 'asked', args: { topic: 'CICS_CHANGES' } },
+              hints: ['Inbox, Ask around.', 'Ask the CICS team whether anything changed recently.'],
+            },
+            {
+              id: 'H1.cics', say: 'Turn on CICS monitoring (SMF 110): per-region dispatch, QR TCB and MXT waits. If Insight is short, I will find the money.', target: 'tab.analytics',
+              done: { id: 'anyOf', args: { refs: JSON.stringify([{ id: 'toolOwned', args: { tool: 'CICS_MON' } }, { id: 'noted', args: { kind: 'choice', ref: 'ruth-cics' } }]) } },
+              choice: { label: 'Ruth finds the money', noteKind: 'choice', ref: 'ruth-cics', trialTool: 'CICS_MON' },
+              hints: ['Analytics, buy CICS monitoring.'],
+            },
+            {
+              id: 'H1.cf', say: 'And CF and DASD reports: a coupling-facility or disk problem can look like a CPU problem, and these are the views that tell them apart.', target: 'tab.analytics',
+              done: { id: 'anyOf', args: { refs: JSON.stringify([{ id: 'toolOwned', args: { tool: 'CF_DASD' } }, { id: 'noted', args: { kind: 'choice', ref: 'ruth-cf' } }]) } },
+              choice: { label: 'Ruth finds the money', noteKind: 'choice', ref: 'ruth-cf', trialTool: 'CF_DASD' },
+              hints: ['Analytics, buy CF Activity and DASD reports.'],
+            },
+          ],
+        },
+        {
+          id: 'H2',
+          at: { day: 3, time: '11:05' },
+          captureUndo: 'cics',
+          failFirstChange: true,
+          steps: [
+            { id: 'H2.where', say: 'A service on PROD2 is slow, but only some of its work. Where? Monitor III SYSWKM or WFEX: CICS work queued for a task slot on PROD2.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, SYSWKM or WFEX, the PROD2 regions.'] },
+            { id: 'H2.wait', say: 'CPU is fine, so what are the tasks waiting for? SMF CICS monitoring: MXT wait is up on PROD2 only, CPU and QR wait are normal. Then the region storage view: EDSA at EDSALIM, and SOS minutes.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, CICS 110.', 'Then the CICS region storage view.'] },
+            { id: 'H2.why', say: 'A region has a storage limit. When in-flight tasks no longer fit, CICS stops starting new ones, so they queue for a slot even though MXT would allow more. More slots does not help when it is storage that is short.', done: { id: 'ack' }, hints: [] },
+            {
+              id: 'H2.fix', say: 'Pick a fix: recycle the PROD2 AORs, raise EDSALIM, lower MXT to what storage holds, or route the CICS work to PROD1. The recycle is immediate and leaves nothing behind. Routing that nobody remembers is how PROD1 ends up doing PROD2\'s job for a year.', target: 'changes.cics',
+              done: { id: 'anyOf', args: { refs: JSON.stringify([{ id: 'undoPending', args: { scope: 'cics' } }, { id: 'recycled', args: { lparId: 'PROD2' } }]) } },
+              hints: ['Change Desk, Systems, CICS: EDSALIM and MXT.', 'Or Batch and operations: recycle the PROD2 AORs.'],
+            },
+            { id: 'H2.check', say: 'Look again: did it help? If you raised MXT and retail is still queued, the storage is still the wall. If you recycled, the regions are learning the leak again.', done: { id: 'ack' }, hints: ['The same two readings.'] },
+          ],
+        },
+        {
+          id: 'H3',
+          at: { day: 3, time: '14:10' },
+          steps: [
+            {
+              id: 'H3.undo', say: 'The CICS team has fixed the leak. If you raised EDSALIM, changed MXT or moved routing, put it back: storage is a budget the other regions share. Do it now as an emergency change, or in Friday\'s briefing.', target: 'changes.cics',
+              precondition: { id: 'undoPending', args: { scope: 'cics' } },
+              skipSay: 'The recycle left nothing behind, so there is nothing to undo.', done: { id: 'anyOf', args: { refs: JSON.stringify([{ id: 'undoDone', args: { scope: 'cics' } }, { id: 'noted', args: { kind: 'choice', ref: 'leave-cics' } }]) } },
+              choice: { label: 'Leave it for Friday', noteKind: 'choice', ref: 'leave-cics' },
+              hints: ['Put the CICS settings and the routing back to their start-of-day values.'],
+            },
+            { id: 'H3.note', say: 'A recycle is a clean fix: it changes a region\'s memory, not its settings. That is why I like it.', done: { id: 'ack' }, hints: [] },
+          ],
+        },
+        {
+          id: 'H4',
+          at: { day: 3, time: '14:40' },
+          grantTools: ['SMF113'],
+          steps: [
+            { id: 'H4.db2', say: 'The subsystem tour. Db2 accounting (SMF 101): class 1 elapsed time, CPU per transaction against its baseline, class 3 suspensions. Db2 statistics: DBAT waits at MAXDBAT.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, Db2 101.'] },
+            { id: 'H4.mq', say: 'Change Desk, MQ: the queue managers, queue depth, and where MQ\'s address spaces are classified.', target: 'changes.mq', done: { id: 'ack' }, hints: ['Change Desk, Systems, MQ.'] },
+            { id: 'H4.cf', say: 'RMF, CF Activity: two coupling facilities, sync and async requests. When a CF is slow, z/OS spins waiting for it, so a CF problem can look like a CPU problem.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, CF Activity.'] },
+            { id: 'H4.dasd', say: 'RMF, DASD Activity: response, IOSQ and DISC per LCU. Change Desk, DASD: HyperPAV aliases per LCU. A busy LCU is a scary number, and often not the reason the work is slow.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, DASD Activity.', 'Change Desk, Systems, DASD.'] },
+            { id: 'H4.cpumf', say: 'SMF 113, CPU MF: one sentence on cache misses, and why low-polarity engines lose cache. I have turned it on for the afternoon: it costs a little, but you should see it once.', target: 'tab.reports', done: { id: 'ack' }, hints: [] },
+          ],
+        },
+        {
+          id: 'H5',
+          at: { day: 4, time: '06:00' },
+          when: { id: 'phase', args: { phase: 'REVIEW' } },
+          steps: [
+            { id: 'H5.form', say: 'Thursday\'s review, RCA #3. This one is yours: the CICS incident on PROD2, this morning\'s window. Fill it in alone, and I will comment after the reply.', done: { id: 'ack' }, hints: [] },
+            {
+              id: 'H5.pin', say: 'Before you file: add a DASD pin from the tour. It was a busy LCU, was it not?', target: 'tab.reports',
+              done: { id: 'pinnedFrom', args: { source: 'DASD' } },
+              hints: ['RMF Reports, DASD Activity, the busiest LCU.'],
+            },
+            {
+              id: 'H5.file', say: 'File it. Read the reply line by line, including the evidence verdicts.',
+              done: { id: 'rcaFiledToday' },
+              hints: ['Use the RCA form in the review.'],
+            },
+            { id: 'H5.reply', say: 'That DASD pin was not counted: the reply calls the value unremarkable. A pin counts only if it is about the hurt work, its server or its host, in the incident window, and notable. I set you up: everybody pins the scary number once. A normal LCU was not why the work queued for a task slot.', done: { id: 'ack' }, hints: [] },
+            { id: 'H5.draft', say: 'The draft: pick one opportunity, or skip it. Every evening you get to choose one.', done: { id: 'drafted' }, hints: ['The draft is at the bottom of the review.'] },
           ],
         },
       ],

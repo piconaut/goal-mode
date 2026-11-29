@@ -409,7 +409,9 @@ DDFLIMIT".
 
 **Beat W6, review: RCA #2, assisted.** Ruth asks the questions, the player answers:
 1. "Which resource?" The player picks. "What started it?" The player picks.
-2. "Which reading shows the machine got smaller?" The player pins from Partition Data or SYSINFO.
+2. "Which reading shows the machine got smaller?" The player pins from Partition Data or SYSINFO. **(As built,
+   PRO-05: the only pin control for CPC `CAPACITY_ADJ` is Monitor III CPC's capacity-adjusted line, so the step
+   targets `tab.monitor` and names that line; Partition Data still shows the same arithmetic.)**
 3. File. If the answer is not accepted, Ruth explains with the reply's own lines and offers **one refile** (a
    prologue-only rule, §14 decision 6), so the player sees a correct reply too.
 4. Ruth points at the trust line: an RCA's trust reward counts once per incident in its group.
@@ -430,7 +432,9 @@ subsystem's own records; meets each subsystem's view once; learns that a pin has
    on anyway ("I'll find the money"). Note their CPU overhead.
 
 **Beat H2, ~10:40, CICS short on storage.** The scripted `CICS_SOS` card starts at 10:00 on the PROD2 AORs. Retail
-service slows on PROD2 only. Steps (prompted: Ruth asks, points only on request):
+service slows on PROD2 only. **(As built, PRO-05: the card's SLA breach appears at 11:00, so the beat opens at 11:05;
+and the service that breaches depends on the week — the reference route's is Cards, the do-nothing run's is several
+PROD2 services — so the script names "the CICS incident", not Retail.)** Steps (prompted: Ruth asks, points only on request):
 1. "Retail is slow, but only some of it. Where?" Monitor III SYSWKM or WFEX: CICS work queued for a task slot on
    PROD2.
 2. "CPU's fine. So what are the tasks waiting for?" SMF › CICS monitoring: MXT wait up on PROD2 only, CPU and QR
@@ -468,7 +472,9 @@ abnormal".
 - Before filing, Ruth suggests adding a DASD pin from H4 ("it was a busy LCU, wasn't it?").
 - After filing, the reply shows that pin as **not counted: not about the work**. Ruth explains relevance: a pin counts
   only if it is about the hurt work, its server or its host, in the incident window, and notable. "I set you up.
-  Sorry. Everybody pins the scary number once."
+  Sorry. Everybody pins the scary number once." **(As built, PRO-05: the reply's own verdict for a live LCU inside the
+  window and about the host is "value is unremarkable" (relevance 0); "not about <workload>" is the game's separate
+  wrong-subject verdict, which the planted pin does not get. Ruth's line quotes the reply.)**
 
 ### 5.5 Fri 30: "Nights and the long game" (month-end)
 
@@ -983,6 +989,62 @@ Tuning order:
   sources.
 - **Reference log.** `PROLOGUE_REFERENCE` now plays Monday and Tuesday (seed 12): every step, the emergency fix in
   T4, both pins and the RCA; the chapter markers stay at each 06:00. PRO-05 … PRO-06 extend it.
+
+### 11.10 As built (PRO-05)
+
+- **Content.** `cost.ts` (the seeded 1st–25th, §8.4), `schedule.ts` (the scheduled `POWER_CAP` at Wednesday 12:00 and
+  `CICS_SOS` at Thursday 10:00, both with no forewarning; the cards' own six and four hours) and `script.ts`
+  (W1–W6, H1–H5), plus `rcaExpect` for Wednesday (CPU_CAPACITY / HARDWARE_FAULT, accepting DEPENDENCY) and Thursday
+  (THREAD_LIMIT / APPLICATION_ERROR, accepting STORAGE).
+- **Seeded bill.** `prologueCost` writes an hourly sample per product for the 1st–25th and a peak on the 12th at
+  14:00 with a calendar label (`ProductPeak.peakLabel`, display only; a played peak drops it). `CostState.seededHours`
+  marks those leading samples, so the Finance chart labels them by calendar date (`12 14:00` at the peak sample)
+  instead of counting back from the run's own clock; played samples keep the day labels, and `closeMonth` clears the
+  mark with the samples. Measured on seed 12:
+  ZOS 1037 sits between a quiet Monday–Wednesday (1036.7) and the uncapped Tuesday campaign (1037.9, against 1036.6
+  capped), so at Wednesday's W3 the cap decision visibly decides whether the month's peak moved; the window is only
+  ~1 MSU (0.1 %), and the month-end days later exceed the seed in every route. The bill closes at Friday's midnight
+  through the existing `closeMonth` and stays under the opex budget (which the seed alone does not move).
+- **The scripted failure once a week.** `failFirstChange` still marks the beat current, but the failure is used once:
+  a beat whose change never came (W4's "ride it out") carries the flag to Thursday's first change (H2). The reference
+  route's Wednesday change fails as designed and its retry applies.
+- **Undo beats and `undoBase`.** A beat with `captureUndo` records the start-of-beat values of what its lesson may
+  ask for (`game/tutor/undo.ts`): the hardware scope (LPAR pools, defined capacity, memory, the WLM classes and
+  resource groups, job classes) is captured at W2; the subsystem scope (CICS region settings and every workload's
+  effective routing and policy) at H2. `undoPending` / `undoDone` compare only those keys, and the CICS card's
+  `leak` field is excluded (it is the event, not a setting). W5 and H3 each offer "undo now" (an emergency change)
+  or "leave it for tomorrow" (a `choice` note, carried into H1; F1 carries H3's in PRO-06). A precondition is now
+  judged *when the step starts* (`TutorState.enteredStep`), so a step cannot turn into a skip because the player has
+  just done what it asked — without it, W5's undo skipped itself the moment it succeeded.
+- **Briefing beats.** `applyGameCommand` enters a beat due at the briefing's own 06:00 (W1, H1) after any command, so
+  a chapter's first beat is current before the player presses Start; the SIM is untouched.
+- **Ruth's cost centre.** A step's `choice` may name a `trialTool`: the choice installs it like the draft's
+  TOOL_TRIAL (`toolTrials` with an expiry, no Insight, and the same measurement overhead a bought tool carries, so
+  H1's "note their CPU overhead" is true); `expireToolTrials` resets that overhead with the tool. H1 uses it for CICS monitoring (SMF 110) and the CF/DASD reports, W1 for
+  Partition Data, and H4's beat grants SMF 113 for the tour (`grantTools`); the trials end after the handover.
+- **The CICS question.** `INQUIRY_TOPICS` gains the prologue-only `CICS_CHANGES` (three-hour, scripted answer: a new
+  release on the PROD2 AORs "using more storage in test"), shown only when the content has a prologue; H1's step
+  records the question in `InquiryState.asked`.
+- **Spotlight areas.** A Change Desk anchor now names its area (`Anchor.area`), and the spotlight asks the desk to
+  switch areas when the target's section is not rendered; without it a step targeting the HMC, CICS or MQ section
+  could not be highlighted. The request is once per `stepKey|target|tab` (a ref), not on each 200 ms update: otherwise
+  the loop pulled the desk back out of the area a step's own alternative lives in (W4's hold-batch and TSO rows, H2's
+  recycle). The tab is in the key because the desk is mounted only while its tab is open, so the first request after
+  the spotlight opens that tab is the one that counts; the effect is passive for the same reason (the desk's listener
+  is registered by a sibling's effect).
+- **Reference log.** `PROLOGUE_REFERENCE` plays Monday to Thursday: the campaign fix, the cooling-fault change (its
+  scripted failure is the log's first `EXPECT_FAIL` entry, so a replay that succeeds is as stale as a refused one),
+  its undo, the recycle of the PROD2 AORs and both new RCAs; the live DASD pin is taken from the 13:00 interval so it
+  is inside RCA #3's window and is judged "value is unremarkable" (relevance 0: the design's "not about the work").
+- **Measured on seed 12 (do nothing).** The cooling fault opens Cards, Mobile, Teller and Payments incidents at
+  Wednesday 12:00; Thursday's leak opens its first CICS incident at 11:00 (in the reference route, Cards). The script
+  names the mechanism, not the victim.
+- **Review response (pr-fixer hold).** The Finance chart's seeded labels use `seededHours` (§8.4 above); the
+  spotlight's area request is once per step; W6's pin targets Monitor III CPC, where the control is; `expireToolTrials`
+  clears a lent tool's measurement overhead; W2 names its PR/SM delay as the game's reading (real RMF has no such
+  field; the view's footnote says so); H5 quotes the reply's "value is unremarkable"; and MXT and routing join the
+  alternative playthroughs.
+- **Not yet:** PRO-06 adds Friday (F1's carried undos, the handover, rewards) and finishes the reference log.
 
 ## 12. Realism
 

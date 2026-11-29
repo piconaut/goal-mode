@@ -8,7 +8,9 @@ import { advance, newRun } from '../run';
 import type { RunState } from '../types';
 import type { ServiceDefinition } from '../../sim/wlm/types';
 
-export type ReplayEntry = GameCommand | { kind: 'ADVANCE'; ticks: number } | { kind: 'CHAPTER'; id: string };
+/** A command the log expects to be refused (the scripted change failure, §5.3 W4): a log that replays it successfully
+ *  is as stale as one that gets a different refusal, so the replay throws in both cases. */
+export type ReplayEntry = GameCommand | { kind: 'ADVANCE'; ticks: number } | { kind: 'CHAPTER'; id: string } | { kind: 'EXPECT_FAIL'; command: GameCommand };
 
 export interface ReplayLog {
   scenario: string;
@@ -27,7 +29,15 @@ export function* replayStates(log: ReplayLog): Generator<{ run: RunState; pendin
   yield { run, pending, entry: { kind: 'CHAPTER', id: '' } };
   for (const e of log.entries) {
     if (e.kind === 'ADVANCE') run = advance(run, pack.scenario, pack.game, e.ticks);
-    else if (e.kind !== 'CHAPTER') {
+    else if (e.kind === 'EXPECT_FAIL') {
+      const before = run.tutor?.scriptedFailures.length ?? 0;
+      const out = applyGameCommand(run, pending, e.command, pack.game, scenarioFor(pack.scenario, run.difficulty));
+      // Only the beat's scripted failure counts: any other refusal is a stale log too.
+      if (out.ok || (out.run.tutor?.scriptedFailures.length ?? 0) !== before + 1)
+        throw new Error(`Replay expected ${e.command.kind} to fail on the scripted change failure`);
+      run = out.run;
+      pending = out.pending;
+    } else if (e.kind !== 'CHAPTER') {
       const out = applyGameCommand(run, pending, e, pack.game, scenarioFor(pack.scenario, run.difficulty));
       if (!out.ok) throw new Error(`Replay refused ${e.kind}: ${out.message}`);
       run = out.run;

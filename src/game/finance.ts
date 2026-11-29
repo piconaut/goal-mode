@@ -38,9 +38,16 @@ export function financeView(run: RunState, scenario: Scenario): FinanceView {
   const lines = billLines(cost, scenario.products);
   const offer = run.tfpOffer ?? null;
   const n = Math.max(0, ...Object.values(cost.hourly).map((h) => h.length));
-  // Hourly samples are taken on the hour; label each by the hour it ends, counting back from now.
+  // Hourly samples are taken on the hour; a played sample is labelled by the hour it ends, counting back from now.
   const nowHour = Math.floor(run.sim.tick / 360) * 360;
-  const labels = Array.from({ length: n }, (_, i) => formatClock(nowHour - (n - 1 - i) * 360).slice(-11, -3));
+  // A seeded month (the prologue's 1st–25th) is not played time, so counting back from now would date it wrongly
+  // (the peak read "13 21:00" against the row's "the 12th, 14:00"). Those samples start at the month's 1st 00:00.
+  const seeded = Math.min(cost.seededHours ?? 0, n);
+  const labels = Array.from({ length: n }, (_, i) =>
+    i < seeded
+      ? `${Math.floor(i / 24) + 1} ${String(i % 24).padStart(2, '0')}:00`
+      : formatClock(nowHour - (n - 1 - i) * 360).slice(-11, -3),
+  );
   return {
     month: cost.month,
     monthToDate: estimateMonth(cost, scenario.products),
@@ -49,7 +56,7 @@ export function financeView(run: RunState, scenario: Scenario): FinanceView {
     cfoTarget: run.constraints.includes('CFO_MANDATE') && last ? 0.9 * last.total : null,
     products: cost.peaks.map((pk, i) => {
       const p = scenario.products.find((x) => x.id === pk.product)!;
-      return { id: p.id, name: p.name, lpars: p.lpars, peakMsu: pk.peakMsu, peakAt: pk.peakMsu > 0 ? clock(pk.peakTick) : null, charge: cost.tfp ? (cost.subcapFrac ?? 0) * (cost.priceMult ?? 1) * tieredMonthlyCost(pk.peakMsu, p.priceFactor) : lines[i]!.cost, peakByLpar: pk.peakByLpar ?? {} };
+      return { id: p.id, name: p.name, lpars: p.lpars, peakMsu: pk.peakMsu, peakAt: pk.peakMsu > 0 ? (pk.peakLabel ?? clock(pk.peakTick)) : null, charge: cost.tfp ? (cost.subcapFrac ?? 0) * (cost.priceMult ?? 1) * tieredMonthlyCost(pk.peakMsu, p.priceFactor) : lines[i]!.cost, peakByLpar: pk.peakByLpar ?? {} };
     }),
     hourly: { labels, series: cost.hourly },
     bills: cost.bills.map((b) => ({ month: b.month, total: b.total, scrt: renderScrt(cost, scenario.products, b.month, clock) })),

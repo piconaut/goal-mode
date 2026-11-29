@@ -8,17 +8,19 @@ import { currentStep } from './engine';
 export const inPrologue = (run: RunState, content: GameContent): boolean => !!content.prologue && !!run.tutor;
 
 /** The change failure risk in the prologue: zero, except the first change while a `failFirstChange` beat is current,
- *  which fails (§8.1, §5.3 W4). Null on a normal run, which keeps its own roll. */
+ *  which fails (§8.1, §5.3 W4). The week gets one scripted failure: if the Wednesday response needed no change, the
+ *  flag on Thursday's first change beat carries it forward, and it does not repeat after either. Null on a normal
+ *  run, which keeps its own roll. */
 export function prologueChangeRisk(run: RunState, content: GameContent): number | null {
   if (!inPrologue(run, content)) return null;
   const beat = currentStep(run, content.prologue!)?.beat;
-  return beat?.failFirstChange && !run.tutor!.scriptedFailures.includes(beat.id) ? 1 : 0;
+  return beat?.failFirstChange && run.tutor!.scriptedFailures.length === 0 ? 1 : 0;
 }
 
 /** Record that the current beat's scripted failure has happened. */
 export function markScriptedFailure(run: RunState, content: GameContent): RunState {
   const beat = inPrologue(run, content) ? currentStep(run, content.prologue!)?.beat : undefined;
-  if (!beat?.failFirstChange || run.tutor!.scriptedFailures.includes(beat.id)) return run;
+  if (!beat?.failFirstChange || run.tutor!.scriptedFailures.length > 0) return run;
   return { ...run, tutor: { ...run.tutor!, scriptedFailures: [...run.tutor!.scriptedFailures, beat.id] } };
 }
 

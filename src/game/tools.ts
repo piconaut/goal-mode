@@ -1,5 +1,7 @@
 import type { ServiceDefinition } from '../sim/wlm/types';
 import { INSIGHT, toolDef, TOOLS, type ToolDef, type ToolFeature } from '../content/tools';
+import { DRAFT_TUNING } from '../content/draft';
+import { packOf } from '../content/packs';
 import { RMF_GATHERER_JOBNAME } from '../content/operations';
 import type { Command } from '../sim/core/commands';
 import type { Scenario } from '../sim/core/scenario';
@@ -51,17 +53,35 @@ export function trialTool(run: RunState): ToolDef | null {
   return c[0] ?? null;
 }
 
-/** End of `day`: trials that run out are uninstalled (no overhead to reset: trial tools have none). */
-export function expireToolTrials(run: RunState, day: number): RunState {
+/** Ruth's cost centre lends a tool as the draft's TOOL_TRIAL does (§8.2): owned with an expiry, no Insight, and the
+ *  same measurement overhead a bought tool carries (SMF 110's per-transaction CPU is real data collection, not a
+ *  gatherer address space), so the lesson "note their CPU overhead" is true. */
+export function grantToolTrial(run: RunState, toolId: string, days = DRAFT_TUNING.toolTrialDays): RunState {
+  const t = toolDef(toolId);
+  if (!t || run.tools.includes(toolId)) return run;
+  const r = {
+    ...run,
+    tools: [...run.tools, toolId],
+    toolTrials: [...(run.toolTrials ?? []), { id: toolId, untilDay: run.day + 1 + days }],
+    log: [...run.log, `Analytics: ${t.name} on a ${days}-day trial (Ruth's cost centre)`],
+  };
+  return withMeasurement(r, packOf(run.scenarioId).scenario);
+}
+
+/** End of `day`: trials that run out are uninstalled, and the measurement overhead a lent tool carried goes with it
+ *  (Ruth's trials do carry one; a draft trial's tool has none, so its expiry is hash-neutral). `scenario` is the run's
+ *  own; without it the pack lookup can misname a custom scenario's workloads. */
+export function expireToolTrials(run: RunState, day: number, scenario?: Scenario): RunState {
   const expired = (run.toolTrials ?? []).filter((t) => t.untilDay <= day + 1).map((t) => t.id);
   if (!expired.length) return run;
-  return {
+  const r = {
     ...run,
     tools: run.tools.filter((t) => !expired.includes(t)),
     toolsOff: run.toolsOff.filter((t) => !expired.includes(t)),
     toolTrials: (run.toolTrials ?? []).filter((t) => !expired.includes(t.id)),
     log: [...run.log, ...expired.map((id) => `Analytics: ${toolDef(id)?.name ?? id} trial ended`)],
   };
+  return withMeasurement(r, scenario ?? packOf(run.scenarioId).scenario);
 }
 
 /** Why a tool can't be bought right now, or null. */

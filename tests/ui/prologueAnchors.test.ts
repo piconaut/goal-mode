@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { act, createElement, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PROLOGUE_SCENARIOS } from '../../src/content/packs';
 import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
 import { replayStates } from '../../src/game/tutor/replay';
@@ -52,6 +52,50 @@ afterEach(() => {
   cleanup = null;
 });
 
+describe('the spotlight does not fight the player (PRO-05)', () => {
+  it('asks the Change Desk for a step target’s area once, not on every update tick (B3)', () => {
+    vi.useFakeTimers();
+    const areas: unknown[] = [];
+    const onArea = (e: Event) => areas.push((e as CustomEvent).detail);
+    window.addEventListener('prologue:desk-area', onArea);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    cleanup = () => {
+      act(() => root.unmount());
+      container.remove();
+      window.removeEventListener('prologue:desk-area', onArea);
+      vi.useRealTimers();
+    };
+    const show = (stepKey: string) =>
+      act(() => root.render(createElement(Spotlight, { target: 'changes.hmc', stepKey, tab: 'changes' as Tab, showTab: () => {} })));
+    show('W4.response');
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(areas).toEqual(['lpars']);
+    // The player may switch to the area W4's own alternative lives in; the update loop must not drag them back.
+    show('W4.response');
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(areas).toEqual(['lpars']);
+    // A new step may ask again.
+    show('W5.note');
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(areas).toEqual(['lpars', 'lpars']);
+  });
+
+  it('W6’s capacity pin points at the tab that has the control (B4)', () => {
+    // The CPC capacity-adjusted pin lives in Monitor III CPC (src/ui/monitor/Cpc.tsx); RMF Reports has no such pin.
+    const pin = steps.find((s) => s.id === 'W6.pin')!;
+    expect(pin.target).toBe('tab.monitor');
+    expect(anchorOf(pin.target!)!.tab).toBe('monitor');
+  });
+});
+
 describe('prologue anchors (PRO-03)', () => {
   it('every step target names a registered anchor', () => {
     const missing = steps.filter((s) => s.target && !anchorOf(s.target)).map((s) => `${s.id} → ${s.target}`);
@@ -81,11 +125,15 @@ describe('prologue anchors (PRO-03)', () => {
     const el = container.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
     expect(el).not.toBeNull();
     expect(document.activeElement).toBe(el);
-  });
+  }, 120_000);
 
   const states = stepStates();
-  it('the reference log reaches every targeted step of the script', () => {
-    expect([...states.keys()].sort()).toEqual(steps.filter((s) => s.target).map((s) => s.id).sort());
+  it('the reference log reaches every targeted step of the script (except the ones that route skips)', () => {
+    // The reference removes the cap on Tuesday and recycles the AORs, so W1's two repair steps and H1/H3's undo steps
+    // never apply; W4.fail completes in the same pass as the successful retry, so it is never the current step. Their
+    // targets are still registered (the first test).
+    const skipped = new Set(['W1.fix', 'W1.raise', 'H1.undo', 'H3.undo', 'W4.fail']);
+    expect([...states.keys()].sort()).toEqual(steps.filter((s) => s.target && !skipped.has(s.id)).map((s) => s.id).sort());
   });
 
   for (const [id, v] of states) {

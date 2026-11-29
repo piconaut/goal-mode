@@ -122,8 +122,9 @@ export interface TutorStep {
   skipSay?: string;
   /** The hint ladder's last rung for a change step: fill the Change Desk draft with these, never submit it (§6.3). */
   showMe?: { label: string; commands: Command[] };
-  /** A one-press alternative to the step's action (a `TUTOR_NOTE { kind: 'choice' }`): "Ride it out" (§5.2 T4). */
-  choice?: { label: string; noteKind: string; ref: string };
+  /** A one-press alternative to the step's action (a `TUTOR_NOTE { kind: 'choice' }`): "Ride it out" (§5.2 T4). With
+   *  `trialTool`, the choice installs that tool on Ruth's cost centre as a trial, like the draft's TOOL_TRIAL (§8.2). */
+  choice?: { label: string; noteKind: string; ref: string; trialTool?: string };
 }
 
 /** A beat stops the clock (§11.3): at a fixed played day and time, or at the first hour boundary where `when`
@@ -133,8 +134,14 @@ export interface TutorBeat {
   at?: { day: number; time: string };
   when?: TutorPredicateRef;
   steps: TutorStep[];
-  /** The first change made while this beat is current fails, overriding the failure roll (§5.3 W4). */
+  /** The first change made while this beat is current fails, overriding the failure roll (§5.3 W4). The scripted
+   *  failure is used once in the week: a beat whose change never came carries it to the next beat with the flag. */
   failFirstChange?: true;
+  /** Take the undo lesson's start-of-beat values when this beat opens (§5.3 W5, §5.4 H3): the hardware lesson captures
+   *  before its changes (W2), the subsystem lesson before its own (H2). */
+  captureUndo?: 'hardware' | 'cics';
+  /** Tools Ruth turns on for this beat on her cost centre, as the draft's TOOL_TRIAL does (§8.2; ignored if owned). */
+  grantTools?: string[];
 }
 
 export interface TutorChapter {
