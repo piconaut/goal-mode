@@ -15,10 +15,10 @@ export const PROLOGUE_TUNING = {
  * The flaw Ruth leaves: a type 2 resource-group cap on DDFPRD, 50 % of each image's entitlement (§3.4).
  *
  * FICTIONAL, tuned by the set of runs it produces (PRO-04 measured, seed 12, normal):
- * - Tuesday's `CAMPAIGN` (MOBILE rate ×2.5, 11:00–13:00) pushes DDFPRD into the cap: WLMGL shows CAP delay 20–35 %
+ * - Tuesday's `CAMPAIGN` (MOBILE rate ×2.5, 11:00–13:00) pushes DDFPRD into the cap: WLMGL shows CAP delay 24–35 %
  *   of samples and MOBILE breaks its SLA with a CAPPING verdict caused by `CAMPAIGN@1`;
- * - Monday is a normal day on the reference week (seed 12; every new prologue uses that seed): no incident, with the
- *   cap in place but not binding, so the mobile peaks fit.
+ * - Monday is a normal day on the reference week (seed 12; every new prologue uses that seed): no incident, and the
+ *   cap does not bind (Monday's lunch response time is the same with and without it), so the mobile peaks fit.
  * The design's "Monday runs warm with CAP delay" cannot be had with a binding cap at all: a cap that delays DDFPRD
  * on Monday also opens a CARDAUTH CPU_PRIORITY incident in the same hour (measured at 46–49 % on seeds 3, 6, 7, 12),
  * because capping DDF changes which work the shared CEC's PROD2 share carries. Monday's quiet is a property of the

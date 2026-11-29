@@ -13,7 +13,7 @@ export function codexDiscovered(run: RunState): string[] {
   return CODEX.filter(
     (e) =>
       e.discover.start ||
-      (e.discover.prologue === true && run.tutor !== undefined) ||
+      (typeof e.discover.prologue === 'number' && run.tutor !== undefined && run.tutor.chapter >= e.discover.prologue) ||
       (e.discover.tools ?? []).some((t) => run.tools.includes(t)) ||
       (e.discover.reports ?? []).some((r) => reports.has(r)) ||
       (e.discover.events ?? []).some((ev) => events.has(ev)) ||

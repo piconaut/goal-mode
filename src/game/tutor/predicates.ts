@@ -33,7 +33,8 @@ export const TUTOR_PREDICATES: Record<string, Predicate> = {
   ddfCapRelieved: (run, args) => {
     const def = run.sim.wlm.definition;
     const cls = def.classes.find((c) => c.id === str(args, 'class'));
-    if (!cls?.resourceGroup) return true;
+    if (!cls) return false;
+    if (!cls.resourceGroup) return true;
     const group = def.resourceGroups.find((g) => g.id === cls.resourceGroup);
     return !!group && group.max !== null && group.max >= Number(args.reliefMax ?? Infinity);
   },

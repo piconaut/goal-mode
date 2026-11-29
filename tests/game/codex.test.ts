@@ -51,12 +51,16 @@ describe('Codex', () => {
     expect(codexDiscovered(withEvent)).toContain('hyperpav');
   });
 
-  it('Ruth\'s notebook pages belong to the prologue only (PRO-04)', () => {
+  it('Ruth\'s notebook pages are prologue-only and appear on their own day (PRO-04)', () => {
     const r = newRun(MIDWEST, { ...MIDWEST_GAME, events: [] }, 7);
     expect(codexDiscovered(r)).not.toContain('ruth-notebook-mon');
     expect(codexDiscovered(r)).not.toContain('ruth-notebook-tue');
-    const prologue = newRun(MIDWEST_PROLOGUE, MIDWEST_PROLOGUE_GAME, 12);
-    expect(codexDiscovered(prologue)).toContain('ruth-notebook-mon');
-    expect(codexDiscovered(prologue)).toContain('ruth-notebook-tue');
+    const monday = newRun(MIDWEST_PROLOGUE, MIDWEST_PROLOGUE_GAME, 12);
+    expect(codexDiscovered(monday)).toContain('ruth-notebook-mon');
+    // Tuesday's page would give the diagnosis away on Monday, so it waits for Tuesday's first beat.
+    expect(codexDiscovered(monday)).not.toContain('ruth-notebook-tue');
+    const tuesday = { ...monday, tutor: { ...monday.tutor!, chapter: 1 } };
+    expect(codexDiscovered(tuesday)).toContain('ruth-notebook-tue');
+    expect(codexDiscovered(tuesday)).toContain('ruth-notebook-mon');
   });
 });

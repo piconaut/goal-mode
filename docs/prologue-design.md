@@ -152,7 +152,7 @@ DDFLIMIT during the week produces exactly the Day 1 policy.
 | | |
 |---|---|
 | Mechanics | Existing resource group model (SPEC §5.5.6): the maximum is always enforced and capped work sleeps; WLM capping shows as delay with RG-Cap as the primary reason in Monitor III DELAY, and as CAP delay in WLMGL. |
-| Harmless-ish on Monday | The maximum is tuned so Monday's normal mobile peak just fits: DDFPRD runs warm around 12:30 and 20:30, and no SLA breaks. Ruth notices the warm row on Monday and says "we'll look at that tomorrow". **(As built, PRO-04: "warm" is 0.13 s and PI 0.6 at lunch, with no CAP delay; see §11.9 — a cap that actually delays DDFPRD on Monday opens a Cards incident in the same hour.)** |
+| Harmless-ish on Monday | The maximum is tuned so Monday's normal mobile peak just fits: DDFPRD runs warm around 12:30 and 20:30, and no SLA breaks. Ruth notices the warm row on Monday and says "we'll look at that tomorrow". **(As built, PRO-04: the lunch row is 0.13 s and PI 0.6, 0.01 % of samples show CAP delay and the row is the same without the cap; see §11.9 — a cap that actually delays DDFPRD on Monday opens a Cards incident in the same hour.)** |
 | Harmful on Tuesday | The forewarned `CAMPAIGN` card doubles mobile traffic. DDFPRD hits the maximum, MOBILE breaks its SLA, and PROD2 still has spare CPU. |
 | Clues | Monitor III DELAY: DDFPRD delayed, primary reason RG-Cap. SYSINFO or CPC: PROD2 not full. WLMGL: CAP delay on DDFPRD. Change Desk › WLM › Resource groups: DDFLIMIT and its member. |
 | Fixes | Remove DDFPRD from the group or delete the group (the real fix, and the Day 1 state); raise the maximum (a stopgap, accepted, with Wednesday's briefing asking the player to finish the job); or ride it out and make the removal in Wednesday's briefing (a normal change, at 06:00 that day). |
@@ -958,8 +958,9 @@ Tuning order:
   campaign's time), `flaw.ts` (`PROLOGUE_POLICY` = BASEPOL + DDFLIMIT; `PROLOGUE_STARTING_COMMANDS`), `schedule.ts`
   (the scheduled `CAMPAIGN`, its forewarning moved to a Monday story beat) and `script.ts` (M1–M6, T1–T6). The
   engine's two-beat script stays as `PROLOGUE_TEST_SCRIPT`/`MIDWEST_PROLOGUE_TEST_GAME` for the engine tests.
-- **The flaw's maximum: type 2, 50 %.** Measured on seed 12: Monday has no incident, DDFPRD period 1 is 0.129 s at the
-  lunch peak (0.072 s without the cap) and shows no CAP delay; Tuesday 11:00–13:00 shows CAP delay on 24–35 % of
+- **The flaw's maximum: type 2, 50 %.** Measured on seed 12: Monday has no incident and DDFPRD period 1 is 0.129 s at the
+  lunch peak with CAP delay on 0.01 % of samples — and the same 0.129 s without the cap, so the cap effectively is
+  not binding (the row is just the normal lunch peak); Tuesday 11:00–13:00 shows CAP delay on 24–35 % of
   samples and MOBILE's incident is CAPPING / `CAMPAIGN@1`, with PROD2 not full. A cap that actually delays DDFPRD on
   Monday opens a CARDAUTH CPU_PRIORITY incident in the same hour (46–49 %, seeds 3, 6, 7, 12), so "PI near 1 with CAP
   delay and no breach" is not a state this model can produce. Monday's quiet is a property of the reference week

@@ -65,16 +65,22 @@ function ddfHour(r: RunState, day: number, fromHour: number, toHour: number) {
 }
 
 describe('Monday 26 and Tuesday 27, do nothing (PRO-04)', () => {
-  it('Monday has no incident and DDFPRD is warm at lunch, without the cap binding', () => {
+  it('Monday has no incident and the cap does not bind: the lunch row is the same with and without it', () => {
     const r = playDays(simOnly(), 1);
     expect(r.incidents.filter((i) => i.day === 0)).toEqual([]);
     const lunch = ddfHour(r, 0, 12, 13);
-    // FICTIONAL tuning (tuning.ts): the cap is fitted so Monday's mobile peak fits. It shows as a warmer row than the
-    // 0.07 s baseline, not as CAP delay; a binding cap on Monday opens a CARDAUTH incident in the same hour.
-    expect(lunch.rt).toBeGreaterThan(0.1);
     expect(lunch.pi).toBeGreaterThan(0.5);
     expect(lunch.pi).toBeLessThan(1);
     expect(lunch.cap).toBeLessThan(1);
+    // The design's "Monday runs warm with CAP delay" is not a state this model can produce (§11.9): a cap that
+    // delays DDFPRD on Monday opens a CARDAUTH incident in the same hour, so the shipped cap is fitted not to bind.
+    // The proof is that the day is identical without the flaw.
+    const plain = playDays(simOnly({ ...game, startingCommands: undefined }), 1);
+    const uncapped = ddfHour(plain, 0, 12, 13);
+    expect(uncapped.cap).toBe(0);
+    expect(lunch.cap).toBeLessThan(0.05); // one sample in ten thousand: not a lesson-visible delay
+    expect(uncapped.pi).toBe(lunch.pi);
+    expect(uncapped.rt).toBeCloseTo(lunch.rt, 2);
   });
 
   it('Tuesday\'s incident opens in T3\'s window, with the truth and accepted set the script expects', () => {
@@ -220,6 +226,8 @@ describe('the cap relief predicate (PRO-04)', () => {
     expect(holds(withDef(51), ref)).toBe(false);
     expect(holds(withDef(90), ref)).toBe(true);
     expect(holds(withDef(null, false), ref)).toBe(true);
+    // A content typo in the class name must not pass the step.
+    expect(holds(withDef(90), { id: 'ddfCapRelieved', args: { class: 'DDFPRX', reliefMax: 90 } })).toBe(false);
   });
 });
 

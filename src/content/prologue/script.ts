@@ -195,7 +195,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           steps: [
             { id: 'T6.form', say: 'Tuesday\'s review, and your first RCA. The affected service and the window are prefilled. An incident is an SLA breach episode, not a busy hour.', done: { id: 'ack' }, hints: [] },
             { id: 'T6.mechanism', say: 'Mechanism: the resource and the way it failed. DDFPRD was delayed with the cap as its reason, so the mechanism is CAPPING. If you had accepted ROUTING, that is defensible too: the work was held on one image.', done: { id: 'ack' }, hints: [] },
-            { id: 'T6.trigger', say: 'Trigger: what started it. The campaign doubled mobile traffic onto a class that was already capped, so the trigger is DEMAND_SURGE.', done: { id: 'ack' }, hints: [] },
+            { id: 'T6.trigger', say: 'Trigger: what started it. The campaign multiplied mobile traffic by two and a half onto a class that was already capped, so the trigger is DEMAND_SURGE.', done: { id: 'ack' }, hints: [] },
             { id: 'T6.evidence', say: 'Attach your two pins. The recipe is the symptom on the right subject, then the reading that rules out the look-alike: the machine had room, so this was not capacity. A complete recipe earns full evidence points.', done: { id: 'ack' }, hints: [] },
             { id: 'T6.file', say: 'File it. Read the reply line by line: accepted or not, proven or not, and each pin counted or explained.', done: { id: 'rcaFiled', args: { workload: 'MOBILE' } }, hints: ['Use the RCA form in the review.'] },
             { id: 'T6.draft', say: 'Last, the draft: pick one of three opportunities. Every evening you get to choose one.', done: { id: 'drafted' }, hints: ['The draft is at the bottom of the review.'] },
