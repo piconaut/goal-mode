@@ -152,7 +152,7 @@ DDFLIMIT during the week produces exactly the Day 1 policy.
 | | |
 |---|---|
 | Mechanics | Existing resource group model (SPEC §5.5.6): the maximum is always enforced and capped work sleeps; WLM capping shows as delay with RG-Cap as the primary reason in Monitor III DELAY, and as CAP delay in WLMGL. |
-| Harmless-ish on Monday | The maximum is tuned so Monday's normal mobile peak just fits: DDFPRD runs warm (PI near 1) around 12:30 and 20:30, with some CAP delay, and no SLA breaks. Ruth notices the warm row on Monday and says "we'll look at that tomorrow". |
+| Harmless-ish on Monday | The maximum is tuned so Monday's normal mobile peak just fits: DDFPRD runs warm around 12:30 and 20:30, and no SLA breaks. Ruth notices the warm row on Monday and says "we'll look at that tomorrow". **(As built, PRO-04: "warm" is 0.13 s and PI 0.6 at lunch, with no CAP delay; see §11.9 — a cap that actually delays DDFPRD on Monday opens a Cards incident in the same hour.)** |
 | Harmful on Tuesday | The forewarned `CAMPAIGN` card doubles mobile traffic. DDFPRD hits the maximum, MOBILE breaks its SLA, and PROD2 still has spare CPU. |
 | Clues | Monitor III DELAY: DDFPRD delayed, primary reason RG-Cap. SYSINFO or CPC: PROD2 not full. WLMGL: CAP delay on DDFPRD. Change Desk › WLM › Resource groups: DDFLIMIT and its member. |
 | Fixes | Remove DDFPRD from the group or delete the group (the real fix, and the Day 1 state); raise the maximum (a stopgap, accepted, with Wednesday's briefing asking the player to finish the job); or ride it out and make the removal in Wednesday's briefing (a normal change, at 06:00 that day). |
@@ -951,6 +951,32 @@ Tuning order:
   (`replayStates`), from the target's tab and from another one, and asserts the spotlight's anchor is in the DOM,
   not in a closed section, and focused. Checked in Chromium at 1280 and 390 px: the test script plays to the end with
   no horizontal scroll.
+
+### 11.9 As built (PRO-04)
+
+- **Content.** `tuning.ts` (the trust floor, the refile allowance, the put-back line, the flaw's maximum and the
+  campaign's time), `flaw.ts` (`PROLOGUE_POLICY` = BASEPOL + DDFLIMIT; `PROLOGUE_STARTING_COMMANDS`), `schedule.ts`
+  (the scheduled `CAMPAIGN`, its forewarning moved to a Monday story beat) and `script.ts` (M1–M6, T1–T6). The
+  engine's two-beat script stays as `PROLOGUE_TEST_SCRIPT`/`MIDWEST_PROLOGUE_TEST_GAME` for the engine tests.
+- **The flaw's maximum: type 2, 50 %.** Measured on seed 12: Monday has no incident, DDFPRD period 1 is 0.129 s at the
+  lunch peak (0.072 s without the cap) and shows no CAP delay; Tuesday 11:00–13:00 shows CAP delay on 24–35 % of
+  samples and MOBILE's incident is CAPPING / `CAMPAIGN@1`, with PROD2 not full. The maximum does not bind on Monday
+  in any seed tested (3, 6, 7, 10, 12): every cap ≤ 49 % that delays DDFPRD on Monday also opens a CARDAUTH
+  CPU_PRIORITY incident in the same hour, so "PI near 1 with CAP delay and no breach" is not a state this model can
+  produce; Monday's beat is worded to what the player sees, and the campaign is what makes the cap visible. Any
+  later retune must keep this measurement in the PR.
+- **Review beats.** A beat at the day boundary (`{ day: n+1, time: '06:00' }`) whose `when` is the REVIEW phase is
+  entered by `advance` when the day closes (M6, T6), because the clock has stopped and no hour boundary follows.
+- **Alternatives.** Reaching T4's end means DDFPRD is out of DDFLIMIT, DDFLIMIT's maximum is above the shipped one,
+  or the player pressed **Ride it out** (`TutorStep.choice`, a `TUTOR_NOTE { kind: 'choice', ref: 'ride' }`); the
+  predicate is `anyOf` over those three, so content stays closure-free.
+- **Monday we watch.** On the prologue's day 0 the Change Desk's submit and install buttons are disabled and read
+  "Monday we watch"; the draft, the basket and every editor still work (§5.1, §6.4).
+- **Ruth's notebook.** Two prologue-only Codex entries (`ruth-notebook-mon`, `ruth-notebook-tue`), discovered only
+  when the run has a tutor, so a normal run's Codex is unchanged; the resource-groups entry keeps its own page-level
+  sources.
+- **Reference log.** `PROLOGUE_REFERENCE` now plays Monday and Tuesday (seed 12): every step, the emergency fix in
+  T4, both pins and the RCA; the chapter markers stay at each 06:00. PRO-05 … PRO-06 extend it.
 
 ## 12. Realism
 

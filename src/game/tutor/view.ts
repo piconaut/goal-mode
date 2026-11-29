@@ -29,6 +29,8 @@ export interface TutorView {
     moreHints: boolean;
     /** The show-me draft, offered once the ladder's last rung is shown. */
     showMe: { label: string; commands: Command[] } | null;
+    /** A one-press alternative ("Ride it out"): sent as a `TUTOR_NOTE` choice. */
+    choice: { label: string; noteKind: string; ref: string } | null;
   } | null;
   finished: boolean;
   putBack: boolean;
@@ -61,6 +63,7 @@ export function tutorView(run: RunState, content: GameContent): TutorView | null
       hints: s.hints.slice(0, t.hintRung),
       moreHints: t.hintRung < s.hints.length,
       showMe: s.showMe && t.hintRung >= s.hints.length ? s.showMe : null,
+      choice: s.choice ?? null,
     },
     finished: run.phase === 'VICTORY' || (t.beat === beats.length - 1 && !s),
     putBack: putBackOffered(run, content),

@@ -12,8 +12,9 @@ export interface CodexEntry {
   category: 'WLM' | 'PR/SM' | 'Capacity & cost' | 'Subsystems' | 'I/O & CF' | 'Measurement';
   body: string;
   sources: CodexSource[];
-  /** How it is discovered: known from the start, or on buying a tool, opening a report kind, or an event. */
-  discover: { start?: boolean; tools?: string[]; reports?: string[]; events?: string[]; flags?: CodexFlag[] };
+  /** How it is discovered: known from the start, on buying a tool, opening a report kind, an event, a run flag, or
+   *  in the guided prologue only (Ruth's notebook pages, §9). */
+  discover: { start?: boolean; tools?: string[]; reports?: string[]; events?: string[]; flags?: CodexFlag[]; prologue?: true };
 }
 
 const ABCS_WLM: CodexSource = { label: 'IBM Redbook SG24-7621, ABCs of z/OS System Programming Vol. 12 (WLM)', url: 'https://www.redbooks.ibm.com/redbooks/pdfs/sg247621.pdf' };
@@ -212,6 +213,25 @@ export const CODEX: CodexEntry[] = [
     body: 'A service definition option. With it on, z/OS orders the I/O queued for a device (IOSQ) by the dispatching priority WLM gives each period, so important work waits less when aliases run short; the average wait is unchanged, it is only reordered. I/O using and delay samples also count in execution velocity, so velocity goals for I/O-heavy work read lower. With it off, IOSQ is first come, first served and velocity reflects CPU only.',
     sources: [ABCS_WLM],
     discover: { start: true },
+  },
+  {
+    id: 'ruth-notebook-mon',
+    title: "Ruth's notebook: Monday",
+    category: 'WLM',
+    body: 'Read the room before you touch anything. A period’s PI below 1 means it meets its goal; a PI above 1 means it misses, and a class can be missing its goal for hours without the business noticing. An SLA breach is what makes an incident. The bank’s services are measured at the edge (the transaction), not at the machine, so a busy CP and an unhappy customer are different questions.',
+    sources: [ABCS_WLM, PAICE_WLM],
+    discover: { prologue: true },
+  },
+  {
+    id: 'ruth-notebook-tue',
+    title: "Ruth's notebook: Tuesday",
+    category: 'WLM',
+    body: 'A resource group maximum is enforced whether or not the machine is busy: work above it sleeps, and the sleep shows as CAP delay in WLMGL and as RG-Cap in Monitor III DELAY. That is how you tell a cap from a crowded CEC: the hurt class is delayed, the image still has room, and the resource group in the policy names the culprit. Caps are a fine tool. A cap nobody remembers is not.',
+    sources: [
+      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management, p.57–59 (resource groups, maximum)', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=57' },
+      ABCS_WLM,
+    ],
+    discover: { prologue: true },
   },
   {
     id: 'resource-groups',

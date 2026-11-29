@@ -14,15 +14,24 @@ import type { GameHandle } from '../useGame';
 import type { Desk } from './shared';
 import { ACTIVATE_PREVIEW, costText, preview } from './shared';
 
+/** Ruth's Monday rule (§5.1, §6.4): on the shadow week's Monday the draft still works, but nothing is submitted. */
+const prologueWatchOnly = (v: ViewModel): boolean => v.tutor !== null && v.day === 0;
+
 export function PendingBanner({ v, game }: { v: ViewModel; game: GameHandle }) {
   const p = preview(v, { commands: ACTIVATE_PREVIEW });
+  const watch = prologueWatchOnly(v);
   return (
     <div className="banner">
       <span>
         Pending WLM policy <b>{game.pending!.policyName}</b> is not active yet.
       </span>
-      <button className="primary" disabled={!p.ok} title={p.reason ?? undefined} onClick={() => game.send({ type: 'ACTIVATE_PENDING' })}>
-        Install &amp; activate · {costText(p)}
+      <button
+        className="primary"
+        disabled={!p.ok || watch}
+        title={watch ? 'Monday we watch: the Change Desk does not submit on the shadow week\'s Monday' : p.reason ?? undefined}
+        onClick={() => game.send({ type: 'ACTIVATE_PENDING' })}
+      >
+        {watch ? 'Monday we watch' : <>Install &amp; activate · {costText(p)}</>}
       </button>
       <button onClick={() => game.send({ type: 'DISCARD_PENDING' })}>Discard</button>
       {p.reason && <span className="err">{p.reason}</span>}
@@ -183,6 +192,7 @@ export function ChangeRequestBar({ desk, setBasket, game }: { desk: Desk; setBas
   if (basket.length === 0 && bad.length === 0) return null;
   const ordered = orderBasket(cfg, basket);
   const p = preview(v, { commands: ordered });
+  const watch = prologueWatchOnly(v);
   const request = [
     p.emergency ? (p.trustCostEach > 0 ? `emergency: −${p.trustCostEach} trust each` : 'emergency') : 'planned: takes effect at 06:00',
     ...(p.staffMult > 1 ? [`${p.staffMult}× slow TSO`] : []),
@@ -224,14 +234,14 @@ export function ChangeRequestBar({ desk, setBasket, game }: { desk: Desk; setBas
           <button onClick={() => setBasket([])}>Clear</button>
           <button
             className="primary"
-            disabled={!p.ok || bad.length > 0}
-            title={bad.length ? 'A field has an invalid value' : p.reason ?? undefined}
+            disabled={!p.ok || bad.length > 0 || watch}
+            title={watch ? 'Monday we watch: the Change Desk does not submit on the shadow week\'s Monday' : bad.length ? 'A field has an invalid value' : p.reason ?? undefined}
             onClick={() => {
               desk.apply(basketLabel(basket, cfg), ordered);
               setBasket([]);
             }}
           >
-            Submit as one change
+            {watch ? 'Monday we watch' : 'Submit as one change'}
           </button>
         </span>
       </div>

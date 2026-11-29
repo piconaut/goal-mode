@@ -371,7 +371,18 @@ export function advance(run: RunState, baseScenario: Scenario, content: GameCont
       r = deliverInquiries(closeHour(r, scenario, content), scenario, content);
       hour = undefined;
     }
-    if ((tick + 1) % TICKS_PER_DAY === 0) r = endDay(r, scenario, content);
+    if ((tick + 1) % TICKS_PER_DAY === 0) {
+      r = endDay(r, scenario, content);
+      // A chapter's review beat is due at the day boundary, when the run moves to REVIEW (§5.1 M6, §5.2 T6): the
+      // clock has stopped, so it is entered here rather than at an hour boundary.
+      if (rules && r.phase !== 'LIVE') {
+        const review = dueBeat(r, rules, true);
+        if (review !== null) {
+          r = enterBeat(r, rules, review);
+          break;
+        }
+      }
+    }
     // Condition beats are checked where the game evaluates incidents, at the hour boundary (§11.3).
     if (rules && (tick + 1) % TICKS_PER_HOUR === 0) {
       r = progressTutor(r, rules);

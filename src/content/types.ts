@@ -97,6 +97,9 @@ export interface ScheduledCard {
   durationHours?: number | null;
   /** Multiplier on the card's begin commands in place of the difficulty's event severity. */
   severity?: number;
+  /** The inbox forewarning in place of the card's (null: none). The prologue warns on Monday morning by a story
+   *  beat instead, because a scheduled card is drawn at the end of the day before (§5.1 M1). */
+  forewarning?: string | null;
 }
 
 /** A named predicate in `src/game/tutor/predicates.ts`, with its arguments: content names it, no closures. */
@@ -119,6 +122,8 @@ export interface TutorStep {
   skipSay?: string;
   /** The hint ladder's last rung for a change step: fill the Change Desk draft with these, never submit it (§6.3). */
   showMe?: { label: string; commands: Command[] };
+  /** A one-press alternative to the step's action (a `TUTOR_NOTE { kind: 'choice' }`): "Ride it out" (§5.2 T4). */
+  choice?: { label: string; noteKind: string; ref: string };
 }
 
 /** A beat stops the clock (§11.3): at a fixed played day and time, or at the first hour boundary where `when`
@@ -149,4 +154,15 @@ export interface PrologueRules {
    *  player made in the chapter (§6.4). */
   putBackAttainmentPct: number;
   chapters: TutorChapter[];
+  /** What each chapter's RCA must find, measured from the script's own run (§11.5). The test compares the truth
+   *  engine's primary and accepted answers with these, so mentor text cannot drift ahead of the sim. */
+  rcaExpect?: PrologueRcaExpect[];
+}
+
+/** One chapter's expected RCA answers (§5.2 T6, §11.5): the truth engine's primary answer and its accepted set. */
+export interface PrologueRcaExpect {
+  chapter: string;
+  mechanism: Mechanism;
+  trigger: Trigger;
+  accepted: { mechanisms: Mechanism[]; triggers: Trigger[] };
 }

@@ -230,32 +230,8 @@ goldens, bench hashes, bots or sweeps. Each PR pastes `npm run compare -- --base
 Harbourline bench hashes, and keeps the prologue out of `SCENARIOS`. Mentor text that states z/OS behaviour follows the
 design doc's §12 (an existing SPEC or research.md citation, or a `zos-docs` check).
 
-### PRO-04 · Prologue Mon 26 and Tue 27, with the DDFLIMIT flaw
-`list: prologue · status: ready · priority: high · size: L · area: content`
-
-Design doc §3.4, §5.1, §5.2.
-- **Content:** `src/content/prologue/` (`game-prologue.ts`, `flaw.ts`, `schedule.ts`, `script.ts`, `tuning.ts`), with
-  `monthDayAtStart: 26`.
-- **The flaw:** BASEPOL plus the DDFLIMIT resource group on DDFPRD, its maximum `// FICTIONAL:`, tuned so that
-  Monday's mobile peak runs warm with no SLA breach and Tuesday's scheduled `CAMPAIGN` (11:00) breaks MOBILE while
-  PROD2 has room.
-- **Beats:** M1–M6 and T1–T6, with their predicates (`ddfCapRelieved`, the ride-it-out route carried into Wednesday's
-  briefing) and the draft without the MENTOR perk.
-- **Monday we watch:** on Mon 26 the Change Desk's submit buttons say "Monday we watch" while the draft still works
-  (design §5.1, §6.4).
-- **Codex:** notebook pages for Mon and Tue, and a check that the resource groups entry has its own source.
-- **Mentor text:** RCA #1 is written against the truth engine's actual answer and accepted set, not assumed.
-
-Done when, for the two days, tests show:
-- **do-nothing:** Monday has no incident and DDFPRD is warm with CAP delay; Tuesday's incident opens in T3's window,
-  with the truth and accepted set equal to the script's `expect`;
-- **reference:** every step completes, ≥ 2 engineer-hours are left each day, and the policy equals BASEPOL after the
-  fix;
-- **alternatives:** the cap raised, and ride it out;
-- **coverage and anchors** pass for these beats.
-
 ### PRO-05 · Prologue Wed 28 and Thu 29: cooling fault, CICS SOS, undo beats, seeded bill
-`list: prologue · status: blocked: after PRO-04 · priority: high · size: L · area: content`
+`list: prologue · status: ready · priority: high · size: L · area: content`
 
 Design doc §5.3, §5.4, §8.4.
 - **Wednesday:** beats W1–W6 and H1–H5, with `POWER_CAP` at 12:00 and the scripted failure on the first change in

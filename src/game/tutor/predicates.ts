@@ -2,6 +2,7 @@
 // its recorded navigation notes and the undo base. Content names them by id (`TutorPredicateRef`); no closures in
 // content. Each chapter's PR adds the predicates its steps need.
 import type { TutorPredicateRef } from '../../content/types';
+import { DDF_LIMIT } from '../../content/prologue/tuning';
 import type { RunState } from '../types';
 
 type Args = Record<string, string | number>;
@@ -28,6 +29,23 @@ export const TUTOR_PREDICATES: Record<string, Predicate> = {
   toolOwned: (run, args) => run.tools.includes(String(args.tool)),
   /** The run is in a phase (BRIEFING, LIVE, REVIEW). */
   phase: (run, args) => run.phase === str(args, 'phase'),
+  /** The prologue's cap is gone or raised (PRO-04, §5.2 T4): DDFPRD is out of DDFLIMIT, or DDFLIMIT's maximum is
+   *  above the one Ruth left. Reads the installed policy: a draft in the basket does not count. */
+  ddfCapRelieved: (run) => {
+    const def = run.sim.wlm.definition;
+    const cls = def.classes.find((c) => c.id === 'DDFPRD');
+    if (!cls?.resourceGroup) return true;
+    const group = def.resourceGroups.find((g) => g.id === cls.resourceGroup);
+    return !!group && group.max !== null && DDF_LIMIT.max !== null && group.max > DDF_LIMIT.max;
+  },
+  /** The review's draft was chosen (any option, or skipped): the run has moved on to the next briefing. */
+  drafted: (run) => run.phase === 'BRIEFING',
+  /** Any of several refs holds (`args.refs` is a JSON array of `TutorPredicateRef`): the fix or the ride-it-out
+   *  route completes one step (§5.2 T4). Content stays closure-free. */
+  anyOf: (run, args) => {
+    const refs = JSON.parse(String(args.refs)) as TutorPredicateRef[];
+    return refs.some((ref) => holds(run, ref));
+  },
 };
 
 /** Whether a named predicate holds; an unknown id is a content error. */
