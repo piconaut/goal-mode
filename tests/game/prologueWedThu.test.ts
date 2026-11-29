@@ -19,6 +19,9 @@ import { captureUndo, undoPendingKeys } from '../../src/game/tutor/undo';
 import type { RunState } from '../../src/game/types';
 import { newCost } from '../../src/sim/cost/mlc';
 import { CICS_STORAGE } from '../../src/content/subsys';
+import { financeView } from '../../src/game/finance';
+import { allWorkloads } from '../../src/game/workloads';
+import { expireToolTrials, grantToolTrial } from '../../src/game/tools';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/sim/core/units';
 
 const game = MIDWEST_PROLOGUE_GAME;
@@ -227,6 +230,21 @@ describe('the seeded month (PRO-05, §8.4)', () => {
     expect(week.sim.cost.peaks.find((p) => p.product === 'ZOS')!.peakMsu).toBeGreaterThan(zos.peakMsu);
     expect(week.sim.cost.peaks.find((p) => p.product === 'ZOS')!.peakLabel).toBeUndefined();
   }, 420_000);
+
+  it('dates the seeded samples by the calendar, so the chart agrees with the peak row', () => {
+    const f = financeView(newRun(MIDWEST_PROLOGUE, game, seed), MIDWEST);
+    const zos = f.products.find((p) => p.id === 'ZOS')!;
+    expect(zos.peakAt).toBe('the 12th, 14:00');
+    // The 12th at 14:00 is sample 11*24+14 of the seeded month, and it reads the same date the row names.
+    expect(f.hourly.labels[11 * 24 + 14]).toBe('12 14:00');
+    expect(f.hourly.labels[0]).toBe('1 00:00');
+    expect(f.hourly.labels[25 * 24 - 1]).toBe('25 23:00');
+    // Played samples keep their day labels, which count back from now.
+    const played = financeView(playDays(1), MIDWEST);
+    expect(played.hourly.labels).toHaveLength(f.hourly.labels.length + 24);
+    expect(played.hourly.labels[25 * 24 - 1]).toBe('25 23:00');
+    expect(played.hourly.labels[25 * 24]).toMatch(/^D\d+ /);
+  }, 180_000);
 
   it('sits under the opex budget and closes a bill on Friday night', () => {
     let r = endRun();

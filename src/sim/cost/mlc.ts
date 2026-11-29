@@ -46,6 +46,10 @@ export interface CostState {
   peaks: ProductPeak[];
   /** Hourly product MSU values for the current month (for the SCRT-style report). */
   hourly: Record<string, number[]>;
+  /** Leading `hourly` samples that are a seeded calendar month rather than played hours (the prologue's 1st–25th,
+   *  §8.4): they start at the month's 1st 00:00, so the Finance chart labels them by date. Absent (or 0) on normal
+   *  runs, whose samples are all played hours. Cleared when the month closes. */
+  seededHours?: number;
   /** MSU-hours actually consumed this month, per product (CP MSU integrated over time, so it differs
    * from the R4HA samples above: those are a 4-hour average limited by DC). Absent on states written
    * by builds before consumption was tracked. */

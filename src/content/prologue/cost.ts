@@ -66,5 +66,6 @@ export function prologueCost(products: readonly ProductDef[]): CostState {
       peakByLpar: byLpar,
     });
   }
-  return { month: 0, peaks, hourly, usage, usageHours: DAYS * 24, bills: [] };
+  // `seededHours` dates the samples for the Finance chart: the 1st–25th are calendar days, not played hours.
+  return { month: 0, peaks, hourly, usage, usageHours: DAYS * 24, seededHours: DAYS * 24, bills: [] };
 }
