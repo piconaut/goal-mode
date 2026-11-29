@@ -153,7 +153,7 @@ DDFLIMIT during the week produces exactly the Day 1 policy.
 |---|---|
 | Mechanics | Existing resource group model (SPEC §5.5.6): the maximum is always enforced and capped work sleeps; WLM capping shows as delay with RG-Cap as the primary reason in Monitor III DELAY, and as CAP delay in WLMGL. |
 | Harmless-ish on Monday | The maximum is tuned so Monday's normal mobile peak just fits: DDFPRD runs warm around 12:30 and 20:30, and no SLA breaks. Ruth notices the warm row on Monday and says "we'll look at that tomorrow". **(As built, PRO-04: the lunch row is 0.13 s and PI 0.6, 0.01 % of samples show CAP delay and the row is the same without the cap; see §11.9 — a cap that actually delays DDFPRD on Monday opens a Cards incident in the same hour.)** |
-| Harmful on Tuesday | The forewarned `CAMPAIGN` card doubles mobile traffic. DDFPRD hits the maximum, MOBILE breaks its SLA, and PROD2 still has spare CPU. |
+| Harmful on Tuesday | The forewarned `CAMPAIGN` card multiplies mobile traffic by 2.5. DDFPRD hits the maximum, MOBILE breaks its SLA, and PROD2 still has spare CPU. |
 | Clues | Monitor III DELAY: DDFPRD delayed, primary reason RG-Cap. SYSINFO or CPC: PROD2 not full. WLMGL: CAP delay on DDFPRD. Change Desk › WLM › Resource groups: DDFLIMIT and its member. |
 | Fixes | Remove DDFPRD from the group or delete the group (the real fix, and the Day 1 state); raise the maximum (a stopgap, accepted, with Wednesday's briefing asking the player to finish the job); or ride it out and make the removal in Wednesday's briefing (a normal change, at 06:00 that day). |
 | Trade-off | Without the cap, a runaway DDF query can take more CPU (which Friday shows). Ruth: "Caps are a fine tool. A cap nobody remembers isn't." |
@@ -276,7 +276,7 @@ a first RCA, with every field explained.
 4. BREF/FREF: step back one interval and forward again. "Monitor III keeps history. You can look at what happened
    ten minutes ago, which is usually when it started."
 
-**Beat T3, ~11:40, the campaign hits the cap.** The scripted `CAMPAIGN` card started at 11:00. Mobile traffic doubles;
+**Beat T3, ~11:40, the campaign hits the cap.** The scripted `CAMPAIGN` card started at 11:00. Mobile traffic goes up 2.5 times;
 DDFPRD hits DDFLIMIT's maximum; MOBILE's response time grows, its SLA ticker turns, and an incident opens. Steps:
 1. Console: the incident panel names MOBILE. "Who's hurting? Since when?"
 2. Monitor III SYSSUM: DDFPRD period 1 is red.
