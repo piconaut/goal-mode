@@ -211,8 +211,9 @@ With the cap fitted not to bind (50 %), Monday is quiet but there is no CAP dela
 lunch response time identical to an uncapped run), so the design's "warm with CAP delay" Monday (docs/prologue-design.md
 §3.4) cannot be produced.
 
-That looks wrong against the model's own rules: a maximum only makes the group's work wait — "the maximum is always
-enforced, so work above it waits" (z/OS 3.1 MVS Planning: Workload Management SC34-2662 PDF p.57 (printed 37)) — and
+That looks wrong against the model's own rules: a maximum only makes the group's work wait — "Maximum is enforced"
+(z/OS 3.1 MVS Planning: Workload Management SC34-2662-60 PDF p.59 (printed 39)), and work above it is slowed down
+by swapping, a changed dispatching priority or capped service (same book, PDF p.57 (printed 37)) — and
 RMF reports that wait as capping delay (RMF Report Analysis SC34-2665-60 PDF p.540 (printed 500); Monitor III DELAY's
 RG-Cap reason, PDF p.110 (printed 70)). Capping DDF should leave the CICS AORs more CPU, not less.
 
