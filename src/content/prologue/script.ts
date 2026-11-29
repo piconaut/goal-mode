@@ -426,7 +426,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
               done: { id: 'rcaFiledToday' },
               hints: ['Use the RCA form in the review.'],
             },
-            { id: 'H5.reply', say: 'That DASD pin was not counted: not about the work. A pin counts only if it is about the hurt work, its server or its host, in the incident window, and notable. I set you up: everybody pins the scary number once. A normal LCU was not why the work queued for a task slot.', done: { id: 'ack' }, hints: [] },
+            { id: 'H5.reply', say: 'That DASD pin was not counted: the reply calls the value unremarkable. A pin counts only if it is about the hurt work, its server or its host, in the incident window, and notable. I set you up: everybody pins the scary number once. A normal LCU was not why the work queued for a task slot.', done: { id: 'ack' }, hints: [] },
             { id: 'H5.draft', say: 'The draft: pick one opportunity, or skip it. Every evening you get to choose one.', done: { id: 'drafted' }, hints: ['The draft is at the bottom of the review.'] },
           ],
         },
