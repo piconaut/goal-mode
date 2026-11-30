@@ -42,8 +42,10 @@ One call applies one command, and the run file is saved each time.
 
 - Play from what the game shows. Do **not** read `src/content/prologue/`, `src/game/tutor/`, `src/sim/`, `tests/`,
   `tools/strategies.ts`, `docs/prologue-design.md` or any scenario file: they hold the planted flaws, the script and
-  the answers. Reading them is cheating and makes the playtest worthless. `docs/agents.md` and the Codex entries are
-  fair game, as is the CLI's own `catalog`/`ask`/`policy`/`status` output.
+  the answers. The project's notes hold them too: do not read `SPEC.md`, `PROGRESS.md`, `BACKLOG.md`,
+  `docs/research.md`, earlier write-ups in `docs/playtests/` or earlier logs in `runs/`. Reading any of them is
+  cheating and makes the playtest worthless. `docs/agents.md` and the Codex entries are fair game, as is the CLI's
+  own `catalog`/`ask`/`policy`/`status` output.
 - When Ruth's instruction is ambiguous, try what you think she means first; if that fails, ask for the hint once.
 - Never edit the run file by hand.
 - If the CLI refuses a command, read the refusal; if you do not understand it, record it as a finding rather than
