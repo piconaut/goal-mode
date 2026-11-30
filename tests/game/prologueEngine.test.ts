@@ -11,6 +11,7 @@ import { applyGameCommand, type GameCommand } from '../../src/game/commands';
 import { advance, newRun, requestChange, startDay } from '../../src/game/run';
 import { backoutList } from '../../src/game/tutor/backout';
 import { beatTick, currentStep } from '../../src/game/tutor/engine';
+import { SCRIPTED_FAILURE_REASON } from '../../src/game/tutor/rules';
 import { replayToChapter } from '../../src/game/tutor/replay';
 import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
 import type { RunState } from '../../src/game/types';
@@ -91,6 +92,10 @@ describe('the prologue engine (PRO-02)', () => {
     const first = requestChange(r, scripted, req);
     expect(first.ok).toBe(false);
     expect(first.run.tutor!.scriptedFailures).toEqual(['M1']);
+    // A beat that names no reason prints and keeps the generic change-board one, never the scripted risk.
+    expect(first.message).toContain(SCRIPTED_FAILURE_REASON);
+    expect(first.message).not.toContain('risk');
+    expect(first.run.changes.at(-1)!.failure).toBe(SCRIPTED_FAILURE_REASON);
     expect(requestChange(first.run, scripted, req).ok).toBe(true);
     // Fatigue that would make a normal change risky does not, outside the scripted beat.
     r = { ...r, fatigue: 100 };
