@@ -269,7 +269,7 @@ export const CODEX: CodexEntry[] = [
     sources: [
       { label: 'IBM, Db2 13 Command Reference, PDF p.185 (printed 169): -CANCEL THREAD', url: 'https://www.ibm.com/docs/en/SSEPEK_13.0.0/pdf/db2z_13_comrefbook.pdf#page=185' },
       { label: 'IBM, z/OS 3.1 MVS System Management Facilities (SMF), PDF p.326–337 (printed 298–309): SMF 30 queue and elapsed times', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieag200_v3r1.pdf#page=337' },
-      { label: 'IBM, SCRT (z/OS 3.2), PDF p.38 (printed 16) and p.139 (printed 117): the peak hour and its hourly sums', url: 'https://www.ibm.com/docs/en/SSLTBW_3.2.0/pdf/e0zs100.pdf#page=38' },
+      { label: 'IBM, SCRT (z/OS 3.2), PDF p.38 (printed 16) and PDF p.139 (printed 117): the peak hour and its hourly sums', url: 'https://www.ibm.com/docs/en/SSLTBW_3.2.0/pdf/e0zs100.pdf#page=38' },
     ],
     discover: { prologue: 4 },
   },
