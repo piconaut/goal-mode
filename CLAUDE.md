@@ -36,7 +36,7 @@ npm install
 npm run dev            # Vite dev server
 npm test               # Vitest (unit + realism + golden)
 npm run typecheck      # tsc --noEmit
-npm run check          # typecheck + tests
+npm run check          # typecheck + tests (local; agents verify with typecheck + test:remote instead)
 npm run bench -- --hash [--scenario harbourline]   # 1 headless day, timing + end-state hash (must not change for pure optimisations)
 npm run play -- runs/a.json new 42 | status | start | advance 3 | report WLM_SUMMARY   # headless play CLI (docs/agents.md)
 npm run compare -- --base origin/dev   # behaviour diff vs base; exit 1 on any difference
@@ -139,8 +139,8 @@ npm run test:remote    # the full suite on GitHub Actions, on committed HEAD
 - Work milestone by milestone (PROGRESS.md), picking tasks from BACKLOG.md. Keep the sim runnable headless at every step.
 - Small, focused commits. Don't mix model changes with UI changes.
 - Branches and PRs: one session branch per task, cut from `dev`; CI is the merge gate (PROGRESS.md "Branch workflow").
-  Open a pull request for every task without waiting to be asked. When the task is done and pushed (check green
-  locally, PROGRESS.md updated):
+  Open a pull request for every task without waiting to be asked. When the task is done and pushed (`npm run
+  typecheck` clean, `npm run test:remote` green, PROGRESS.md updated):
   1. Open a PR from the session branch into `dev` (never `main`; `dev` → `main` is the milestone PR in PROGRESS.md),
      with the body following `.github/pull_request_template.md`. Fill in "Behaviour change" whenever goldens change;
      label pure optimisations `perf`.
@@ -152,7 +152,7 @@ npm run test:remote    # the full suite on GitHub Actions, on committed HEAD
   only; never rebase or force-push).
   After your PR is merged, further work in the same session starts again from the latest `dev` on the same branch
   name, as a new PR.
-- Before finishing a session: tests pass, typecheck clean, PROGRESS.md updated.
+- Before finishing a session: `npm run typecheck` clean, `npm run test:remote` green, PROGRESS.md updated.
 - Delegation (to save usage): hand well-scoped tasks to the subagents in `.claude/agents/`:
   - Sonnet `implementer`: content/data entries, tests for existing pure functions, small UI changes, from a precise
     brief.
@@ -180,7 +180,7 @@ npm run test:remote    # the full suite on GitHub Actions, on committed HEAD
   its role (`pr-reviewer`, `pr-fixer`, or e.g. `coordinated-review`). The loops find their reports by the exact
   `pr-reviewer` and `pr-fixer` headers, so other reviewers use another role name. Agents' comments are posted under
   the user's account, so a comment without such a header reads as the user's own decision.
-- Hand reading long test and bench outputs (failing `npm run check`, sweep/bot logs) to `log-reader`; don't read
+- Hand reading long test and bench outputs (failing test runs, sweep/bot logs) to `log-reader`; don't read
   them in the main context. Short checks (pass/fail summary line, bench hashes) are fine to read directly.
 - Start long runs (sweeps, bot batches) with the Bash tool's `run_in_background` in a call of their own, never
   `nohup … &` inside another command: tracked tasks show up for the user and notify on exit,
@@ -192,4 +192,9 @@ npm run test:remote    # the full suite on GitHub Actions, on committed HEAD
 - Full test runs go to `npm run test:remote` the same way (`--suite`/`--filter` narrow it, one job): it tests the
   committed HEAD through a throwaway `test/*` branch and prints one summary. A busy shared host makes the full suite
   hit its hook/test timeouts, so local `npm test` stays for quick checks.
+- Verifying a change (user request 2026-11-30): agents don't run the full `npm run check` locally, which is slow on
+  the shared host. Run `npm run typecheck` locally, commit, then `npm run test:remote` (with `run_in_background`); it
+  tests the committed HEAD, so commit first. Targeted `npx vitest run <path>` and golden regeneration
+  (`UPDATE_GOLDEN=1 npx vitest run tests/golden`, which writes the working tree) stay local. CI's `check` job runs
+  the full `npm run check` on every PR and remains the merge gate.
 - After publishing an artifact, unwatch it.
