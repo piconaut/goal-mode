@@ -151,9 +151,12 @@ would need flaw fixes the main game still needs):
   - Thursday night's batch miss is acknowledged before Friday's batch lesson, as month-end volume.
 - **Tuesday:** Ruth names the DEPENDENCY victims as the same cause (one RCA covers the group) without naming F1, so
   the reply's "primary DEPENDENCY" lines aren't a surprise.
-- **Wednesday:** lower the scheduled `POWER_CAP`'s severity (a `// FICTIONAL:` value in
-  `src/content/prologue/tuning.ts`) so that services degrade rather than all drop to 0 %, keeping RCA #2's expected
-  truth (`CPU_CAPACITY / HARDWARE_FAULT`).
+- **Wednesday:** soften the scheduled `POWER_CAP` (a `// FICTIONAL:` value in `src/content/prologue/tuning.ts`) so
+  that services degrade rather than all drop to 0 %, keeping RCA #2's expected truth (`CPU_CAPACITY /
+  HARDWARE_FAULT`). `ScheduledCard.severity` can't do it: it scales only a card's `begin` commands
+  (`src/game/run.ts`, the scheduled-card start), and `POWER_CAP` has none; its footprint is `capacityDrop: 1`, one
+  capacity setting, applied unscaled. The knob has to reach that drop or the fault's window (e.g. a shorter
+  `durationHours`, or a per-schedule drop override).
 - Keep H2.why's storage teaching. STORAGE stays an accepted mechanism for the leak.
 
 Done when:
