@@ -164,6 +164,30 @@ describe('headless play interface', () => {
     expect(t).toContain('FAILED');
   });
 
+  it('discard says when nothing was pending', () => {
+    const f = newPlayFile(7);
+    const empty = applyPlayCommand(f, { cmd: 'discard' });
+    expect(empty.text).toBe('No pending policy to discard');
+    const def = f.run.sim.wlm.definition;
+    const pending = applyPlayCommand({ ...f, pendingPolicy: { ...def, policyName: 'EDITPOL' } }, { cmd: 'discard' });
+    expect(pending.text).toBe('Pending policy discarded');
+    expect(pending.file.pendingPolicy).toBeNull();
+  });
+
+  it('tutor says ack continues a read step and skips an action step', () => {
+    // Monday's first beat opens when the clock first runs (the reference log's START, ADVANCE).
+    let f = run(newPlayFile(12, 'NORMAL', 'midwest-prologue'), [{ cmd: 'start' }, { cmd: 'advance', hours: 1 }]);
+    const read = applyPlayCommand(f, { cmd: 'tutor' });
+    expect(read.text).toContain('Ruth: Morning.');
+    expect(read.text).toContain('(tutor ack to continue)');
+    expect(read.text).not.toContain('skips it');
+    f = run(f, [{ cmd: 'tutor', action: 'ack' }]);
+    const action = applyPlayCommand(f, { cmd: 'tutor' });
+    expect(action.text).toContain('Ruth: Start with the Inbox.');
+    expect(action.text).toContain('(do the step; tutor ack skips it)');
+    expect(action.text).not.toContain('(tutor ack to continue)');
+  });
+
   it('status labels the interval list and the PI heat as the last reported interval, not "now"', () => {
     const f = withMon3(started(3));
     const t = statusText(f);
