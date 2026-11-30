@@ -1091,6 +1091,21 @@ Tuning order:
 - **Report invariants.** The suite gains a `prologue-reference` fixture: the handover configuration from the
   reference week applied to a fresh Day 1, so the identities compare reports with a clean sim.
 
+### 11.12 Playtest tooling (PRO-07)
+
+- **The intern.** `.claude/agents/goal-mode-intern.md` (and the Codex role) is the prologue's target reader: JCL and
+  SDSF known, WLM never owned. It plays headlessly and logs every step where the guidance loses it;
+  `docs/playtests/prologue-headless.md` is the first round.
+- **The what-if.** `tools/play.ts` gains `whatif [label]`: the same two forks as the worker's WHATIF_RUN, advanced
+  with its chunk size, printing the comparison and recording the tutor note. It runs in the briefing, like the
+  browser.
+- **The reference's start.** F1, W1 and H1 are briefing beats, but the reference log started each day before their
+  steps, which left F1.whatif current in LIVE where the what-if refuses. Friday's log now starts after F1; the other
+  days' beats are read-only or skipped, so their order is unchanged.
+- **CLI honesty.** An unknown `json` command is refused instead of crashing; `capacity` lists FAILED changes;
+  `status` labels the heat line as the last reported interval and the interval list as `latest 4:`; `tutor` says
+  when `tutor ack` would skip an action step; `discard` says when nothing was pending.
+
 ## 12. Realism
 
 Every statement Ruth makes about z/OS behaviour is a statement about z/OS behaviour (CLAUDE.md realism policy).

@@ -25,12 +25,13 @@ are behavioural constraints, not filesystem sandbox boundaries.
 | `realism-fixer` | `gpt-6.1-sol` | `high` | Vetted model changes require careful implementation, regression tests and determinism. |
 | `goal-mode-realism-auditor` | `gpt-6-astra` | `high` | Open-ended source interpretation, experiment design and causal judgments across z/OS subsystems. |
 | `goal-mode-player` | `gpt-6-luna` | `high` | Repeated CLI play with explicit rules; extra reasoning for diagnosis and resource trade-offs. |
+| `goal-mode-intern` | `gpt-6-luna` | `high` | The same play task as the prologue's target reader: JCL and SDSF known, WLM new. |
 | `goal-mode-cost-cutter` | `gpt-6-luna` | `high` | The same play task with a cost-focused strategy. |
 | `goal-mode-cautious-operator` | `gpt-6-luna` | `high` | The same play task with a conservative strategy. |
 | `goal-mode-firefighter` | `gpt-6-luna` | `high` | The same play task with emergency changes during incidents. |
 
 These are task-based starting defaults, not measured quality guarantees. Keeping
-the four players on the same model and effort avoids introducing a model
+the players on the same model and effort avoids introducing a model
 difference when comparing their strategies. The main agent reviews delegated
 changes and findings; difficult player diagnoses can be escalated to it.
 

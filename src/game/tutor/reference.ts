@@ -134,12 +134,14 @@ export const PROLOGUE_REFERENCE: ReplayLog = {
     { kind:  'TUTOR_ACK'},
     { kind:  'DRAFT', optionId:  null},
     { kind: 'CHAPTER', id: 'FRI' },
-    { kind: 'START' },
+    // F1 is a briefing beat (design §5.5): its what-if runs in the briefing, so the day starts after its steps. Starting
+    // first leaves F1.whatif current in LIVE, where the what-if refuses to run.
     { kind: 'TUTOR_ACK' },
     { kind: 'TUTOR_NOTE', noteKind: 'whatif', ref: 'no extra changes' },
     { kind: 'TUTOR_ACK' },
     { kind: 'TUTOR_ACK' },
     { kind: 'TUTOR_ACK' },
+    { kind: 'START' },
     { kind: 'ADVANCE', ticks: 400000 },
     { kind: 'TUTOR_ACK' },
     { kind: 'TUTOR_ACK' },

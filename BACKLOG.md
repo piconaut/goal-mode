@@ -277,12 +277,144 @@ goldens, bench hashes, bots or sweeps. Each PR pastes `npm run compare -- --base
 Harbourline bench hashes, and keeps the prologue out of `SCENARIOS`. Mentor text that states z/OS behaviour follows the
 design doc's §12 (an existing SPEC or research.md citation, or a `zos-docs` check).
 
-### PRO-07 · Prologue playtests and fixes
-`list: prologue · status: ready · priority: high · size: M · area: tooling`
+### PRO-07 · Prologue human playtest
+`list: prologue · status: blocked: user · priority: high · size: S · area: tooling`
 
-- Add an intern persona brief: knows JCL and SDSF, never owned a WLM policy, experience of other platforms.
-- Play all five chapters headlessly with it, recording each step where it got lost.
-- Run one human playtest with `docs/playtest-checklist.md`, writing it up in `docs/playtests/`.
-- File findings as `playtest-fixes` entries. Fix the small ones in this PR.
+The headless half is done (PR #525): the intern brief (`goal-mode-intern`), the beginner route through the five
+chapters, its write-up in `docs/playtests/prologue-headless.md`, and its findings filed as PT-25…PT-34.
 
-Done when both playtests are written up, and every finding is fixed or filed.
+- Run one human playtest of the shadow week with the new prologue section of `docs/playtest-checklist.md`
+  (a subject who has not played it), and write it up in `docs/playtests/`.
+- File its findings as `playtest-fixes` entries; fix the small ones in that PR.
+
+Blocked on the user: a human playtest needs a person. Done when the session is written up and every finding is fixed
+or filed.
+
+## playtest-fixes sources
+
+Findings from the headless intern playtest of the prologue, 2026-11-29 (docs/playtests/prologue-headless.md). The
+step ids below are the prologue's own, so the fix can find the text.
+
+### PT-25 · The CLI has no Change Desk draft
+`list: playtest-fixes · status: ready · priority: high · size: M · area: tooling`
+
+W2.2 says "change DEVT's weight in the draft and watch the polarity preview, then discard". The browser has a change
+basket; the CLI's `json change` submits immediately, so the lesson cost the intern 0.5 h and 1.5 trust, changed the
+weight an hour later, and restoring it cost another 0.5 h and 1.5 trust.
+
+- Add a play-file basket: `plan <json change>` stages a ChangeRequest without spending hours or trust, `plan show`
+  prints it, and `plan discard` empties it; `plan submit` sends it as the existing `change` command.
+- Keep the browser's semantics: a basket is per-day and is not a planned change.
+
+Done when a prologue run can complete W2.2 headlessly with no hours or trust spent, tested in `tests/tools/play.test.ts`.
+
+### PT-26 · A failed change does not say why, and a fault that blocks every change says nothing
+`list: playtest-fixes · status: ready · priority: high · size: S · area: game`
+
+During Wednesday's cooling fault every change was refused with `Change failed during implementation (risk 100%)`:
+no reason, no duration, no alternative, and no hint that the fault itself was the cause. Ruth's "read the reason in
+the results, then submit it again" had nothing to read, and the retries failed identically for four sim-hours.
+
+- The refusal should name the cause when the risk comes from the plant rather than the request ("the CPC is running
+  on reduced capacity; the change board will not approve this until it is whole").
+- W4.4's text should say that a 100 % refusal is the fault talking, not a repeatable mistake.
+- Keep the failed change in `capacity` (done in #525) as the trace the player re-reads.
+
+Done when a change refused during the cooling fault prints its cause and the step's words match, tested for the
+prologue route.
+
+### PT-27 · Ruth's RCA pins prove the mechanism but not the trigger
+`list: playtest-fixes · status: ready · priority: high · size: S · area: game`
+
+T6.4, H5 and F3.1 name the pins to take; following them verbatim earned 0.5 evidence points each time, because the
+pin that proves the mechanism is scored "a symptom, not a cause" for the trigger. The trigger needs a different
+reading (CPU delay ≥ 10 % on the hurt class, ended/s ≥ 1.25×, APPL ≥ 50 points over normal).
+
+- The evidence step should name the two readings it expects (one per half), or accept the mechanism's cause pin for
+  the trigger when the half's own cause pin is the same reading.
+- Ruth's text should say which half each pin proves.
+
+Done when the reference route earns full evidence points on all four RCAs, and a test asserts the named pins score
+both halves.
+
+### PT-28 · Thursday's CICS RCA teaches storage; the scorer's primary is thread limit
+`list: playtest-fixes · status: ready · priority: high · size: S · area: content`
+
+H5.1/H5.2 (and H2.3) lead the player to storage (SOS, DSALIM/EDSALIM). The intern pinned SOS and filed
+`STORAGE / CHANGE_REGRESSION`: 0 points, −0.5 trust, "primary CPU_PRIORITY / policy or configuration", and the
+scorer's primary for the same event is `THREAD_LIMIT / APPLICATION_ERROR`.
+
+- Align the incident's truth, `rcaExpect.H5` and Ruth's H5 text: either the day's incident is the thread-limit one
+  and storage is the red herring the player must rule out, or the truth accepts storage as primary.
+- Keep H2.3's storage teaching, but make it the reason the obvious answer is wrong.
+
+Done when H5's expected mechanism/trigger is what the chapter teaches, with the reference route filing it.
+
+### PT-29 · Browser-only views make four steps pass on Next alone
+`list: playtest-fixes · status: ready · priority: high · size: M · area: tooling`
+
+M3.1 (heat map), T4.1 (classification test bench), F6.1 (SCRT report) and F4.2/F5.2 (projected batch end/slack) point
+at views the CLI cannot render, so `tutor ack` completes them without any check. T3.5's cap removal also has no hint
+naming `{"group":null}`.
+
+- Give each step a done predicate the CLI can satisfy (a `note` of the right kind: `heat`, `bench`, `scrt`,
+  `batch-end`), and a CLI verb that renders the equivalent (a `heatmap` table from `piHeat`, the classifier from
+  `policy`, the SCRT totals from `finance`, the batch projection from the report).
+- T3.5's hint should name the edit shape.
+
+Done when each of the four steps can only complete after the player has seen the view, headlessly, with a test.
+
+### PT-30 · T3.4 says the primary reason is RG-Cap and the column says a region
+`list: playtest-fixes · status: ready · priority: high · size: S · area: sim`
+
+At Tuesday 12:00 on seed 12 the DDFPRD rows' `primaryReason` read `CICSAOR2` on both periods, while W3/T3.4 says
+"the primary reason is RG-Cap"; the cap was only derivable from the delay decomposition (DLY − PRC+DEV+STR).
+
+- Reproduce at T3.4 in the reference state: is `primaryDelay` CAP for DDFPRD? If the cap binds and PRC still names a
+  job, the primary-delay ranking or the renderer is wrong; if PRC legitimately leads, W3/T3.4's words are wrong.
+- Fix whichever side the measurement says, and assert the row's reason in a mon3 test.
+
+Done when T3.4's claim matches the row the player reads, at the reference seed.
+
+### PT-31 · H4 asks for data it does not provide
+`list: playtest-fixes · status: ready · priority: low · size: S · area: content`
+
+Thursday's tools chapter: `SMF113` came on trial with no step explaining it; Db2 accounting (SMF 101) needs
+`DB2_ACCT` at 9.5 Insight, unaffordable at that point; "EDSA at EDSALIM" never appears in `smf CICS`; and CF02's
+1,367.7 µs sync service (75× CF01, 75 % busy all week) is never mentioned again.
+
+- Say which tool each view needs before the step asks for it, and what to do when Insight is short.
+- Either add the region-storage row to `smf CICS` or drop the "EDSA at EDSALIM" ask.
+- Return to CF02 at the handover (a flaw the week leaves in, with its number).
+
+Done when every H4 step names a view the player can open at that point, tested on the H4 reference state.
+
+### PT-32 · The UI's "PI > 1 now" is the last reported interval
+`list: playtest-fixes · status: ready · priority: low · size: S · area: ui`
+
+`status` compared 4.00 with Monitor III's live 0.60 at the same clock: the heat accumulators are the last closed
+interval, up to 30 minutes stale. The CLI now labels it "last reported interval"; the UI still says "now".
+
+- Relabel the UI's line/heading the same way, or feed it Monitor III's live SYSSUM PI when the tool is on.
+
+Done when the UI and the CLI name the same interval for the same reading, with a test on the label.
+
+### PT-33 · A pin can be rejected for not matching the clock hour, inside the incident's window
+`list: playtest-fixes · status: ready · priority: low · size: S · area: game`
+
+PIN30 was refused although the 20:15–20:30 interval was the incident's window: the check compares the clock hour and
+the truth's average is 63.2 % against the pin's 97 %.
+
+- Accept an interval inside the incident's window, or say which hour the half expects.
+
+Done when a pin on the incident's own interval is accepted, tested at that window.
+
+### PT-34 · `advance N` can return the same clock time and read as a lost action
+`list: playtest-fixes · status: ready · priority: low · size: S · area: tooling`
+
+At D2 12:00 `advance 2` printed "Advanced to D2 12:00:00" and applied nothing, because it opened a beat that stops
+the clock at the same tick. A queued policy then waited another hour.
+
+- When the clock does not move because a beat opened, say so ("Stopped at a beat: …") and do not report an advance.
+
+Done when `advance` at a beat tick says why the clock did not move, tested on a beat tick.

@@ -19,6 +19,8 @@ import { handoverNote } from '../../src/game/tutor/handover';
 import { holds } from '../../src/game/tutor/predicates';
 import { EMPTY_CAREER, PROLOGUE_XP, recordPrologue } from '../../src/game/career';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/sim/core/units';
+import { applyPlayCommand, type PlayFile } from '../../tools/playCore';
+import { SAVE_VERSION } from '../../src/game/runFile';
 
 const game = MIDWEST_PROLOGUE_GAME;
 const rules = game.prologue!;
@@ -93,6 +95,19 @@ describe('Friday, the cards and the beats (PRO-06, §5.5)', () => {
     const after = advance(out.run, MIDWEST_PROLOGUE, game, 2);
     expect(holds(after, { id: 'jobRestarted' })).toBe(true);
     expect(currentStep(after, rules)?.step?.id).not.toBe('F5.restart');
+  }, 300_000);
+
+  it('the what-if runs headlessly, prints the comparison, and completes F1\'s step', () => {
+    const r = atStep('F1.whatif');
+    const file: PlayFile = { version: SAVE_VERSION, run: r, pendingPolicy: null, log: [] };
+    const out = applyPlayCommand(file, { cmd: 'whatif', label: 'no extra changes' });
+    expect(out.ok, out.text).toBe(true);
+    expect(out.text).toContain('What-if "no extra changes"');
+    expect(out.text).toMatch(/as planned: SLA hours missed \d+.*\n {2}proposed:/s);
+    expect(out.file.run.tutor!.done).toContain('F1.whatif');
+    // It costs the engineer-hour and pays the Insight the tool pays per run.
+    expect(out.file.run.hoursLeft).toBe(r.hoursLeft - 1);
+    expect(out.file.run.insight).toBe(r.insight + 2);
   }, 300_000);
 
   it('the what-if completes F1\'s step through Ruth\'s note, as the worker sends it', () => {

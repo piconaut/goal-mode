@@ -25,6 +25,10 @@ config_file = "agents/realism-fixer.toml"
 description = "Audit documented z/OS behaviour with controlled experiments; write findings only under runs/lab/."
 config_file = "agents/goal-mode-realism-auditor.toml"
 
+[agents.goal-mode-intern]
+description = "Play the guided prologue headlessly as a new hire who knows JCL and SDSF but not WLM, recording every step where the guidance loses them; player-visible evidence only."
+config_file = "agents/goal-mode-intern.toml"
+
 [agents.goal-mode-player]
 description = "Play headlessly from player-visible evidence, keeping a decision log and reporting outcomes."
 config_file = "agents/goal-mode-player.toml"
