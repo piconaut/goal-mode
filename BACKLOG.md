@@ -187,13 +187,15 @@ Change:
 - Save the run file, and append the command to the log, whenever a command changed the run, not only when it
   returned ok. A refusal that left the run unchanged stays unlogged.
 - The CLI still prints the failure and exits non-zero.
-- Replaying the log must reproduce the failure.
+- Replaying the log must reproduce the failure. The play-file replayers throw on any not-ok command today
+  (`tools/inspect/wlm.ts`, `tools/inspect/blame.ts`, `tools/inspect/wlmStats.ts`: "replay failed at …"), so they
+  must accept a logged failed change, or `npm run inspect` breaks on every run that has one.
 
 Done when tests in `tests/tools/play.test.ts` show:
 - a failed emergency change is saved with its FAILED record and its trust and hours spent;
 - the retry gets the next attempt's roll;
 - the prologue's W4 failure happens once and the resubmission succeeds;
-- a log replay reproduces the run;
+- a log replay reproduces the run, and `npm run inspect` replays a log holding a failed change;
 - a refused (unchanged) command is still not logged.
 
 ### PT-29 · Browser-only views make four steps pass on Next alone
