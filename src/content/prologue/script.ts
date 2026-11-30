@@ -450,7 +450,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           grantTools: ['CAP_PLANNER', 'WHAT_IF', 'ALERTS', 'AUTOMATION', 'AIOPS'],
           steps: [
             {
-              id: 'F1.undo', say: 'Before anything else: yesterday\'s CICS settings are still changed. Put them back now, as a normal change at 06:00. Storage is a budget the other regions share.', target: 'changes.cics',
+              id: 'F1.undo', say: 'Before anything else: yesterday\'s CICS settings are still changed. Put them back now, as a normal change at 06:00. A temporary fix is not a fix.', target: 'changes.cics',
               precondition: { id: 'undoPending', args: { scope: 'cics' } },
               skipSay: 'The recycle left nothing behind, so there is nothing to put back.', done: { id: 'undoDone', args: { scope: 'cics' } },
               hints: ['Restore the region settings and the routing to their start-of-day values.'],
