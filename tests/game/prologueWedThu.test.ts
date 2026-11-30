@@ -322,6 +322,34 @@ describe('the script covers Wednesday and Thursday (§9)', () => {
   });
 });
 
+describe('the scripted failure says why (PT-26)', () => {
+  it("W4's first change prints the content's reason, records it, and the retry succeeds", () => {
+    // The reference log's EXPECT_FAIL is W4's first change, so the state just before it is the step the player is on.
+    let before: { run: RunState; pending: Parameters<typeof applyGameCommand>[1] } | null = null;
+    for (const st of replayStates(PROLOGUE_REFERENCE)) {
+      if (st.entry.kind === 'EXPECT_FAIL') break;
+      before = { run: st.run, pending: st.pending };
+    }
+    expect(before, 'the reference log has a scripted failure').not.toBeNull();
+    const { run, pending } = before!;
+    expect(currentStep(run, rules)?.step?.id).toBe('W4.response');
+    const req = { kind: 'CHANGE' as const, req: { label: 'DEVT weight', commands: [{ kind: 'SET_WEIGHT' as const, lparId: 'DEVT', pool: 'CP' as const, weight: 40 }] } };
+    const failed = applyGameCommand(run, pending, req, game, MIDWEST_PROLOGUE);
+    expect(failed.ok).toBe(false);
+    expect(failed.message).toContain('DEVT weight');
+    expect(failed.message).toContain('HMC: image profile update rejected; retry');
+    // The scripted roll is not shown as a risk: that was the failure's tell, not a reason.
+    expect(failed.message).not.toContain('risk');
+    const record = failed.run.changes.at(-1)!;
+    expect(record.status).toBe('FAILED');
+    expect(record.failure).toBe('HMC: image profile update rejected; retry');
+    // The same change, resubmitted, applies: the refusal was the fault talking, not a permanent one.
+    const retry = applyGameCommand(failed.run, failed.pending, req, game, MIDWEST_PROLOGUE);
+    expect(retry.ok).toBe(true);
+    expect(retry.run.changes.at(-1)!.status).toBe('APPLIED');
+  }, 180_000);
+});
+
 /** Wednesday and Thursday's alternatives, played from the reference chapter start: each accepted route through the
  *  cooling fault and the CICS leak, including the undo beats (§11.5 requires one playthrough per alternative). */
 type Route = { cooling: 'change' | 'ride'; leaveW5: boolean; cics: 'recycle' | 'edsalim' | 'mxt' | 'route'; leaveH3: boolean };
@@ -444,6 +472,9 @@ describe('the accepted alternatives reach their undo beats (PRO-05, §11.5)', ()
     expect(r.tutor!.done).toContain('skipped:H1.undo');
     // The EDSA change was the first change of Thursday and failed once, then applied on the retry.
     expect(r.tutor!.scriptedFailures).toEqual(['H2']);
+    // The carried failure prints and records Thursday's own reason, not Wednesday's HMC one.
+    const failed = r.changes.filter((c) => c.status === 'FAILED' && c.failure);
+    expect(failed.map((c) => c.failure)).toContain('Change board: a conflicting change is in flight; retry');
     expect(undoPendingKeys(r, 'cics')).toEqual([]);
   }, 420_000);
 

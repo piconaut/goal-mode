@@ -137,6 +137,9 @@ export interface TutorBeat {
   /** The first change made while this beat is current fails, overriding the failure roll (§5.3 W4). The scripted
    *  failure is used once in the week: a beat whose change never came carries it to the next beat with the flag. */
   failFirstChange?: true;
+  /** Why the scripted failure was refused, printed in the Change Desk results and kept on the FAILED change, so the
+   *  player reads a cause instead of the scripted risk (§5.3 W4). Absent: a generic change-board reason. */
+  failReason?: string;
   /** Take the undo lesson's start-of-beat values when this beat opens (§5.3 W5, §5.4 H3): the hardware lesson captures
    *  before its changes (W2), the subsystem lesson before its own (H2). */
   captureUndo?: 'hardware' | 'cics';

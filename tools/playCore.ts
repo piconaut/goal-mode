@@ -942,7 +942,8 @@ export function financeText(file: PlayFile): string {
 
 const CAPACITY_COMMANDS = new Set<string>(['ADD_CPC_ENGINES', 'SET_CPC_ENGINES', 'SET_CPC_CAPACITY', 'SET_CPC_MEMORY', 'SET_LOGICAL', 'SET_WEIGHT', 'SET_DEFINED_CAPACITY', 'SET_ABSOLUTE_CAP', 'SET_CAPACITY_GROUP', 'SET_LPAR_MEMORY', 'SET_JOB_CLASS']);
 
-/** Hardware view as text: CPC engines and MSU, LPAR definitions, and change-desk changes with their days. */
+/** Hardware view as text: CPC engines and MSU, LPAR definitions, and change-desk changes with their days (and a
+ *  FAILED change's refusal reason, when the refusal recorded one). */
 export function capacityText(file: PlayFile): string {
   const run = file.run;
   const c = run.sim.config;
@@ -964,7 +965,7 @@ export function capacityText(file: PlayFile): string {
     .sort((a, b) => a.activateDay - b.activateDay || a.id - b.id);
   if (changes.length) {
     out.push('', 'capacity, LPAR and initiator changes from the change desk (temporary ones revert at the start of revertDay; FAILED ones changed nothing):');
-    out.push(table(changes.map((ch) => ({ id: idText('change', ch.id), status: ch.status, activateDay: `D${ch.activateDay + 1}`, revertDay: ch.revertDay === null ? null : `D${ch.revertDay + 1}`, label: ch.label, capex: usd(ch.capex), opexPerDay: usd(ch.opexPerDay) }))));
+    out.push(table(changes.map((ch) => ({ id: idText('change', ch.id), status: ch.status, activateDay: `D${ch.activateDay + 1}`, revertDay: ch.revertDay === null ? null : `D${ch.revertDay + 1}`, label: ch.label, ...(ch.failure ? { failure: ch.failure } : {}), capex: usd(ch.capex), opexPerDay: usd(ch.opexPerDay) }))));
   }
   return out.join('\n');
 }

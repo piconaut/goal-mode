@@ -158,10 +158,12 @@ describe('headless play interface', () => {
 
   it('capacity lists a failed change, so the refusal has a trace', () => {
     const f = started(1);
-    const failed = { ...f, run: { ...f.run, changes: [...f.run.changes, { id: 99, label: 'Cap DEVT', commands: [{ kind: 'SET_DEFINED_CAPACITY', lparId: 'DEVT', msu: 40 }], hours: 0.5, capex: 0, opexPerDay: 0, activateDay: 1, plannedDay: 1, emergency: true, status: 'FAILED', revertDay: null, revertCommands: [] }] } } as PlayFile;
+    const failed = { ...f, run: { ...f.run, changes: [...f.run.changes, { id: 99, label: 'Cap DEVT', commands: [{ kind: 'SET_DEFINED_CAPACITY', lparId: 'DEVT', msu: 40 }], hours: 0.5, capex: 0, opexPerDay: 0, activateDay: 1, plannedDay: 1, emergency: true, status: 'FAILED', failure: 'HMC: image profile update rejected; retry', revertDay: null, revertCommands: [] }] } } as PlayFile;
     const t = capacityText(failed);
     expect(t).toContain('CHG99');
     expect(t).toContain('FAILED');
+    // The reason the results printed is re-readable on the request.
+    expect(t).toContain('HMC: image profile update rejected; retry');
   });
 
   it('discard says when nothing was pending', () => {

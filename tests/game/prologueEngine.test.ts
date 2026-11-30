@@ -11,6 +11,7 @@ import { applyGameCommand, type GameCommand } from '../../src/game/commands';
 import { advance, newRun, requestChange, startDay } from '../../src/game/run';
 import { backoutList } from '../../src/game/tutor/backout';
 import { beatTick, currentStep } from '../../src/game/tutor/engine';
+import { SCRIPTED_FAILURE_REASON } from '../../src/game/tutor/rules';
 import { replayToChapter } from '../../src/game/tutor/replay';
 import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
 import type { RunState } from '../../src/game/types';
@@ -91,10 +92,42 @@ describe('the prologue engine (PRO-02)', () => {
     const first = requestChange(r, scripted, req);
     expect(first.ok).toBe(false);
     expect(first.run.tutor!.scriptedFailures).toEqual(['M1']);
+    // A beat that names no reason prints and keeps the generic change-board one, never the scripted risk.
+    expect(first.message).toContain(SCRIPTED_FAILURE_REASON);
+    expect(first.message).not.toContain('risk');
+    expect(first.run.changes.at(-1)!.failure).toBe(SCRIPTED_FAILURE_REASON);
     expect(requestChange(first.run, scripted, req).ok).toBe(true);
     // Fatigue that would make a normal change risky does not, outside the scripted beat.
     r = { ...r, fatigue: 100 };
     for (let i = 0; i < 5; i++) expect(requestChange(r, content, { ...req, label: `RMF ${i}` }).ok).toBe(true);
+  });
+
+  it("a normal run keeps its own failure message, not the prologue's reason", () => {
+    // The reason is gated on content.prologue and a failFirstChange beat. Seed 3 with fatigue 100 rolls the normal
+    // 9 % failure on its first emergency change, so the old message shape is asserted deterministically.
+    const normal = { ...startDay(newRun(MIDWEST, MIDWEST_GAME, 3), MIDWEST_GAME), fatigue: 100 };
+    const out = requestChange(normal, MIDWEST_GAME, { label: 'RMF 15', commands: [{ kind: 'SET_RMF_INTERVAL', minutes: 15 }] });
+    expect(out.ok).toBe(false);
+    expect(out.message).toBe('Change failed during implementation (risk 9%): RMF 15');
+    expect(out.run.changes.at(-1)).toMatchObject({ status: 'FAILED' });
+    expect(out.run.changes.at(-1)!.failure).toBeUndefined();
+  });
+
+  it("a scripted failure at 06:00 also prints and records its reason (startDay's path)", () => {
+    // A failFirstChange beat that is current at the day's start, with a planned change due: the startDay path, not
+    // requestChange, makes the roll. Content names the reason it must print and keep.
+    const beat = { ...rules.chapters[0]!.beats[0]!, failFirstChange: true as const, failReason: 'HMC: test refusal; retry' };
+    const g: GameContent = { ...content, prologue: { ...rules, chapters: [{ ...rules.chapters[0]!, beats: [beat] }] } };
+    let r = advance(startDay(fresh(g), g), MIDWEST_PROLOGUE, g, 1);
+    expect(currentStep(r, g.prologue!)?.beat.id).toBe('M1');
+    const planned = { id: 99, label: 'RMF 15', commands: [{ kind: 'SET_RMF_INTERVAL' as const, minutes: 15 }], hours: 0.5, capex: 0, opexPerDay: 0, activateDay: r.day, plannedDay: r.day, emergency: false, status: 'PLANNED' as const, revertDay: null, revertCommands: [] };
+    r = startDay({ ...r, phase: 'BRIEFING', changes: [planned] }, g);
+    const failed = r.changes.find((c) => c.id === 99)!;
+    expect(failed.status).toBe('FAILED');
+    expect(failed.failure).toBe('HMC: test refusal; retry');
+    const mail = r.inbox.find((m) => m.subject === 'Change failed: RMF 15')!;
+    expect(mail.body).toContain('HMC: test refusal; retry');
+    expect(mail.body).not.toContain('risk was');
   });
 
   it('one refile per RCA: the first filing is taken back, a second refile is refused', () => {

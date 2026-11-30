@@ -396,8 +396,10 @@ less of it. Now what?" Steps (assisted: Ruth names the report and asks):
    is expensive.
 4. **The change fails.** The first change the player submits in this beat fails on purpose (the scripted failure, §14
    decision 5): the Requests results say so, with the reason ("HMC: image profile update rejected; retry"), and
-   the hours are spent. Ruth: "Happens. Read why, then submit it again." Step done when a resubmitted change has
-   succeeded. If the player's response needs no change (riding it out), the failure moves to Thursday's first change.
+   the hours are spent. The reason is content on the beat (`TutorBeat.failReason`), so the refusal reads as a cause
+   rather than the scripted risk; Ruth: "Happens. Read why, then submit it again." Step done when a resubmitted
+   change has succeeded. If the player's response needs no change (riding it out), the failure moves to Thursday's
+   first change.
 
 **Beat W5, ~18:10, the chiller is fixed (undo).** The card ends and capacity is back. Ruth: "Take your cap off.
 Remember Tuesday." Step done when every LPAR profile and the WLM policy are back to their start-of-day values for the
@@ -917,15 +919,16 @@ Tuning order:
   `scheduledCards` draws nothing from it and gets no routine rollouts, which is what `events: []` was for. PRO-02
   ships a two-beat test script (`PROLOGUE_TEST_SCRIPT`); PRO-04 … PRO-06 replace it.
 - **Types** (`content/types.ts`): `ScheduledCard { card, day, at, durationHours?, severity? }`, `TutorStep`,
-  `TutorBeat { id, at?, when?, steps, failFirstChange? }`, `TutorChapter`, `PrologueRules { trustFloor,
+  `TutorBeat { id, at?, when?, steps, failFirstChange?, failReason? }`, `TutorChapter`, `PrologueRules { trustFloor,
   refilesPerRca, chapters }`; `RunState.tutor: TutorState` (`game/types.ts`).
 - **Engine** (`game/tutor/engine.ts`): `advance` stops before the tick of the next timed beat, and at the hour
   boundary where the next condition beat's `when` holds; `advanceHours` ends early when a beat is entered. Entering a
   later beat records the skipped steps. Steps complete through `progressTutor` after every game command, at each hour
   boundary and at the end of `advance`. Predicates: `game/tutor/predicates.ts`.
 - **Rules** (`game/tutor/rules.ts`): change risk 0 in the prologue except the first change while a `failFirstChange`
-  beat is current (risk 1); one refile per RCA, which takes the first filing's trust, Insight and score back before
-  filing again; a silent trust floor at each day's end and no loss condition.
+  beat is current (risk 1), which prints the beat's `failReason` instead of the risk (§11.13); one refile per RCA,
+  which takes the first filing's trust, Insight and score back before filing again; a silent trust floor at each
+  day's end and no loss condition.
 - **Back-out list** (`game/tutor/backout.ts`): a leaf diff of the policy, hardware, LPARs, groups, CFs, Db2, CICS,
   initiators, DASD, RMF interval, routing and projects against a fresh Day 1 run, one `section key field: before →
   after` line each, in section order. PRO-06 words it as Ruth's note.
@@ -1103,9 +1106,22 @@ Tuning order:
   steps. For W1 and H1 that is harmless (their decisive steps are read-only or skipped on this route), but it left
   F1.whatif current in LIVE, where the what-if refuses. Friday's log now starts after F1; the other days' order is
   unchanged.
-- **CLI honesty.** An unknown `json` command is refused instead of crashing; `capacity` lists FAILED changes;
-  `status` labels the heat line as the last reported interval and the interval list as `latest 4:`; `tutor` says
-  when `tutor ack` would skip an action step; `discard` says when nothing was pending.
+- **CLI honesty.** An unknown `json` command is refused instead of crashing; `capacity` lists FAILED changes and
+  their refusal reason; `status` labels the heat line as the last reported interval and the interval list as
+  `latest 4:`; `tutor` says when `tutor ack` would skip an action step; `discard` says when nothing was pending.
+
+### 11.13 As built (PT-26)
+
+- **The scripted failure's reason.** `TutorBeat.failReason` (content: W4's HMC rejection, H2's change-board conflict)
+  is the text the scripted refusal prints. `prologueScriptedFailure` in `game/tutor/rules.ts` returns the pending
+  beat and its reason (a generic change-board line when content names none); `prologueChangeRisk` and
+  `markScriptedFailure` read the same helper, so the pending condition cannot drift between them.
+- **Where it prints.** The emergency path in `game/run/changes.ts` and the planned-activation path in `game/run.ts`
+  print the reason instead of the "risk 100 %" script and keep it on the FAILED `PlannedChange.failure`. The Change
+  Desk's Results panel prints it in the message and its Requests history row repeats it under the change's label;
+  the CLI's `capacity` gains a `failure` column when a listed change has one, so the player can re-read the refusal.
+- **The words.** `W4.fail` names the change board's reason in the results. Normal runs keep their own roll and
+  message; the prologue's post-failure changes stay at risk 0.
 
 ## 12. Realism
 

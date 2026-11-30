@@ -51,7 +51,7 @@ import {
 } from './types';
 import { SAVE_VERSION } from './runFile';
 import { dueBeat, enterBeat, newTutor, progressTutor } from './tutor/engine';
-import { floorTrust, inPrologue, markApplied, markScriptedFailure, prologueChangeRisk } from './tutor/rules';
+import { floorTrust, inPrologue, markApplied, markScriptedFailure, prologueChangeRisk, prologueScriptedFailure } from './tutor/rules';
 import { applyMigratedRequest } from './run/migrate';
 import { packOf } from '../content/packs';
 import { allWorkloads } from './workloads';
@@ -154,18 +154,17 @@ export function startDay(run: RunState, content: GameContent): RunState {
   for (const c of r.changes) {
     if (c.status === 'PLANNED' && c.activateDay === r.day) {
       const attempt = changes.filter((x) => x.label === c.label).length;
+      const scripted = prologueScriptedFailure(r, content);
       const risk = prologueChangeRisk(r, content) ?? failRisk(r);
       const failed = streamRng(r.seed, 'activate', r.day, c.label, attempt).chance(risk);
       if (failed) {
         r = markScriptedFailure(r, content);
-        changes.push({ ...c, status: 'FAILED' });
+        changes.push({ ...c, status: 'FAILED', ...(scripted ? { failure: scripted.reason } : {}) });
         const policy = c.commands.some((x) => x.kind === 'ACTIVATE_POLICY') ? POLICY_RETRY_TAIL : '';
-        r = msg(
-          r,
-          'Change board',
-          `Change failed: ${c.label}`,
-          `Implementation backed out (risk was ${Math.round(risk * 100)} %; tired teams and rushed changes fail more often).${FAILED_TAIL}${policy}`,
-        );
+        const why = scripted
+          ? `${scripted.reason}${FAILED_TAIL}`
+          : `Implementation backed out (risk was ${Math.round(risk * 100)} %; tired teams and rushed changes fail more often).${FAILED_TAIL}`;
+        r = msg(r, 'Change board', `Change failed: ${c.label}`, `${why}${policy}`);
         continue;
       }
       r = { ...r, pendingCommands: [...r.pendingCommands, ...c.commands] };
