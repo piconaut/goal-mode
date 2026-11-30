@@ -265,7 +265,7 @@ export const CODEX: CodexEntry[] = [
     id: 'ruth-notebook-fri',
     title: "Ruth's notebook: Friday",
     category: 'Capacity & cost',
-    body: 'A runaway query is a capacity problem: one piece of work took the CPs the rest of the work could have had, and the fix is the query or the policy, never the machine. Batch is a chain, as fast as its slowest link and its longest wait for an initiator, and month-end makes the chain longer. A page at night costs the team its sleep; automation is cheaper, and it can misfire. The month\'s bill is set by one hour: the peak four-hour rolling average, not the average. Read it from the bill itself.',
+    body: 'A runaway query is a priority problem, not a capacity one: one piece of work took the CPs the rest of the work could have had, and the fix is the query or the policy, never the machine. Batch is a chain, as fast as its slowest link and its longest wait for an initiator, and month-end makes the chain longer. A page at night costs the team its sleep; automation is cheaper, and it can misfire. The month\'s bill is set by one hour: the peak four-hour rolling average, not the average. Read it from the bill itself.',
     sources: [
       { label: 'IBM, Db2 13 Command Reference, PDF p.185 (printed 169): -CANCEL THREAD', url: 'https://www.ibm.com/docs/en/SSEPEK_13.0.0/pdf/db2z_13_comrefbook.pdf#page=185' },
       { label: 'IBM, z/OS 3.1 MVS System Management Facilities (SMF), PDF p.326–337 (printed 298–309): SMF 30 queue and elapsed times', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieag200_v3r1.pdf#page=337' },

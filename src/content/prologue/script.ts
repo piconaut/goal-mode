@@ -472,7 +472,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           steps: [
             { id: 'F2.card', say: 'This one is yours. I am getting coffee. An ad-hoc query on the BI thread is burning a CP and it will not stop by itself.', target: 'tab.console', done: { id: 'ack' }, hints: ['The incidents panel names the service.'] },
             { id: 'F2.aiops', say: 'AIOps puts its top hypothesis on the incident card, with a confidence. It is right more often than it is wrong. That is not the same as right.', target: 'tab.console', done: { id: 'ack' }, hints: ['Read the hypothesis and its confidence on the card.'] },
-            { id: 'F2.diag', say: 'PROCU: the ad-hoc work\'s IIPCP time is on PROD2\'s general CPs. There is no zIIP there, so zIIP-eligible Db2 time pays general rates. That is a capacity story, not a priority one.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, PROCU.'] },
+            { id: 'F2.diag', say: 'PROCU: the ad-hoc work\'s IIPCP time is on PROD2\'s general CPs. There is no zIIP there, so zIIP-eligible Db2 time pays general rates. The machine is not short: one thread is taking CPU the rest of the work could have had. That is a priority story, not a capacity one.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, PROCU.'] },
             {
               id: 'F2.fix', say: 'Stop it or shape it: cancel the thread from the card, or make a WLM change for the ad-hoc work. Either is a fair answer. The cancel costs hours and some Digital trust; the change lands on the handover back-out list. Or say you will let it run out.',
               // The card ends when the player cancels the thread, when a WLM change makes it tolerable and it runs
@@ -517,7 +517,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           steps: [
             { id: 'F3.form', say: 'Friday\'s review, RCA #4. The runaway is this one: the ad-hoc work on PROD2, this morning\'s window. Fill it in alone, and I will comment after the reply.', done: { id: 'ack' }, hints: [] },
             { id: 'F3.file', say: 'File it.', done: { id: 'rcaFiledToday' }, hints: [] },
-            { id: 'F3.reply', say: 'Read the reply\'s own lines. A runaway is a capacity problem: one query took the CPs the rest of the work could have had. The fix is the query or the policy, never the machine.', done: { id: 'ack' }, hints: [] },
+            { id: 'F3.reply', say: 'Read the reply\'s own lines. A runaway is a priority problem, not a capacity one: one query took the CPs the rest of the work could have had. The fix is the query or the policy, never the machine.', done: { id: 'ack' }, hints: [] },
           ],
         },
         {
