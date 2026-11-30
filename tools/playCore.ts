@@ -3,15 +3,17 @@
 // command log, so seed + log replays the same run.
 
 import { PACKS, PROLOGUE_SCENARIOS, packOf } from '../src/content/packs';
-import { tutorText } from '../src/game/tutor/engine';
+import { tutorNote, tutorText } from '../src/game/tutor/engine';
 import type { DifficultyId } from '../src/content/difficulty';
 import type { DayTrace } from '../src/game/dayTrace';
 import { scenarioFor } from '../src/game/difficulty';
-import { newRun, type ChangeRequest } from '../src/game/run';
+import { advance, newRun, type ChangeRequest } from '../src/game/run';
 import { applyGameCommand } from '../src/game/commands';
 import { advanceHours } from '../src/game/advance';
 import type { Mechanism, ProblemSubject, RunState, Trigger } from '../src/game/types';
 import { hasFeature, needsText, noteReportOpened, REPORT_FEATURE, SMF_FEATURE } from '../src/game/tools';
+import { INSIGHT } from '../src/content/tools';
+import { forkForWhatIf, summarizeWhatIf, whatIfContent } from '../src/game/whatif';
 import { batchNight, cicsMonitoring, db2Accounting, db2Blockers, db2Statistics, smf113, smfHourRefs } from '../src/game/smf';
 import { financeView } from '../src/game/finance';
 import { budgetDelta, BUDGET_MONTH_BOUNDARY_NOTE, R4HA_BILLING_NOTE } from '../src/game/budget';
@@ -86,7 +88,9 @@ export type PlayCommand =
   | { cmd: 'smf'; kind: SmfKind; hour?: string; json?: boolean }
   | { cmd: 'rcadvice'; workloadId?: string | null }
   /** The agent's reasoning, logged in the run file (spectator banner); changes nothing in the run. */
-  | { cmd: 'note'; text: string };
+  | { cmd: 'note'; text: string }
+  /** Run the what-if (tool WHAT_IF, in the briefing): today with and without the proposal, then the comparison. */
+  | { cmd: 'whatif'; label: string };
 
 export interface PlayFile {
   /** `SAVE_VERSION` (src/game/runFile.ts): a play file of another version is refused at load. */
@@ -162,6 +166,8 @@ function validOperation(op: Operation): boolean {
 }
 
 function apply(file: PlayFile, c: PlayCommand): PlayResult {
+  // `json` hands any parsed value through, including null and non-objects: refuse them before reading `c.cmd`.
+  if (c === null || typeof c !== 'object' || Array.isArray(c)) return { file, ok: false, text: `Expected a command object, got ${JSON.stringify(c)}` };
   // A browser save's day trace describes what the browser did during its live day; once this CLI mutates the
   // file, the trace no longer describes that day, so drop it rather than replay a day the browser did not play.
   if (file.dayTrace && file.log[0]?.cmd !== 'new') file = { ...file, dayTrace: undefined };
@@ -183,6 +189,30 @@ function apply(file: PlayFile, c: PlayCommand): PlayResult {
       const cmd = c.action === 'ack' ? { kind: 'TUTOR_ACK' as const } : c.action === 'hint' ? { kind: 'TUTOR_HINT' as const } : { kind: 'TUTOR_NOTE' as const, noteKind: c.kind ?? '', ref: c.ref ?? '' };
       const o = applyGameCommand(run, file.pendingPolicy, cmd, content, sc(run));
       return o.ok ? done(o.run, `${o.message}\n${tutorText(o.run, rules)}`, true, o.pending) : fail(o.message);
+    }
+    case 'whatif': {
+      if (!hasFeature(run, 'WHAT_IF')) return fail(needsText('WHAT_IF', 'The what-if'));
+      if (run.phase !== 'BRIEFING') return fail('What-if runs during the briefing');
+      if (run.hoursLeft < INSIGHT.whatIfHours) return fail(`A what-if needs ${INSIGHT.whatIfHours}h`);
+      const forkContent = whatIfContent(content);
+      const runForks = (r: RunState) => {
+        let base = forkForWhatIf(r, content, []);
+        let prop = forkForWhatIf(r, content, []);
+        // The worker's chunked advance: a beat stops the clock for one call and the next call continues, so the loop
+        // runs on the phase, not on the tick (measured: 26 chunks to the review at F1).
+        for (let guard = 0; guard < 400 && (base.phase === 'LIVE' || prop.phase === 'LIVE'); guard++) {
+          base = advance(base, sc(run), forkContent, INSIGHT.whatIfChunkTicks);
+          prop = advance(prop, sc(run), forkContent, INSIGHT.whatIfChunkTicks);
+        }
+        return { base: summarizeWhatIf(base), prop: summarizeWhatIf(prop) };
+      };
+      const { base, prop } = runForks(run);
+      let r: RunState = { ...run, hoursLeft: run.hoursLeft - INSIGHT.whatIfHours, insight: run.insight + INSIGHT.perWhatIf };
+      // The prologue's F1 waits for the run, not the click (design §5.5): record it, then show the comparison.
+      if (content.prologue) r = tutorNote(r, content.prologue, 'whatif', c.label);
+      const line = (s: typeof base) =>
+        `SLA hours missed ${s.breachHours}; incidents ${s.incidents}; batch ${s.batchMissed ? 'MISSED' : 'made it'}${s.criticalEndSec === null ? '' : ` (critical end ${Math.floor(s.criticalEndSec / 3600)}:${pad2(Math.floor((s.criticalEndSec % 3600) / 60))})`}; R4HA peak ${s.peakR4haSum.toFixed(0)} MSU; CPC busy ${s.peakCpcBusyPct.toFixed(0)}%; MLC ${usd(s.mlcEstimate)}`;
+      return done(r, `What-if "${c.label}" (today as planned, then with no extra changes)\n  as planned: ${line(base)}\n  proposed:   ${line(prop)}`);
     }
     case 'note':
       return c.text.trim() ? done(run, 'Noted.') : fail('Empty note');
@@ -397,6 +427,9 @@ function apply(file: PlayFile, c: PlayCommand): PlayResult {
       const r = hourly ? noteReportOpened(run, `SMF:${c.kind}:${hour}`) : run;
       return done(r, head + (body || 'no data'));
     }
+    default:
+      // `json` hands any object through: an unknown command is a refusal, never a crash.
+      return fail(`Unknown command ${JSON.stringify((c as { cmd?: unknown }).cmd)}; see the usage in tools/play.ts`);
   }
 }
 
@@ -449,7 +482,7 @@ export function statusText(file: PlayFile): string {
   out.push(`CPC busy ${v.cpcBusyPct.toFixed(0)}%  ` + v.lpars.map((l) => `${l.id} ${l.cpBusyPct.toFixed(0)}%`).join('  '));
   if (v.phase === 'LIVE') {
     const hot = v.piHeat.filter((p) => p.pi !== null && p.pi > 1).map((p) => `${p.scKey} ${p.pi!.toFixed(2)}`);
-    out.push(`PI > 1 now: ${hot.join('  ') || 'none'}`);
+    out.push(`PI > 1 (last reported interval): ${hot.join('  ') || 'none'}`);
     const now = v.sla.filter((s) => s.hourPct !== null);
     const prev = run.smfHours.at(-1);
     if (now.length) out.push('SLA this hour: ' + now.map((s) => `${s.workloadId} ${s.hourPct!.toFixed(1)}%${s.met === false ? '!' : ''}`).join('  '));
@@ -500,7 +533,7 @@ export function statusText(file: PlayFile): string {
   if (v.draft) out.push('draft options (take one with draft <id>; draft none forgoes it):\n  ' + v.draft.map((d) => `${d.id}: ${d.title}. ${d.description}`).join('\n  '));
   if (v.reports.length) {
     const ivs = run.sim.rmf.intervals;
-    out.push(`RMF intervals (report KIND <id>): ${intervalId(ivs[v.reports[0]!.index]!)}..${intervalId(ivs[v.reports.at(-1)!.index]!)}, latest ${v.reports.slice(-4).map((r) => `${intervalId(ivs[r.index]!)} (${intervalLabel(ivs[r.index]!)})`).join(', ')}`);
+    out.push(`RMF intervals (report KIND <id>): ${intervalId(ivs[v.reports[0]!.index]!)}..${intervalId(ivs[v.reports.at(-1)!.index]!)}, latest 4: ${v.reports.slice(-4).map((r) => `${intervalId(ivs[r.index]!)} (${intervalLabel(ivs[r.index]!)})`).join(', ')}`);
   }
   if (v.endReason) out.push(`END: ${v.endReason}`);
   out.push(`next: ${v.phase === 'BRIEFING' ? 'plan changes, then start' : v.phase === 'LIVE' ? 'advance <hours>' : v.phase === 'REVIEW' ? 'file RCAs, read reports, then draft <id> to take an option and close the day (draft none takes nothing)' : 'run over'}`);
@@ -927,10 +960,10 @@ export function capacityText(file: PlayFile): string {
   if (c.capacityGroups.length) out.push('', 'capacity groups: ' + c.capacityGroups.map((g) => `${g.id} ${g.limitMsu} MSU`).join('  '));
   out.push('', 'job classes (initiators per LPAR): ' + c.jobClasses.map((j) => `${j.jobClass} ${j.mode} ${Object.entries(j.initiators).map(([l, n]) => `${l}:${n}`).join(',')}`).join('  '));
   const changes = run.changes
-    .filter((ch) => ch.status !== 'FAILED' && ch.commands.some((x) => CAPACITY_COMMANDS.has(x.kind)))
+    .filter((ch) => ch.commands.some((x) => CAPACITY_COMMANDS.has(x.kind)))
     .sort((a, b) => a.activateDay - b.activateDay || a.id - b.id);
   if (changes.length) {
-    out.push('', 'capacity, LPAR and initiator changes from the change desk (temporary ones revert at the start of revertDay):');
+    out.push('', 'capacity, LPAR and initiator changes from the change desk (temporary ones revert at the start of revertDay; FAILED ones changed nothing):');
     out.push(table(changes.map((ch) => ({ id: idText('change', ch.id), status: ch.status, activateDay: `D${ch.activateDay + 1}`, revertDay: ch.revertDay === null ? null : `D${ch.revertDay + 1}`, label: ch.label, capex: usd(ch.capex), opexPerDay: usd(ch.opexPerDay) }))));
   }
   return out.join('\n');

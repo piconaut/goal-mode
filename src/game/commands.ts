@@ -267,7 +267,7 @@ function applyOne(
     case 'ACTIVATE_DEFINITION':
       return activate(run, pending, cmd.definition, content);
     case 'DISCARD':
-      return yes(run, 'Pending policy discarded', null);
+      return yes(run, pending ? 'Pending policy discarded' : 'No pending policy to discard', null);
     case 'POLICY_LOAD': {
       const name = cmd.name.trim().toUpperCase();
       const def = savedPolicy(run, name);

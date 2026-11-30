@@ -133,6 +133,69 @@ describe('headless play interface', () => {
     expect(r.file.log).toHaveLength(1);
   });
 
+  it('an unknown json command is refused, not a crash', () => {
+    const f = newPlayFile(7);
+    const r = applyPlayCommand(f, { cmd: 'nonsense' } as unknown as PlayCommand);
+    expect(r.ok).toBe(false);
+    expect(r.text).toMatch(/Unknown command "nonsense"/);
+    expect(r.file.log).toHaveLength(1);
+    expect(applyPlayCommand(f, null as unknown as PlayCommand).ok).toBe(false);
+    expect(applyPlayCommand(f, 42 as unknown as PlayCommand).ok).toBe(false);
+  });
+
+  it('the what-if runs the day twice, costs its hour and Insight, and refuses outside a briefing', () => {
+    let f = newPlayFile(7);
+    f = { ...f, run: { ...f.run, insight: 40, tools: [...f.run.tools, 'WHAT_IF'] } };
+    const r = applyPlayCommand(f, { cmd: 'whatif', label: 'no extra changes' });
+    expect(r.ok, r.text).toBe(true);
+    expect(r.text).toContain('What-if "no extra changes"');
+    expect(r.text).toMatch(/as planned: SLA hours missed \d+/);
+    expect(r.file.run.hoursLeft).toBe(f.run.hoursLeft - 1);
+    expect(r.file.run.insight).toBe(f.run.insight + 2);
+    const live = run({ ...f, run: { ...f.run, insight: 40, tools: [...f.run.tools, 'WHAT_IF'] } }, [{ cmd: 'start' }]);
+    expect(applyPlayCommand(live, { cmd: 'whatif', label: 'x' }).ok).toBe(false);
+  });
+
+  it('capacity lists a failed change, so the refusal has a trace', () => {
+    const f = started(1);
+    const failed = { ...f, run: { ...f.run, changes: [...f.run.changes, { id: 99, label: 'Cap DEVT', commands: [{ kind: 'SET_DEFINED_CAPACITY', lparId: 'DEVT', msu: 40 }], hours: 0.5, capex: 0, opexPerDay: 0, activateDay: 1, plannedDay: 1, emergency: true, status: 'FAILED', revertDay: null, revertCommands: [] }] } } as PlayFile;
+    const t = capacityText(failed);
+    expect(t).toContain('CHG99');
+    expect(t).toContain('FAILED');
+  });
+
+  it('discard says when nothing was pending', () => {
+    const f = newPlayFile(7);
+    const empty = applyPlayCommand(f, { cmd: 'discard' });
+    expect(empty.text).toBe('No pending policy to discard');
+    const def = f.run.sim.wlm.definition;
+    const pending = applyPlayCommand({ ...f, pendingPolicy: { ...def, policyName: 'EDITPOL' } }, { cmd: 'discard' });
+    expect(pending.text).toBe('Pending policy discarded');
+    expect(pending.file.pendingPolicy).toBeNull();
+  });
+
+  it('tutor says ack continues a read step and skips an action step', () => {
+    // Monday's first beat opens when the clock first runs (the reference log's START, ADVANCE).
+    let f = run(newPlayFile(12, 'NORMAL', 'midwest-prologue'), [{ cmd: 'start' }, { cmd: 'advance', hours: 1 }]);
+    const read = applyPlayCommand(f, { cmd: 'tutor' });
+    expect(read.text).toContain('Ruth: Morning.');
+    expect(read.text).toContain('(tutor ack to continue)');
+    expect(read.text).not.toContain('skips it');
+    f = run(f, [{ cmd: 'tutor', action: 'ack' }]);
+    const action = applyPlayCommand(f, { cmd: 'tutor' });
+    expect(action.text).toContain('Ruth: Start with the Inbox.');
+    expect(action.text).toContain('(do the step; tutor ack skips it)');
+    expect(action.text).not.toContain('(tutor ack to continue)');
+  });
+
+  it('status labels the interval list and the PI heat as the last reported interval, not "now"', () => {
+    const f = withMon3(started(3));
+    const t = statusText(f);
+    expect(t).toContain('latest 4:');
+    expect(t).toContain('PI > 1 (last reported interval):');
+    expect(t).not.toContain('PI > 1 now:');
+  });
+
   it('status shows the briefing but never the incident ground truth', () => {
     const text = statusText(newPlayFile(7));
     expect(text).toContain('BRIEFING');

@@ -143,5 +143,5 @@ export function tutorText(run: RunState, rules: PrologueRules): string {
   const chapter = rules.chapters[cur.chapter]!;
   const where = `${chapter.title} · beat ${cur.beat.id}`;
   if (!cur.step) return `${where}: all steps done; the clock runs to the next beat.`;
-  return `${where} · ${run.tutor.step + 1}/${cur.beat.steps.length}\nRuth: ${cur.step.say}${cur.step.target ? `\ntarget: ${cur.step.target}` : ''}${cur.step.done.id === 'ack' ? '\n(tutor ack to continue)' : ''}`;
+  return `${where} · ${run.tutor.step + 1}/${cur.beat.steps.length}\nRuth: ${cur.step.say}${cur.step.target ? `\ntarget: ${cur.step.target}` : ''}${cur.step.done.id === 'ack' ? '\n(tutor ack to continue)' : '\n(do the step; tutor ack skips it)'}`;
 }

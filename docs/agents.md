@@ -111,6 +111,25 @@ The run file holds the same serialised `RunState` the browser saves, the pending
 log. Seed + command log replays the run exactly (the sim is deterministic), and the file round-trips through
 JSON bit-identically (tested in `tests/tools/play.test.ts`). A full simulated day takes about 6 s on the cloud host (new, start, advance 24; 2026-11-06).
 
+## The guided prologue
+
+The shadow week is its own scenario, `midwest-prologue` (not in `SCENARIOS`, so bots and sweeps never see it). The
+CLI plays it like any run, with the step commands below:
+
+```
+npm run -s play -- runs/p.json new 12 normal midwest-prologue   # the prologue's reference seed
+npm run -s play -- runs/p.json tutor                            # Ruth's current step and its hint
+npm run -s play -- runs/p.json tutor ack                        # the Next button: read or done
+npm run -s play -- runs/p.json tutor hint                       # ask Ruth for the hint
+npm run -s play -- runs/p.json tutor note tab inbox             # "I opened this tab" (the CLI cannot see a browser)
+npm run -s play -- runs/p.json whatif "no extra changes"        # the what-if, in the briefing: the day with and without the plan
+```
+
+Tab ids are `inbox`, `console`, `reports`, `analytics`, `monitor`, `changes`, `finance` and `codex`. Steps with a
+Change Desk action complete from the action itself (a WLM edit and `activate`, an undo, a recycle, an RCA), not from
+the tab note. `advance` prints the new step's text when a beat opens. The browser can also start at any chapter
+(Prologue → chapters); the CLI always starts on Monday, which is what a full-week playtest wants.
+
 ## Watching an agent play (spectator mode)
 
 ```
@@ -167,6 +186,7 @@ Definitions live in `.claude/agents/`:
 | `goal-mode-player` | balanced analyst: diagnose, fix the planted flaws, buy tools, keep SLAs and cost in line |
 | `goal-mode-cautious-operator` | minimal, reversible changes; no emergency changes; keeps hours spare |
 | `goal-mode-cost-cutter` | keeps MLC under budget; capping and WLM tuning before capacity |
+| `goal-mode-intern` | plays the guided prologue as a new hire who knows JCL and SDSF but has never owned a WLM policy; records every step where Ruth's guidance loses them |
 | `goal-mode-firefighter` | emergency WLM edits (CPU Critical, importance, policy switch) and CoD during incidents; watches `wlmlog` for WLM going quiet |
 | `goal-mode-realism-auditor` | not a player: makes drastic changes in same-seed A/B runs, checks the results against IBM docs (zos-docs skill) and reports matches and mismatches; may read `src/` and writes only under `runs/lab/` |
 

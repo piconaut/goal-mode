@@ -61,7 +61,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
               done: { id: 'noted', args: { kind: 'tab', ref: 'inbox' } },
               hints: ['Where would a message from Digital land?', 'The Inbox tab.', 'Click Inbox, top left.'],
             },
-            { id: 'M1.moods', say: 'Five people care about this plant: Retail, Cards, Digital, Finance and the Regulator. They do not care about the same things.', done: { id: 'ack' }, hints: [] },
+            { id: 'M1.moods', say: 'Six people care about this plant: Retail, Cards, Digital, Payments, Finance and the Regulator. They do not care about the same things.', done: { id: 'ack' }, hints: [] },
             { id: 'M1.hours', say: 'Eight engineer-hours a day. That is the budget you will run out of first: every change, restart and visit to a report costs some.', done: { id: 'ack' }, hints: [] },
             { id: 'M1.calendar', say: 'Thursday and Friday are month-end. Friday night the month closes and Finance writes the bill.', done: { id: 'ack' }, hints: [] },
             { id: 'M1.forewarn', say: 'Digital says marketing is pushing a mobile promo tomorrow. Remember that one: the inbox predicts things. Today we only watch: the Change Desk will not submit anything.', done: { id: 'ack' }, hints: [] },
@@ -261,7 +261,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 2, time: '07:00' },
           captureUndo: 'hardware',
           steps: [
-            { id: 'W2.partition', say: 'Partition Data: one CPC, eight shared CPs, four images with their weights, logical CPs and share. Weight buys entitlement: PROD1 at 500 of 1,950 weight gets about a quarter of eight engines, whether or not it asks for them.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, Partition Data.'] },
+            { id: 'W2.partition', say: 'Partition Data: one CPC, eight shared CPs, four images with their weights, logical CPs and share. Weight buys entitlement: PROD1 at 500 of 1,000 weight gets half of eight engines, whether or not it asks for them.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, Partition Data.'] },
             {
               id: 'W2.polarity', say: 'Change Desk, LPARs and hardware, the HMC. Change DEVT\'s weight in the draft and watch the polarity preview. Vertical highs are engines that are really yours; lows are borrowed. Then discard the draft.', target: 'changes.hmc',
               done: { id: 'noted', args: { kind: 'polarity' } },
@@ -276,7 +276,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 2, time: '08:00' },
           steps: [
             { id: 'W3.bill', say: 'Finance: the monthly budget, the bill to date, and the R4HA chart. Software is billed on the peak four-hour rolling average of the month, not the average. One bad afternoon sets the bill. Look where this month\'s peak is.', target: 'tab.finance', done: { id: 'ack' }, hints: ['Finance, then the R4HA chart.'] },
-            { id: 'W3.r4ha', say: 'The console has the same gauge. Yesterday\'s campaign got close to the peak; if you had removed the cap at lunch, it would have gone past it.', target: 'tab.console', done: { id: 'ack' }, hints: ['The R4HA gauge on the Ops Console.'] },
+            { id: 'W3.r4ha', say: 'The console has the same gauge. Yesterday\'s campaign got close to the peak; the gauge shows how much room the month has left.', target: 'tab.console', done: { id: 'ack' }, hints: ['The R4HA gauge on the Ops Console.'] },
             { id: 'W3.dev', say: 'DEVT is uncapped, so its busy hours add to the peak. Dev is everyone\'s favourite thing to cap. It is also the developers\' whole day.', done: { id: 'ack' }, hints: [] },
           ],
         },

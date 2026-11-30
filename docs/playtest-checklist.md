@@ -55,3 +55,41 @@ For each incident or alert that mattered, note:
 - [ ] The most satisfying moment, and the most frustrating one.
 - [ ] One thing you'd want explained in plain language (input for M9 simplified mode).
 - [ ] End report: did the day/run score feel fair?
+
+## The guided prologue (the shadow week)
+
+Play this **instead of** the checklist above when the subject is the prologue, not a normal run. Start a new career
+(or use the prologue offer), play the shadow week on Normal, seed 12 or your own, with Ruth's guidance on. Aim for
+one sitting (the reference week is about an hour). Note the time and the sim clock next to every note.
+
+### Onboarding and guidance
+- [ ] Did you understand who Ruth is and what the five days are for before Monday's first step?
+- [ ] At each step: did you know which tab or screen Ruth meant **without** pressing the hint? Record every step
+      where you pressed it, and whether the hint then made it obvious.
+- [ ] Did the spotlight's pointer and the Next button make the step's next action clear? Anything that looked
+      clickable but was not, or a step that completed without you doing what it asked?
+- [ ] Any word in Ruth's text you did not know, and whether the Codex entry covered it.
+
+### Understanding, not just clicking
+- [ ] Before each change (the cap, MXT/EDSALIM, routing, the undo), could you say in your own words why it was
+      needed? Write your reason from the reports first, then compare it with Ruth's.
+- [ ] Did the emergency change failure on Wednesday (the ride-it-out route) make sense, or did it look like a bug?
+- [ ] Did the Thursday recycle and Friday's carried undo make the "put it back" point?
+- [ ] Friday: did you understand the difference between the runaway's priority story and the abend's batch chain?
+
+### The tools and the reports
+- [ ] Could you find each report Ruth named (RMF Reports, Monitor III, the Change Desk sections, Finance) on your
+      own on the first try? Which one took the longest?
+- [ ] Did the licences F1 turns on (Capacity planner, What-if, Alerts, Automation, AIOps) look worth having?
+- [ ] The what-if: did its comparison chart tell you something you could act on?
+
+### The handover and the end
+- [ ] Could you explain Ruth's handover note and the back-out list to someone else? Was "Nothing left in. Good."
+      what you expected?
+- [ ] Did the end screen tell you what to do next (a real run), and did the XP, theme and pager unlock register?
+- [ ] Did any chapter feel too long, too short, or like a test rather than a job?
+
+### Wrap-up (a sentence each)
+- [ ] Would you have wanted this week before Day 1 of a real run, or would you rather have started cold?
+- [ ] The moment you felt most like an operator, and the moment you felt most lost.
+- [ ] One thing you would change in how Ruth explains it.
