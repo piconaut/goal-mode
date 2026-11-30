@@ -85,20 +85,27 @@ the weight an hour later, and restoring it cost another 0.5 h and 1.5 trust.
 Done when `plan` stages and discards a change with no hours or trust spent and W2.polarity's step can be done through
 the basket rather than only by reporting the tab, tested in `tests/tools/play.test.ts`.
 
-### PT-26 · A failed change does not say why, and a fault that blocks every change says nothing
+### PT-26 · The scripted change failure prints "risk 100%" and no reason
 `list: playtest-fixes · status: ready · priority: high · size: S · area: game`
 
-During Wednesday's cooling fault every change was refused with `Change failed during implementation (risk 100%)`:
-no reason, no duration, no alternative, and no hint that the fault itself was the cause. Ruth's "read the reason in
-the results, then submit it again" had nothing to read, and the retries failed identically for four sim-hours.
+Source: the headless prologue playtest (`docs/playtests/prologue-headless.md` finding 1), re-diagnosed on review
+(2026-11-30). The intern's "every change failed for four hours" was the play CLI dropping failed changes (PT-58), not
+the cooling fault: in the browser the scripted failure is recorded and the resubmitted change succeeds. What remains
+is the failure the player sees once, in the browser and the CLI alike.
+- W4's scripted failure (`prologueChangeRisk` in `src/game/tutor/rules.ts`) goes through the generic emergency-change
+  message, `Change failed during implementation (risk 100%)`. That gives no reason to read, and "risk 100%" shows
+  that the failure is scripted.
+- W4.fail tells the player to "read the reason in the results, then submit it again".
 
-- The refusal should name the cause when the risk comes from the plant rather than the request ("the CPC is running
-  on reduced capacity; the change board will not approve this until it is whole").
-- W4.fail's text should say that a 100 % refusal is the fault talking, not a repeatable mistake.
-- Keep the failed change in `capacity` (done in #525) as the trace the player re-reads.
+Change:
+- The scripted failure carries a reason from content, e.g. "HMC: image profile update rejected; retry". The message
+  prints the reason, not the risk.
+- The change's FAILED record in the Requests results keeps the same text.
+- W4.fail's words match what is printed.
+- Normal runs' failure messages are unchanged.
 
-Done when a change refused during the cooling fault prints its cause and the step's words match, tested for the
-prologue route.
+Done when a test on the prologue route shows W4's first change failing with the content reason (no "risk 100%"),
+the FAILED record carrying it, and the resubmitted change succeeding. Normal-run failure text is unchanged.
 
 ### PT-27 · Ruth's RCA pins prove the mechanism but not the trigger
 `list: playtest-fixes · status: ready · priority: high · size: S · area: game`
@@ -114,18 +121,82 @@ reading (CPU delay ≥ 10 % on the hurt class, ended/s ≥ 1.25×, APPL ≥ 50 p
 Done when the reference route earns full evidence points on all four RCAs, and a test asserts the named pins score
 both halves.
 
-### PT-28 · Thursday's CICS RCA teaches storage; the scorer's primary is thread limit
-`list: playtest-fixes · status: ready · priority: high · size: S · area: content`
+### PT-28 · The scripted week opens incidents Ruth never mentions
+`list: playtest-fixes · status: ready · priority: high · size: M · area: content`
 
-H5.form/H5.pin (and H2.why) lead the player to storage (SOS, DSALIM/EDSALIM). The intern pinned SOS and filed
-`STORAGE / CHANGE_REGRESSION`: 0 points, −0.5 trust, "primary CPU_PRIORITY / policy or configuration", and the
-scorer's primary for the same event is `THREAD_LIMIT / APPLICATION_ERROR`.
+Source: the headless prologue playtest's finding 3, re-diagnosed on review (2026-11-30). The intern's Thursday RCA
+scored 0 with "primary CPU_PRIORITY / policy". The CICS leak's truth is `THREAD_LIMIT / APPLICATION_ERROR`, with
+STORAGE accepted, so the intern most likely filed against a different, unscripted incident, not the leak. The
+design's "one scripted incident per day" (docs/prologue-design.md §4) doesn't hold.
 
-- Align the incident's truth, `rcaExpect.H5` and Ruth's H5 text: either the day's incident is the thread-limit one
-  and storage is the red herring the player must rule out, or the truth accepts storage as primary.
-- Keep H2.why's storage teaching, but make it the reason the obvious answer is wrong.
+The reference week (seed 12, Normal; every incident on the reference route) produces:
+- **Tue:** five incidents, all `CAMPAIGN@1` and grouped as one RCA. MOBILE alone has the CAPPING verdict Ruth teaches.
+  CARDAUTH, RBANK, TELLER and PAYMQ (down to 19.5 %) are DEPENDENCY, which points at Db2 below its clients: F1, the
+  flaw the day-1 corner tutorial owns.
+- **Wed:** five `POWER_CAP@2` incidents, every service's worst hour at 0.0 %.
+- **Thu:** besides `CICS_SOS@3` (RBANK, PAYMQ), an unscripted CPU_PRIORITY/POLICY group on PROD2 (CARDAUTH from
+  10:00, before the leak, then MOBILE and CARDAUTH again), and the Thursday-night batch misses its deadline
+  (`none:CPU:PROD1`). That is month-end traffic on the untouched Midwest flaws.
+- **Fri:** besides `RUNAWAY@4`, two more unscripted PROD2 CPU incidents. The batch still misses after the reference
+  restart (`JOB_ABEND@4`).
 
-Done when H5's expected mechanism/trigger is what the chapter teaches, with the reference route filing it.
+The tests filter incidents by the scripted card's cause (`tests/game/prologue*.test.ts`), so none of this shows up.
+
+Change (a design call already made on review: teach triage rather than tune the month-end away, since tuning it away
+would need flaw fixes the main game still needs):
+- **Thursday and Friday:**
+  - A short triage beat: "not every red ticker gets an RCA; month-end on PROD2 is always tight".
+  - Ruth tells the scripted incident apart from the background ones, and H5 (and F3) point the player at the
+    scripted incident by its service and start time.
+  - Thursday night's batch miss is acknowledged before Friday's batch lesson, as month-end volume.
+- **Tuesday:** Ruth names the DEPENDENCY victims as the same cause (one RCA covers the group) without naming F1, so
+  the reply's "primary DEPENDENCY" lines aren't a surprise.
+- **Wednesday:** soften the scheduled `POWER_CAP` (a `// FICTIONAL:` value in `src/content/prologue/tuning.ts`) so
+  that services degrade rather than all drop to 0 %, keeping RCA #2's expected truth (`CPU_CAPACITY /
+  HARDWARE_FAULT`). `ScheduledCard.severity` can't do it: it scales only a card's `begin` commands
+  (`src/game/run.ts`, the scheduled-card start), and `POWER_CAP` has none; its footprint is `capacityDrop: 1`, one
+  capacity setting, applied unscaled. The knob has to reach that drop or the fault's window (e.g. a shorter
+  `durationHours`, or a per-schedule drop override).
+- Keep H2.why's storage teaching. STORAGE stays an accepted mechanism for the leak.
+
+Done when:
+- a test lists every incident per day on the reference route against an expected set per chapter (scripted cause,
+  plus the allowed background causes);
+- every background group is named by a step;
+- the reference route's Thursday and Friday RCAs are filed against the scripted incidents;
+- Wednesday's worst hour is above 0 % with the expected truth unchanged;
+- the design doc's §4 and §5 say what the week now does.
+
+### PT-58 · The play CLI drops a failed change: it costs nothing and fails again on every retry
+`list: playtest-fixes · status: ready · priority: high · size: S · area: tooling`
+
+Source: review of the headless prologue playtest (2026-11-30), the root cause of its W4 finding.
+- `tools/play.ts` writes the run file only when `applyPlayCommand` returns ok, and `applyPlayCommand` appends to the
+  log only then.
+- A failed emergency change (`requestChange` in `src/game/run/changes.ts`) returns `ok: false` with a changed run: its hours and
+  trust are charged, a FAILED record is added and, in the prologue, the scripted failure is marked. The CLI throws
+  that run away.
+- So a failed change costs no hours or trust in headless play and leaves no record.
+- A retry re-rolls with the same attempt number, which is counted from the saved changes, so it fails identically
+  for the rest of the day. In the prologue the scripted failure is never marked, so every W4 change fails at
+  "risk 100%".
+- The browser worker keeps the run on a failed result (`settle` in `src/worker/game.worker.ts`), so this is
+  CLI-only. It still skews every agent playtest and persona run that meets a failed change.
+
+Change:
+- Save the run file, and append the command to the log, whenever a command changed the run, not only when it
+  returned ok. A refusal that left the run unchanged stays unlogged.
+- The CLI still prints the failure and exits non-zero.
+- Replaying the log must reproduce the failure. The play-file replayers throw on any not-ok command today
+  (`tools/inspect/wlm.ts`, `tools/inspect/blame.ts`, `tools/inspect/wlmStats.ts`: "replay failed at …"), so they
+  must accept a logged failed change, or `npm run inspect` breaks on every run that has one.
+
+Done when tests in `tests/tools/play.test.ts` show:
+- a failed emergency change is saved with its FAILED record and its trust and hours spent;
+- the retry gets the next attempt's roll;
+- the prologue's W4 failure happens once and the resubmission succeeds;
+- a log replay reproduces the run, and `npm run inspect` replays a log holding a failed change;
+- a refused (unchanged) command is still not logged.
 
 ### PT-29 · Browser-only views make four steps pass on Next alone
 `list: playtest-fixes · status: ready · priority: high · size: M · area: tooling`

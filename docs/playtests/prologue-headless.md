@@ -100,3 +100,12 @@ The intern played with the rules in the brief: no reading `src/content/prologue/
 the player briefs allow), the Codex and the CLI's own output only.
 The 0-hint run is the useful signal: a step that needed a hint would have been recorded, and none did — the losses
 were tooling gaps and wrong words, not missing hints.
+
+## Review notes (2026-11-30)
+
+- Finding 1 (W4) was the play CLI dropping failed changes, not the cooling fault: `tools/play.ts` saves only
+  successful commands, so the scripted failure was never recorded and every retry failed again. That is filed as
+  **PT-58**. PT-26 is narrowed to the message the player sees once.
+- Finding 3 (H5) was most likely an RCA filed against an unscripted month-end CPU incident on PROD2, not the CICS
+  leak, whose truth accepts STORAGE. PT-28 is rescoped to the week's unscripted incidents (a triage beat, a softer
+  Wednesday, and a test of every incident per day).
