@@ -54,11 +54,11 @@ The full step log is `runs/intern.log.md` (git-ignored); the findings below are 
    never mentioned again. Filed as **PT-31**.
 10. **F4.classes/F5.diag — "look, do not change" and "how much slack is left".** `batch` gives spans and stretch but no
     projected critical end, so "slack before six" is unanswerable from the CLI. Filed with **PT-29** (browser-only
-    views) and **PT-31** (batch projection).
+    views, including the batch projection).
 11. **T3.group — removing a cap.** `{"max":null,"min":null}` is refused; the way out is `{"group":null}`. Filed with
-    **PT-31** (a hint should name the shape).
+    **PT-29** (a hint should name the shape).
 12. **T4.rules — the classification test bench is browser-only.** Filed as **PT-29**.
-13. **W3.r4ha — "if you had removed the cap at lunch…"** assumed the ride-it-out route; the intern took T4.3's
+13. **W3.r4ha — "if you had removed the cap at lunch…"** assumed the ride-it-out route; the intern took T4.fix's
     emergency route and had removed it. Fixed here (the sentence is now true whichever route was taken).
 14. **F6.bill — "…and the SCRT report".** `finance` prints products, peaks and charges; there is no SCRT report in the
     CLI. Filed with **PT-29**.

@@ -123,7 +123,7 @@ scorer's primary for the same event is `THREAD_LIMIT / APPLICATION_ERROR`.
 
 - Align the incident's truth, `rcaExpect.H5` and Ruth's H5 text: either the day's incident is the thread-limit one
   and storage is the red herring the player must rule out, or the truth accepts storage as primary.
-- Keep H2.3's storage teaching, but make it the reason the obvious answer is wrong.
+- Keep H2.why's storage teaching, but make it the reason the obvious answer is wrong.
 
 Done when H5's expected mechanism/trigger is what the chapter teaches, with the reference route filing it.
 
@@ -131,7 +131,7 @@ Done when H5's expected mechanism/trigger is what the chapter teaches, with the 
 `list: playtest-fixes · status: ready · priority: high · size: M · area: tooling`
 
 M3.warm (heat map), T4.rules (classification test bench), F6.bill (SCRT report) and F4.classes/F5.diag (projected batch end/slack) point
-at views the CLI cannot render, so `tutor ack` completes them without any check. T3.5's cap removal also has no hint
+at views the CLI cannot render, so `tutor ack` completes them without any check. T3.group's cap removal also has no hint
 naming `{"group":null}`.
 
 - Give each step a done predicate the CLI can satisfy (a `note` of the right kind: `heat`, `bench`, `scrt`,
