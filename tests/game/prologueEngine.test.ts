@@ -97,6 +97,17 @@ describe('the prologue engine (PRO-02)', () => {
     for (let i = 0; i < 5; i++) expect(requestChange(r, content, { ...req, label: `RMF ${i}` }).ok).toBe(true);
   });
 
+  it("a normal run keeps its own failure message, not the prologue's reason", () => {
+    // The reason is gated on content.prologue and a failFirstChange beat. Seed 3 with fatigue 100 rolls the normal
+    // 9 % failure on its first emergency change, so the old message shape is asserted deterministically.
+    const normal = { ...startDay(newRun(MIDWEST, MIDWEST_GAME, 3), MIDWEST_GAME), fatigue: 100 };
+    const out = requestChange(normal, MIDWEST_GAME, { label: 'RMF 15', commands: [{ kind: 'SET_RMF_INTERVAL', minutes: 15 }] });
+    expect(out.ok).toBe(false);
+    expect(out.message).toBe('Change failed during implementation (risk 9%): RMF 15');
+    expect(out.run.changes.at(-1)).toMatchObject({ status: 'FAILED' });
+    expect(out.run.changes.at(-1)!.failure).toBeUndefined();
+  });
+
   it('one refile per RCA: the first filing is taken back, a second refile is refused', () => {
     let r = advance(startDay(fresh(), content), MIDWEST_PROLOGUE, content, 1);
     r = { ...r, tutor: { ...r.tutor!, beat: 99 } };

@@ -7,21 +7,38 @@ import { currentStep } from './engine';
 
 export const inPrologue = (run: RunState, content: GameContent): boolean => !!content.prologue && !!run.tutor;
 
-/** The change failure risk in the prologue: zero, except the first change while a `failFirstChange` beat is current,
- *  which fails (§8.1, §5.3 W4). The week gets one scripted failure: if the Wednesday response needed no change, the
- *  flag on Thursday's first change beat carries it forward, and it does not repeat after either. Null on a normal
- *  run, which keeps its own roll. */
-export function prologueChangeRisk(run: RunState, content: GameContent): number | null {
+/** The reason a scripted failure prints when its content names none: the board refused it, not the dialogue. */
+export const SCRIPTED_FAILURE_REASON = 'the change board rejected the request; retry';
+
+export interface ScriptedFailure {
+  beatId: string;
+  /** The content's reason for the refusal, printed in the results and kept on the FAILED change. */
+  reason: string;
+}
+
+/** The pending scripted change failure in the prologue (§8.1, §5.3 W4): the first change while a `failFirstChange`
+ *  beat is current, until the week's one scripted failure has happened. The week gets one: if the Wednesday response
+ *  needed no change, the flag on Thursday's first change beat carries it forward, and it does not repeat after
+ *  either. Null on a normal run, which keeps its own roll, and after the failure. */
+export function prologueScriptedFailure(run: RunState, content: GameContent): ScriptedFailure | null {
   if (!inPrologue(run, content)) return null;
   const beat = currentStep(run, content.prologue!)?.beat;
-  return beat?.failFirstChange && run.tutor!.scriptedFailures.length === 0 ? 1 : 0;
+  if (!beat?.failFirstChange || run.tutor!.scriptedFailures.length > 0) return null;
+  return { beatId: beat.id, reason: beat.failReason ?? SCRIPTED_FAILURE_REASON };
+}
+
+/** The change failure risk in the prologue: 1 while the scripted failure is pending, 0 otherwise; null on a normal run,
+ *  which keeps its own roll. */
+export function prologueChangeRisk(run: RunState, content: GameContent): number | null {
+  if (!inPrologue(run, content)) return null;
+  return prologueScriptedFailure(run, content) ? 1 : 0;
 }
 
 /** Record that the current beat's scripted failure has happened. */
 export function markScriptedFailure(run: RunState, content: GameContent): RunState {
-  const beat = inPrologue(run, content) ? currentStep(run, content.prologue!)?.beat : undefined;
-  if (!beat?.failFirstChange || run.tutor!.scriptedFailures.length > 0) return run;
-  return { ...run, tutor: { ...run.tutor!, scriptedFailures: [...run.tutor!.scriptedFailures, beat.id] } };
+  const pending = prologueScriptedFailure(run, content);
+  if (!pending) return run;
+  return { ...run, tutor: { ...run.tutor!, scriptedFailures: [...run.tutor!.scriptedFailures, pending.beatId] } };
 }
 
 /** Whether this incident's filed RCA may be filed again (one refile per prologue RCA, §14 decision 6). */

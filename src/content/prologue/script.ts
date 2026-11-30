@@ -284,6 +284,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           id: 'W4',
           at: { day: 2, time: '12:20' },
           failFirstChange: true,
+          failReason: 'HMC: image profile update rejected; retry',
           steps: [
             { id: 'W4.what', say: 'Same machine, less of it. Facilities says the CPC is running on reduced capacity; find it in SYSINFO or Partition Data. What changed?', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III SYSINFO, or RMF Partition Data.'] },
             { id: 'W4.verdict', say: 'Is the box full, or is someone in the way? Capacity is when the processor is saturated and nothing displaceable is running. Priority is when less important work is using CPU the hurt work could have had. Look at CPC busy and at what is running at low importance.', done: { id: 'ack' }, hints: ['Monitor III CPC and the service-class rows.'] },
@@ -294,7 +295,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
               hints: ['DEVT\'s weight is in the HMC.', 'A change made now, during the day, is an emergency: trust and failure risk are real.'],
             },
             {
-              id: 'W4.fail', say: 'A failed change is information, not a disaster. Read the reason in the results, then submit it again.', target: 'changes.wlm',
+              id: 'W4.fail', say: 'A failed change is information, not a disaster. The change board puts its reason in the results; read it, then submit it again.', target: 'changes.wlm',
               done: { id: 'anyOf', args: { refs: JSON.stringify([{ id: 'scriptedFailed', args: { beat: 'W4' } }, { id: 'noted', args: { kind: 'choice', ref: 'ride-cooling' } }]) } },
               hints: ['The Requests results say why.'],
             },
@@ -379,6 +380,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 3, time: '11:05' },
           captureUndo: 'cics',
           failFirstChange: true,
+          failReason: 'Change board: a conflicting change is in flight; retry',
           steps: [
             { id: 'H2.where', say: 'A service on PROD2 is slow, but only some of its work. Where? Monitor III SYSWKM or WFEX: CICS work queued for a task slot on PROD2.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, SYSWKM or WFEX, the PROD2 regions.'] },
             { id: 'H2.wait', say: 'CPU is fine, so what are the tasks waiting for? SMF CICS monitoring: MXT wait is up on PROD2 only, CPU and QR wait are normal. Then the region storage view: EDSA at EDSALIM, and SOS minutes.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, CICS 110.', 'Then the CICS region storage view.'] },

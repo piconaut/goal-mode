@@ -40,6 +40,9 @@ export interface PlannedChange {
   plannedDay: number;
   emergency: boolean;
   status: 'PLANNED' | 'APPLIED' | 'FAILED';
+  /** Why a FAILED change was refused, when the refusal came from content (the prologue's scripted failure): the same
+   *  text the results printed, so the player can re-read the cause on the request. */
+  failure?: string;
   /** Temporary changes (On/Off CoD) revert at the start of this day. */
   revertDay: number | null;
   revertCommands: Command[];

@@ -85,28 +85,6 @@ the weight an hour later, and restoring it cost another 0.5 h and 1.5 trust.
 Done when `plan` stages and discards a change with no hours or trust spent and W2.polarity's step can be done through
 the basket rather than only by reporting the tab, tested in `tests/tools/play.test.ts`.
 
-### PT-26 · The scripted change failure prints "risk 100%" and no reason
-`list: playtest-fixes · status: ready · priority: high · size: S · area: game`
-
-Source: the headless prologue playtest (`docs/playtests/prologue-headless.md` finding 1), re-diagnosed on review
-(2026-11-30). The intern's "every change failed for four hours" was the play CLI dropping failed changes (PT-58), not
-the cooling fault: in the browser the scripted failure is recorded and the resubmitted change succeeds. What remains
-is the failure the player sees once, in the browser and the CLI alike.
-- W4's scripted failure (`prologueChangeRisk` in `src/game/tutor/rules.ts`) goes through the generic emergency-change
-  message, `Change failed during implementation (risk 100%)`. That gives no reason to read, and "risk 100%" shows
-  that the failure is scripted.
-- W4.fail tells the player to "read the reason in the results, then submit it again".
-
-Change:
-- The scripted failure carries a reason from content, e.g. "HMC: image profile update rejected; retry". The message
-  prints the reason, not the risk.
-- The change's FAILED record in the Requests results keeps the same text.
-- W4.fail's words match what is printed.
-- Normal runs' failure messages are unchanged.
-
-Done when a test on the prologue route shows W4's first change failing with the content reason (no "risk 100%"),
-the FAILED record carrying it, and the resubmitted change succeeding. Normal-run failure text is unchanged.
-
 ### PT-27 · Ruth's RCA pins prove the mechanism but not the trigger
 `list: playtest-fixes · status: ready · priority: high · size: S · area: game`
 

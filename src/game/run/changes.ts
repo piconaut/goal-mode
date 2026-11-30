@@ -1,5 +1,5 @@
 import { packOf } from '../../content/packs';
-import { markApplied, markScriptedFailure, prologueChangeRisk } from '../tutor/rules';
+import { markApplied, markScriptedFailure, prologueChangeRisk, prologueScriptedFailure } from '../tutor/rules';
 import { applyCommand, type Command } from '../../sim/core/commands';
 import { streamRng } from '../../sim/core/rng';
 import type { Scenario } from '../../sim/core/scenario';
@@ -93,16 +93,24 @@ export function requestChange(run: RunState, content: GameContent, req: ChangeRe
     // Emergency change board: costs trust, more when no incident justifies it.
     const trustCost = req.automated ? 0 : preview.trustCostEach;
     r = { ...r, trust: mapTrust(r, (t) => t - trustCost) };
+    // The prologue's scripted failure is a 100 % roll with a reason from content: print the reason, not the risk, so
+    // the player has something to read and retry (§5.3 W4). A normal run keeps its own roll and message.
+    const scripted = req.automated ? null : prologueScriptedFailure(r, content);
     const risk = req.automated ? req.automated.misfireFrac : prologueChangeRisk(r, content) ?? failRisk(r);
     const attempt = r.changes.filter((x) => x.plannedDay === r.day && x.label === req.label).length;
     const failed = streamRng(r.seed, 'live-change', r.day, req.label, attempt).chance(risk);
     if (failed) {
       if (!req.automated) r = markScriptedFailure(r, content);
-      r = { ...r, changes: [...r.changes, { ...change, status: 'FAILED' }] };
+      r = { ...r, changes: [...r.changes, { ...change, status: 'FAILED', ...(scripted ? { failure: scripted.reason } : {}) }] };
+      const message = req.automated
+        ? `Automation misfired (risk ${(100 * risk).toFixed(0)}%): ${req.label}`
+        : scripted
+          ? `Change failed during implementation: ${req.label} — ${scripted.reason}`
+          : `Change failed during implementation (risk ${(100 * risk).toFixed(0)}%): ${req.label}`;
       return {
         run: logLine(r, `${req.automated ? 'Automation MISFIRED' : 'Emergency change FAILED'}: ${req.label}`),
         ok: false,
-        message: `${req.automated ? 'Automation misfired' : 'Change failed during implementation'} (risk ${(100 * risk).toFixed(0)}%): ${req.label}`,
+        message,
       };
     }
     if (change.activateDay === r.day) {

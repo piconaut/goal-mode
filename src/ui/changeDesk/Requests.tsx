@@ -153,6 +153,7 @@ function ChangeRow({ c, v, game }: { c: PlannedChange; v: ViewModel; game: GameH
       <td className="change-label">
         {c.label}
         {c.capex > 0 && c.status === 'PLANNED' && <span className="tag"> on order · arrives day {c.activateDay + 1}</span>}
+        {c.failure && <div className="muted">{c.failure}</div>}
       </td>
       <td className="muted" style={{ whiteSpace: 'nowrap' }}>
         day {c.activateDay + 1}

@@ -964,7 +964,7 @@ export function capacityText(file: PlayFile): string {
     .sort((a, b) => a.activateDay - b.activateDay || a.id - b.id);
   if (changes.length) {
     out.push('', 'capacity, LPAR and initiator changes from the change desk (temporary ones revert at the start of revertDay; FAILED ones changed nothing):');
-    out.push(table(changes.map((ch) => ({ id: idText('change', ch.id), status: ch.status, activateDay: `D${ch.activateDay + 1}`, revertDay: ch.revertDay === null ? null : `D${ch.revertDay + 1}`, label: ch.label, capex: usd(ch.capex), opexPerDay: usd(ch.opexPerDay) }))));
+    out.push(table(changes.map((ch) => ({ id: idText('change', ch.id), status: ch.status, activateDay: `D${ch.activateDay + 1}`, revertDay: ch.revertDay === null ? null : `D${ch.revertDay + 1}`, label: ch.label, ...(ch.failure ? { failure: ch.failure } : {}), capex: usd(ch.capex), opexPerDay: usd(ch.opexPerDay) }))));
   }
   return out.join('\n');
 }
