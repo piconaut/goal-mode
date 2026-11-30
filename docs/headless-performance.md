@@ -202,7 +202,7 @@ these exit conditions cannot be met. `advanceBatch` stays shelved.
 - Retain an old input/output snapshot, advance again, and assert the old snapshot
   is unchanged. Compare one large advance against many small ones and save/reload
   midway. The current purity source scan cannot detect scratch-buffer leaks.
-- Run `npm run check`. Keep goldens unchanged for pure optimization. Include early
+- Run `npm run typecheck` and `npm run test:remote`. Keep goldens unchanged for pure optimization. Include early
   and late days plus reader tools before claiming daily sweep gains.
 
 Do not use coarser ticks, fewer receivers/trials, partial re-evaluation below a DP,

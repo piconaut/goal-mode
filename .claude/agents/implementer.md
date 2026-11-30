@@ -23,7 +23,8 @@ Rules that matter most here:
   need it, stop and say so instead.
 
 When done:
-1. Run `npm run typecheck` and the relevant tests (`npx vitest run <path>`), or `npm test` if unsure.
+1. Run `npm run typecheck` and the relevant tests (`npx vitest run <path>`). Not the full suite: the main agent
+   runs `npm run test:remote` once it commits.
    If `src/sim` changed, also run `npm run bench -- --hash` and report the hash.
 2. Do not commit, push, or edit PROGRESS.md / SPEC.md unless the brief asks.
 3. Reply with a short report (under 15 lines): files changed, what each change does, test/typecheck

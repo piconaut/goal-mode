@@ -86,7 +86,7 @@ mid-loop.
 
 ## Fix
 
-For each **fix now** item, start a fixer immediately, at most 2 running at once (4 cores; each runs `npm run check`):
+For each **fix now** item, start a fixer immediately, at most 2 running at once (4 cores; each runs labs, benches and the golden tests locally):
 `Agent(subagent_type: "realism-fixer", isolation: "worktree", run_in_background: true)`, brief: the finding with its
 numbers and citation, the chosen fix, the realism test to add, branch `fix/rK-<slug>`.
 Review its diff before landing. If it stopped for a design call, decide or move it to **needs user**.
@@ -101,8 +101,8 @@ Link it from the BACKLOG.md entry and from the Finish report. Don't subscribe to
 
 1. `git fetch origin dev && git checkout -B <session branch> origin/dev`, `git cherry-pick <fixer SHA>`.
    On a `tests/golden/hashes.json` conflict take either side, then `UPDATE_GOLDEN=1 npx vitest run tests/golden`.
-2. Put the before → after numbers in the PR body and the round's audit-loops section (PROGRESS.md gets at most one line) and delete the item's BACKLOG.md entry if it has one. `npm run check` (pass/fail
-   line only; failures to `log-reader`).
+2. Put the before → after numbers in the PR body and the round's audit-loops section (PROGRESS.md gets at most one line) and delete the item's BACKLOG.md entry if it has one. `npm run typecheck`, commit, then
+   `npm run test:remote` (pass/fail line only; failures to `log-reader`).
 3. Push, open the PR into `dev` per `.github/pull_request_template.md` (Behaviour change filled when goldens
    change), `subscribe_pr_activity`, keep CI green. If goldens changed, open it as a **draft** and go to Balance; it
    stays a draft until the sweeps are judged and any follow-up fixes are pushed to it. If goldens didn't change (no

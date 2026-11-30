@@ -10,6 +10,7 @@ Size rule (under 450 lines, one line per status item): CLAUDE.md. Design: [SPEC.
 ## Current status
 
 Recent work, one line each (details in the PRs and Git history):
+- 2026-11-30: Agents verify with `npm run typecheck` plus `npm run test:remote` instead of a local `npm run check` (user request; CLAUDE.md, loop skills, fixer agents, PR template).
 - 2026-11-30: PT-26 gives the prologue's scripted change failure a content reason (`TutorBeat.failReason`: W4's HMC rejection, H2's change-board conflict) instead of "risk 100 %", keeps it on the FAILED `PlannedChange.failure` for the Requests row and `capacity`, and makes W4.fail name the board's reason; normal runs keep their own message and the prologue's post-failure changes stay at risk 0.
 - 2026-11-30: Prologue review: PT-58 filed (the play CLI drops failed changes; the cause of the playtest's W4 finding), PT-26 narrowed to the scripted failure's message, PT-28 rescoped to the week's unscripted incidents.
 - 2026-11-29: PRO-07 (headless half) adds the prologue's target reader and its first playtest: `goal-mode-intern` (JCL and SDSF known, WLM never owned) plays the five chapters through the CLI with the new prologue section of `docs/playtest-checklist.md`; the write-up is `docs/playtests/prologue-headless.md` and its findings are PT-25…PT-34. Fixed from it in the same PR: the CLI gains `whatif`, refuses an unknown `json` command instead of crashing, lists FAILED changes in `capacity`, labels the heat line as the last reported interval and the interval list `latest 4:`, tells the player when `tutor ack` skips an action step, and says when `discard` had nothing to discard; Ruth's "500 of 1,950" weight line is now the plant's real 1,000 (half of eight engines), the five stakeholders are six (Payments), and W3.r4ha no longer assumes the cap was left in. The reference log starts Friday after F1 (a briefing beat), so F1's what-if runs in the briefing. PRO-07's remainder is the human playtest, blocked on the user.
@@ -272,7 +273,7 @@ feature branch (e.g. `feature/simplified-mode`), not on `main`.
 
 - **PRs to `main` (user request 2026-10-21):** open a PR `dev` → `main` at sensible milestones: a PROGRESS item or
   milestone ticked done (e.g. a scenario playable and swept, a model feature with goldens and sweep recorded), not for
-  docs-only or in-progress work. Before opening: `npm run check` green, bench hash recorded, PROGRESS updated. Body:
+  docs-only or in-progress work. Before opening: `npm run typecheck` clean and `npm run test:remote -- --ref origin/dev` green, bench hash recorded, PROGRESS updated. Body:
   what changed since the last merge to `main`, test count, hashes, sweep results, anything waiting on the user. At most
   one open `dev` → `main` PR; later pushes to `dev` update it, so retitle/re-describe it instead of opening another.
   The body also needs a "## Behaviour change" section listing the golden changes since the last merge to `main` (CI

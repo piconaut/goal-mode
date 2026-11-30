@@ -27,11 +27,15 @@ Do the fix:
 - Update SPEC §17 (and §18 if a new source), and the finding's row in `docs/research.md`. Not PROGRESS.md.
 
 Check and commit:
-1. `npm run check`. If goldens changed on purpose, `UPDATE_GOLDEN=1 npx vitest run tests/golden`, then
-   `npm run check` again. Run `npm run bench -- --hash` and `npm run bench -- --hash --scenario harbourline`.
+1. `npm run typecheck` and the tests you touched (`npx vitest run <path>`). If goldens changed on purpose,
+   `UPDATE_GOLDEN=1 npx vitest run tests/golden`. Run `npm run bench -- --hash` and
+   `npm run bench -- --hash --scenario harbourline`. Don't run `npm run check` locally.
 2. Read your diff adversarially before committing; remove anything the fix doesn't need.
-3. Commit on your branch (message: what changed, why, source; say if goldens were regenerated). Never push.
+3. Commit on your branch (message: what changed, why, source; say if goldens were regenerated). Never push your
+   branch.
+4. `npm run test:remote` on that commit (its throwaway `test/*` branch is the only push allowed). If it fails, fix,
+   commit and run it again.
 
-Reply in under 25 lines: branch and commit SHA; files changed; before → after numbers; tests added; check
-result; bench hashes; whether goldens changed; a draft "## Behaviour change" paragraph for the PR; a draft
+Reply in under 25 lines: branch and commit SHA; files changed; before → after numbers; tests added; typecheck and
+test:remote results; bench hashes; whether goldens changed; a draft "## Behaviour change" paragraph for the PR; a draft
 PROGRESS.md line; anything you were unsure of.

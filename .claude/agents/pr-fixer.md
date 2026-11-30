@@ -71,7 +71,8 @@ In the head worktree, on `pr-<n>-fix`:
 
 In the head worktree:
 
-1. `npm run check`: must pass.
+1. `npm run typecheck` must pass, then `npm run test:remote` on the committed fixes must pass (it tests HEAD
+   through its own throwaway `test/*` branch, not the PR branch). Don't run `npm run check` locally.
 2. `npm run bench -- --hash` and `npm run bench -- --hash --scenario harbourline`: both hashes must equal the PR
    head's hashes from your review. Any change means a fix changed behaviour: `git reset --hard <reviewed head>`,
    and switch the outcome to `HOLD` (say which fix changed the hash).

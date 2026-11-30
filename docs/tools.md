@@ -13,7 +13,7 @@ npm run build        # typecheck + vite build → dist/ (static host, any sub-pa
 npm test             # Vitest (unit + realism + golden)
 npm run test:watch   # Vitest in watch mode
 npm run typecheck    # tsc --noEmit
-npm run check        # typecheck + tests (no lint script yet)
+npm run check        # typecheck + tests (no lint script yet); agents use typecheck + test:remote instead (CLAUDE.md)
 npm run bench -- --hash [--scenario harbourline]   # 1 headless day, timing + end-state hash (must not change for pure optimisations)
 npm run bench:pair -- --base origin/dev [--head <ref>] [--mode sim|live] [--scenario harbourline]   # warm both revisions, alternate timed blocks, compare timings and hashes
 npm run profile:summary -- [--limit 20] <profile.cpuprofile> [<profile.cpuprofile> ...]   # rank functions by self time and inclusive time

@@ -14,4 +14,4 @@ None.
 n/a.
 
 ## Testing
-<!-- npm run check result; bench hash before/after for perf PRs; sweep numbers for balance changes. -->
+<!-- npm run typecheck and npm run test:remote results; bench hash before/after for perf PRs; sweep numbers for balance changes. -->
