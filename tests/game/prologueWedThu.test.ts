@@ -472,6 +472,9 @@ describe('the accepted alternatives reach their undo beats (PRO-05, §11.5)', ()
     expect(r.tutor!.done).toContain('skipped:H1.undo');
     // The EDSA change was the first change of Thursday and failed once, then applied on the retry.
     expect(r.tutor!.scriptedFailures).toEqual(['H2']);
+    // The carried failure prints and records Thursday's own reason, not Wednesday's HMC one.
+    const failed = r.changes.filter((c) => c.status === 'FAILED' && c.failure);
+    expect(failed.map((c) => c.failure)).toContain('Change board: a conflicting change is in flight; retry');
     expect(undoPendingKeys(r, 'cics')).toEqual([]);
   }, 420_000);
 

@@ -108,6 +108,23 @@ describe('the prologue engine (PRO-02)', () => {
     expect(out.run.changes.at(-1)!.failure).toBeUndefined();
   });
 
+  it("a scripted failure at 06:00 also prints and records its reason (startDay's path)", () => {
+    // A failFirstChange beat that is current at the day's start, with a planned change due: the startDay path, not
+    // requestChange, makes the roll. Content names the reason it must print and keep.
+    const beat = { ...rules.chapters[0]!.beats[0]!, failFirstChange: true as const, failReason: 'HMC: test refusal; retry' };
+    const g: GameContent = { ...content, prologue: { ...rules, chapters: [{ ...rules.chapters[0]!, beats: [beat] }] } };
+    let r = advance(startDay(fresh(g), g), MIDWEST_PROLOGUE, g, 1);
+    expect(currentStep(r, g.prologue!)?.beat.id).toBe('M1');
+    const planned = { id: 99, label: 'RMF 15', commands: [{ kind: 'SET_RMF_INTERVAL' as const, minutes: 15 }], hours: 0.5, capex: 0, opexPerDay: 0, activateDay: r.day, plannedDay: r.day, emergency: false, status: 'PLANNED' as const, revertDay: null, revertCommands: [] };
+    r = startDay({ ...r, phase: 'BRIEFING', changes: [planned] }, g);
+    const failed = r.changes.find((c) => c.id === 99)!;
+    expect(failed.status).toBe('FAILED');
+    expect(failed.failure).toBe('HMC: test refusal; retry');
+    const mail = r.inbox.find((m) => m.subject === 'Change failed: RMF 15')!;
+    expect(mail.body).toContain('HMC: test refusal; retry');
+    expect(mail.body).not.toContain('risk was');
+  });
+
   it('one refile per RCA: the first filing is taken back, a second refile is refused', () => {
     let r = advance(startDay(fresh(), content), MIDWEST_PROLOGUE, content, 1);
     r = { ...r, tutor: { ...r.tutor!, beat: 99 } };

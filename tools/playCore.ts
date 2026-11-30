@@ -942,7 +942,8 @@ export function financeText(file: PlayFile): string {
 
 const CAPACITY_COMMANDS = new Set<string>(['ADD_CPC_ENGINES', 'SET_CPC_ENGINES', 'SET_CPC_CAPACITY', 'SET_CPC_MEMORY', 'SET_LOGICAL', 'SET_WEIGHT', 'SET_DEFINED_CAPACITY', 'SET_ABSOLUTE_CAP', 'SET_CAPACITY_GROUP', 'SET_LPAR_MEMORY', 'SET_JOB_CLASS']);
 
-/** Hardware view as text: CPC engines and MSU, LPAR definitions, and change-desk changes with their days. */
+/** Hardware view as text: CPC engines and MSU, LPAR definitions, and change-desk changes with their days (and a
+ *  FAILED change's refusal reason, when the refusal recorded one). */
 export function capacityText(file: PlayFile): string {
   const run = file.run;
   const c = run.sim.config;

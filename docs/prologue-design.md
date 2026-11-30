@@ -396,9 +396,10 @@ less of it. Now what?" Steps (assisted: Ruth names the report and asks):
    is expensive.
 4. **The change fails.** The first change the player submits in this beat fails on purpose (the scripted failure, §14
    decision 5): the Requests results say so, with the reason ("HMC: image profile update rejected; retry"), and
-   the hours are spent. The reason is content (`TutorBeat.failReason`), so the text matches the change the player
-   made; Ruth: "Happens. Read why, then submit it again." Step done when a resubmitted change has
-   succeeded. If the player's response needs no change (riding it out), the failure moves to Thursday's first change.
+   the hours are spent. The reason is content on the beat (`TutorBeat.failReason`), so the refusal reads as a cause
+   rather than the scripted risk; Ruth: "Happens. Read why, then submit it again." Step done when a resubmitted
+   change has succeeded. If the player's response needs no change (riding it out), the failure moves to Thursday's
+   first change.
 
 **Beat W5, ~18:10, the chiller is fixed (undo).** The card ends and capacity is back. Ruth: "Take your cap off.
 Remember Tuesday." Step done when every LPAR profile and the WLM policy are back to their start-of-day values for the
@@ -1117,8 +1118,8 @@ Tuning order:
   `markScriptedFailure` read the same helper, so the pending condition cannot drift between them.
 - **Where it prints.** The emergency path in `game/run/changes.ts` and the planned-activation path in `game/run.ts`
   print the reason instead of the "risk 100 %" script and keep it on the FAILED `PlannedChange.failure`. The Change
-  Desk's Requests row shows it under the change's label, and the CLI's `capacity` gains a `failure` column when a
-  listed change has one, so the player can re-read the refusal.
+  Desk's Results panel prints it in the message and its Requests history row repeats it under the change's label;
+  the CLI's `capacity` gains a `failure` column when a listed change has one, so the player can re-read the refusal.
 - **The words.** `W4.fail` names the change board's reason in the results. Normal runs keep their own roll and
   message; the prologue's post-failure changes stay at risk 0.
 

@@ -20,7 +20,7 @@ npm run -s play -- runs/a.json mon3 [system] [--json]   # Monitor III tables inc
 npm run -s play -- runs/a.json mon3 PRDA --at D1 09:40   # a past range from the history (the values a pin reads; kept 48 h in runs/a.mon3.json)
 npm run -s play -- runs/a.json wlmlog PROD1 --grep RCVR   # the Monitor's WLM activity log (last 60 lines; live only with RMF_MON3): receivers, donors, DP moves, and for "no action with net value" the first move it tried and why it was rejected
 npm run -s play -- runs/a.json finance    # Finance tab: bill so far; under TFP, MSU-hours vs the prorated baseline, projection and overage $ per MSU-hour by LPAR
-npm run -s play -- runs/a.json capacity   # CPC engines and MSU, LPAR logical CPs/weights/defined capacity, job class initiators, capacity changes by day (and why a FAILED one was refused)
+npm run -s play -- runs/a.json capacity   # CPC engines and MSU, LPAR logical CPs/weights/defined capacity, job class initiators, capacity changes by day (a FAILED one's reason when it has one)
 npm run -s play -- runs/a.json batch      # last batch night by stream (needs SMF30_BATCH, like smf BATCH): LPARs, start/end, queueing, stretch
 npm run -s play -- runs/a.json rca INC3 CPU_PRIORITY POLICY [--evidence PIN1,PIN4]   (ids: INC incident, PIN pin, CHG planned change; bare numbers work too)
 npm run -s play -- runs/a.json problem [list]     # problem records (RT-22): subjects, closed hours, filings and replies
