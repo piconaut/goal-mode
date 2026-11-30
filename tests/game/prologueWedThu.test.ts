@@ -278,7 +278,9 @@ describe('the review fixes (adversarial review, 2026-11-29)', () => {
     expect(i).toBeGreaterThan(0);
     log.entries[i] = { kind: 'EXPECT_FAIL', command: { kind: 'TUTOR_ACK' } };
     expect(() => [...replayStates(log)]).toThrow(/expected/);
-  });
+    // The log plays all five days (PRO-06), and the broken copy replays up to Wednesday's failure: about 35 s here,
+    // inside the file's default 30 s only on a quiet host.
+  }, 180_000);
 
   it('an expired trial takes its measurement overhead with it (N2)', () => {
     const base = newRun(MIDWEST_PROLOGUE, game, seed);
