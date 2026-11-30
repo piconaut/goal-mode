@@ -166,6 +166,8 @@ function validOperation(op: Operation): boolean {
 }
 
 function apply(file: PlayFile, c: PlayCommand): PlayResult {
+  // `json` hands any parsed value through, including null and non-objects: refuse them before reading `c.cmd`.
+  if (c === null || typeof c !== 'object' || Array.isArray(c)) return { file, ok: false, text: `Expected a command object, got ${JSON.stringify(c)}` };
   // A browser save's day trace describes what the browser did during its live day; once this CLI mutates the
   // file, the trace no longer describes that day, so drop it rather than replay a day the browser did not play.
   if (file.dayTrace && file.log[0]?.cmd !== 'new') file = { ...file, dayTrace: undefined };
@@ -196,13 +198,11 @@ function apply(file: PlayFile, c: PlayCommand): PlayResult {
       const runForks = (r: RunState) => {
         let base = forkForWhatIf(r, content, []);
         let prop = forkForWhatIf(r, content, []);
-        // The same chunked advance as the worker's what-if; a beat stops the clock for one call and the next call
-        // continues, so a still clock is retried rather than read as the end of the day.
+        // The worker's chunked advance: a beat stops the clock for one call and the next call continues, so the loop
+        // runs on the phase, not on the tick (measured: 26 chunks to the review at F1).
         for (let guard = 0; guard < 400 && (base.phase === 'LIVE' || prop.phase === 'LIVE'); guard++) {
-          const before = base.sim.tick;
           base = advance(base, sc(run), forkContent, INSIGHT.whatIfChunkTicks);
           prop = advance(prop, sc(run), forkContent, INSIGHT.whatIfChunkTicks);
-          if (base.sim.tick === before && prop.sim.tick === before) continue;
         }
         return { base: summarizeWhatIf(base), prop: summarizeWhatIf(prop) };
       };

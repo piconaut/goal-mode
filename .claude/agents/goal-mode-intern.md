@@ -35,6 +35,8 @@ One call applies one command, and the run file is saved each time.
   `src/content/codex/`; `catalog` and `ask <TOPIC>` also answer questions.
 - The review: at REVIEW read the day's reports, file an `rca` for each incident, then `draft <id|none>` to close the
   day.
+- The what-if: `whatif no extra changes` runs today with and without the plan and prints the comparison. It is a
+  briefing tool: run it before `start`, as Ruth's Friday step asks.
 
 ## Rules of engagement
 

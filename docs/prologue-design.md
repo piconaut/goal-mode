@@ -1096,12 +1096,13 @@ Tuning order:
 - **The intern.** `.claude/agents/goal-mode-intern.md` (and the Codex role) is the prologue's target reader: JCL and
   SDSF known, WLM never owned. It plays headlessly and logs every step where the guidance loses it;
   `docs/playtests/prologue-headless.md` is the first round.
-- **The what-if.** `tools/play.ts` gains `whatif [label]`: the same two forks as the worker's WHATIF_RUN, advanced
-  with its chunk size, printing the comparison and recording the tutor note. It runs in the briefing, like the
-  browser.
-- **The reference's start.** F1, W1 and H1 are briefing beats, but the reference log started each day before their
-  steps, which left F1.whatif current in LIVE where the what-if refuses. Friday's log now starts after F1; the other
-  days' beats are read-only or skipped, so their order is unchanged.
+- **The what-if.** `tools/play.ts` gains `whatif [label]`: the worker's two forks (the day as planned, and with no
+  extra changes; the CLI has no proposal-basket shape), advanced with its chunk size, printing the comparison and
+  recording the tutor note. It runs in the briefing, like the browser, and F1 asks for the empty-basket comparison.
+- **The reference's start.** F1, W1 and H1 are briefing beats, and the reference log starts each day before their
+  steps. For W1 and H1 that is harmless (their decisive steps are read-only or skipped on this route), but it left
+  F1.whatif current in LIVE, where the what-if refuses. Friday's log now starts after F1; the other days' order is
+  unchanged.
 - **CLI honesty.** An unknown `json` command is refused instead of crashing; `capacity` lists FAILED changes;
   `status` labels the heat line as the last reported interval and the interval list as `latest 4:`; `tutor` says
   when `tutor ack` would skip an action step; `discard` says when nothing was pending.

@@ -16,51 +16,53 @@ The full step log is `runs/intern.log.md` (git-ignored); the findings below are 
   service time, batch stretch against the initiator queue.
 - The cooling-fault chapter (W4) was the clearest: the reduced CPC was found unaided in both SYSINFO and Partition
   Data, and the two agreed (787/1148 = 68.6 %).
-- The handover landed: the note, the empty back-out list, and "Production is yours on Monday" were understood.
+- The handover landed: the note's three habits, the changes it named as still in (initiators PROD1 12→18, PROD2
+  10→16, the RMF interval 30→15, the SQL_TUNING project, "operations are backing them out tonight"), the two things
+  Ruth never got round to, and "Production is yours on Monday" were understood.
 
 ## Where the guidance lost the intern (worst first)
 
-1. **W4.3/W4.4 — a failed change with no readable reason, and no way to know the fault caused it.** Every change
+1. **W4.response/W4.fail — a failed change with no readable reason, and no way to know the fault caused it.** Every change
    during the cooling fault was refused with `Change failed during implementation (risk 100%)`; nothing said the
    fault made every change fail, the refusal gave no duration or alternative, and the failed change left no trace in
    `capacity`. Ruth's "read the reason in the results, then submit it again" had nothing to read, and "again" failed
    identically for four sim-hours. Filed as **PT-26**.
-2. **W2.2 — "change it in the draft, then discard".** The CLI has no Change Desk draft: the request applied for real
+2. **W2.polarity — "change it in the draft, then discard".** The CLI has no Change Desk draft: the request applied for real
    (0.5 h, 1.5 trust), the weight changed an hour later, and restoring it cost another 0.5 h and 1.5 trust.
    `discard` only discards a WLM policy. Filed as **PT-25**.
-3. **H5.1/H5.2 — the CICS incident's own truth disagrees with what Ruth teaches.** Ruth and the day card lead to
+3. **H5.form/H5.pin — the CICS incident's own truth disagrees with what Ruth teaches.** Ruth and the day card lead to
    storage (SOS, DSALIM/EDSALIM); the RCA scored `STORAGE/CHANGE_REGRESSION` 0 and named
    `THREAD_LIMIT / APPLICATION_ERROR` as the primary. Filed as **PT-28**.
-4. **Evidence pins on every RCA.** Following Ruth's wording verbatim earned 0.5 evidence points four times: the pin
-   she names is the mechanism's cause, and the trigger needs a different predicate (CPU delay ≥ 10 % on the hurt
-   class, ended/s ≥ 1.25×, APPL ≥ 50 points over normal). Filed as **PT-27**.
-5. **T3.4 — "the primary reason is RG-Cap" was not the column's value.** `mon3` showed `CICSAOR2` on both DDFPRD
+4. **Evidence pins on every RCA.** The pins Ruth names prove the mechanism; the trigger needs a different predicate
+   (CPU delay ≥ 10 % on the hurt class, ended/s ≥ 1.25×, APPL ≥ 50 points over normal). Scores: Tuesday 8 points
+   (3 from evidence), Thursday 0.5, Friday's runaway 0.5, the batch RCA 0. Filed as **PT-27**.
+5. **T3.delay — "the primary reason is RG-Cap" was not the column's value.** `mon3` showed `CICSAOR2` on both DDFPRD
    periods; the cap was only deducible from the delay decomposition and `policy`. Filed as **PT-30**.
 6. **F1.whatif — no what-if verb, and the JSON path crashed.** `whatif` was an unknown verb and
    `json '{"cmd":"whatif"}'` threw a TypeError stack trace; the step was then skipped. Fixed in this PR: the CLI now
    has `whatif [label]` (runs both forks, prints the comparison, records the note). The step was also current in
    LIVE, where the browser's what-if refuses: the reference log started the day before F1's steps. Fixed here by
    starting Friday after them (F1 is a briefing beat).
-7. **W2.1 — "500 of 1,950 weight".** The plant's weights are 500+350+100+50 = 1,000, so PROD1 gets half of eight
+7. **W2.partition — "500 of 1,950 weight".** The plant's weights are 500+350+100+50 = 1,000, so PROD1 gets half of eight
    engines, not a quarter. Fixed here (the sentence now says 1,000 and half).
-8. **M3.1 — the heat map is not renderable in the CLI.** `report WLM_SUMMARY` was refused (no intervals before
+8. **M3.warm — the heat map is not renderable in the CLI.** `report WLM_SUMMARY` was refused (no intervals before
    06:00), `PI > 1 now` showed none, and `ack` passed the step without checking which row was picked. Filed as
-   **PT-29** (with T4.1's test bench and F6.1's SCRT report, which are also browser-only).
-9. **H4.1–H4.5 — the Thursday tool chapter asks for data it does not lend the tool for.** `SMF113` was on trial with
-   no step explaining it; Db2 accounting (SMF 101) needs `DB2_ACCT` (9.5 Insight, unaffordable at that point); "EDSA
+   **PT-29** (with T4.rules's test bench and F6.bill's SCRT report, which are also browser-only).
+9. **H4.db2…H4.cpumf — the Thursday tool chapter asks for data it does not lend the tool for.** `SMF113` was on trial with
+   no step explaining it; Db2 accounting (SMF 101) needs `DB2_ACCT` (14 Insight, against the 9.5 the intern had left); "EDSA
    at EDSALIM" never appears in `smf CICS`; and CF02's 1,367.7 µs sync service (75× CF01, 75 % busy all week) is
    never mentioned again. Filed as **PT-31**.
-10. **F4.2/F5.2 — "look, do not change" and "how much slack is left".** `batch` gives spans and stretch but no
+10. **F4.classes/F5.diag — "look, do not change" and "how much slack is left".** `batch` gives spans and stretch but no
     projected critical end, so "slack before six" is unanswerable from the CLI. Filed with **PT-29** (browser-only
     views) and **PT-31** (batch projection).
-11. **T3.5 — removing a cap.** `{"max":null,"min":null}` is refused; the way out is `{"group":null}`. Filed with
+11. **T3.group — removing a cap.** `{"max":null,"min":null}` is refused; the way out is `{"group":null}`. Filed with
     **PT-31** (a hint should name the shape).
-12. **T4.1 — the classification test bench is browser-only.** Filed as **PT-29**.
-13. **W3.2 — "if you had removed the cap at lunch…"** assumed the ride-it-out route; the intern took T4.3's
+12. **T4.rules — the classification test bench is browser-only.** Filed as **PT-29**.
+13. **W3.r4ha — "if you had removed the cap at lunch…"** assumed the ride-it-out route; the intern took T4.3's
     emergency route and had removed it. Fixed here (the sentence is now true whichever route was taken).
-14. **F6.1 — "…and the SCRT report".** `finance` prints products, peaks and charges; there is no SCRT report in the
+14. **F6.bill — "…and the SCRT report".** `finance` prints products, peaks and charges; there is no SCRT report in the
     CLI. Filed with **PT-29**.
-15. **M1.3 — "Five people care about this plant"** but `status` shows six (Payments). Fixed here.
+15. **M1.moods — "Five people care about this plant"** but `status` shows six (Payments). Fixed here.
 
 ## Suspected bugs found while playing
 
@@ -94,6 +96,7 @@ says so).
 ## Method note
 
 The intern played with the rules in the brief: no reading `src/content/prologue/`, `src/game/tutor/`, `src/sim/`,
-`tests/`, `docs/prologue-design.md` or scenario files; `docs/agents.md`, the Codex and the CLI's own output only.
+`tests/`, `docs/prologue-design.md` or scenario files; `docs/agents.md`, `src/game/wlmEdit.ts` (for edit shapes, as
+the player briefs allow), the Codex and the CLI's own output only.
 The 0-hint run is the useful signal: a step that needed a hint would have been recorded, and none did — the losses
 were tooling gaps and wrong words, not missing hints.

@@ -122,6 +122,7 @@ npm run -s play -- runs/p.json tutor                            # Ruth's current
 npm run -s play -- runs/p.json tutor ack                        # the Next button: read or done
 npm run -s play -- runs/p.json tutor hint                       # ask Ruth for the hint
 npm run -s play -- runs/p.json tutor note tab inbox             # "I opened this tab" (the CLI cannot see a browser)
+npm run -s play -- runs/p.json whatif "no extra changes"        # the what-if, in the briefing: the day with and without the plan
 ```
 
 Tab ids are `inbox`, `console`, `reports`, `analytics`, `monitor`, `changes`, `finance` and `codex`. Steps with a

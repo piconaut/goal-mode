@@ -139,6 +139,8 @@ describe('headless play interface', () => {
     expect(r.ok).toBe(false);
     expect(r.text).toMatch(/Unknown command "nonsense"/);
     expect(r.file.log).toHaveLength(1);
+    expect(applyPlayCommand(f, null as unknown as PlayCommand).ok).toBe(false);
+    expect(applyPlayCommand(f, 42 as unknown as PlayCommand).ok).toBe(false);
   });
 
   it('the what-if runs the day twice, costs its hour and Insight, and refuses outside a briefing', () => {
