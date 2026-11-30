@@ -56,6 +56,8 @@ describe('Wednesday and Thursday, do nothing (PRO-05)', () => {
       expect.objectContaining({ card: 'CAMPAIGN', day: 1, at: '11:00' }),
       expect.objectContaining({ card: 'POWER_CAP', day: 2, at: '12:00' }),
       expect.objectContaining({ card: 'CICS_SOS', day: 3, at: '10:00' }),
+      expect.objectContaining({ card: 'RUNAWAY', day: 4, at: '09:30' }),
+      expect.objectContaining({ card: 'JOB_ABEND', day: 4, at: '01:40' }),
     ]);
   });
 
@@ -108,11 +110,12 @@ describe('the reference route through Wednesday and Thursday (PRO-05)', () => {
       day = run.day;
     }
     expect(day).toBe(4);
-    // Every scripted change is either done or skipped for a stated reason; nothing was left hanging.
-    expect(chapter).toBe('THU');
+    // Every scripted change is either done or skipped for a stated reason; nothing was left hanging. PRO-06's log
+    // plays Friday and ends at the handover, in the review after the month closed.
+    expect(chapter).toBe('FRI');
     const r = replayToChapter(PROLOGUE_REFERENCE, null).run;
     const skipped = r.tutor!.done.filter((d) => d.startsWith('skipped:')).sort();
-    expect(skipped).toEqual(['skipped:H1.undo', 'skipped:H3.undo', 'skipped:W1.fix', 'skipped:W1.raise'].sort());
+    expect(skipped).toEqual(['skipped:F1.undo', 'skipped:H1.undo', 'skipped:H3.undo', 'skipped:W1.fix', 'skipped:W1.raise'].sort());
     for (const [d, h] of Object.entries(minutes)) expect(h, `day ${d}`).toBeGreaterThanOrEqual(2);
 
     const def = r.sim.wlm.definition;
@@ -422,7 +425,8 @@ function playRoute(route: Route): RunState {
         break;
       }
       case 'H5.file': send({ kind: 'RCA', incidentId: day3().id, mechanism: 'THREAD_LIMIT', trigger: 'APPLICATION_ERROR', evidenceIds: r.pins.map((p) => p.id) }); break;
-      case 'H5.draft': send({ kind: 'DRAFT', optionId: null }); break;
+      // The draft is the Wednesday/Thursday route's last entry: PRO-06 owns Friday, so the route stops here.
+      case 'H5.draft': send({ kind: 'DRAFT', optionId: null }); return r;
       default:
         if (cur.step.done.id === 'ack') send({ kind: 'TUTOR_ACK' });
         else throw new Error(`no route action for ${id}`);

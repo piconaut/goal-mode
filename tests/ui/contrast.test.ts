@@ -28,6 +28,7 @@ const themes: Record<string, Record<string, string>> = {
   dark,
   light: { ...dark, ...tokens(":root[data-theme='light']") },
   '3270': { ...dark, ...tokens(":root[data-theme='3270']") },
+  amber: { ...dark, ...tokens(":root[data-theme='amber']") },
 };
 
 describe('theme contrast', () => {

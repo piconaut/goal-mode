@@ -485,7 +485,7 @@ function endDay(run: RunState, scenario: Scenario, content: GameContent): RunSta
     trust.Regulator = clampTrust(trust.Regulator! - 20);
     const hurt = r.batchMissFacet ?? 'Retail';
     if (hurt in trust) trust[hurt] = clampTrust(trust[hurt]! - 4);
-    r = msg(r, 'Regulator', 'Batch deadline missed', 'Critical batch did not complete on time. A second consecutive miss will trigger a formal review.');
+    r = msg(r, 'Regulator', 'Batch deadline missed', inPrologue(r, content) ? 'Critical batch did not complete on time.' : 'Critical batch did not complete on time. A second consecutive miss will trigger a formal review.');
     r = batchMissIncident(r, scenario, night, (trustBefore.Regulator! - trust.Regulator!) + (hurt in trust ? trustBefore[hurt]! - trust[hurt]! : 0), content);
   } else if (night) {
     trust.Regulator = clampTrust(trust.Regulator! + 1);
@@ -575,7 +575,12 @@ function endDay(run: RunState, scenario: Scenario, content: GameContent): RunSta
   if (!endReason && !inPrologue(r, content) && (overall <= 0 || facetsOf(r).some((f) => r.trust[f]! <= 0))) endReason = 'Trust collapsed: you have been reassigned to the printer fleet.';
   if (!endReason && !inPrologue(r, content) && consecutive >= 2) endReason = 'Two consecutive batch deadline misses: the regulator has opened a formal review.';
   if (endReason) return { ...r, phase: 'GAMEOVER', endReason };
-  if (day >= r.maxDays - 1 && r.endlessFromDay === undefined) return { ...r, phase: 'VICTORY', endReason: 'Quarter closed. You kept the bank running.' };
+  if (day >= r.maxDays - 1 && r.endlessFromDay === undefined)
+    return {
+      ...r,
+      phase: 'VICTORY',
+      endReason: inPrologue(r, content) ? (content.prologue?.end?.reason ?? 'The shadow week is over.') : 'Quarter closed. You kept the bank running.',
+    };
 
   const hid = wlmHidSlides(r, scenario, dayIncidents, report.piWorst);
   const strained = strainedClasses(r, scenario, dayIncidents, worstPiOfDay(r.sim.rmf.intervals, day, STRAIN.minEnded), r.reports.at(-2)?.piWorst);
@@ -589,7 +594,8 @@ function endDay(run: RunState, scenario: Scenario, content: GameContent): RunSta
  * drawing; a fresh quarter's capex arrives. The run ends only on a loss, and still counts as a victory.
  */
 export function continueEndless(run: RunState, content: GameContent): RunState {
-  if (run.phase !== 'VICTORY' || run.endlessFromDay !== undefined) return run;
+  // The shadow week hands over to Day 1; there is no endless prologue (design §5.5 F7: the new-run screen is next).
+  if (run.phase !== 'VICTORY' || run.endlessFromDay !== undefined || run.tutor) return run;
   let r: RunState = {
     ...run,
     endlessFromDay: run.day,

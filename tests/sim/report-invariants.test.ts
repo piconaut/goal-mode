@@ -6,6 +6,12 @@
 // and an identity whose feature a scenario lacks makes no comparison there. The last test fails if an identity
 // was exercised by no scenario at all.
 import { MIDWEST, SCENARIOS } from '../../src/content/scenarios';
+import { MIDWEST_PROLOGUE } from '../../src/content/prologue/game-prologue';
+import type { Scenario } from '../../src/sim/core/scenario';
+import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
+import { replayToChapter } from '../../src/game/tutor/replay';
+import { packOf } from '../../src/content/packs';
+import { newRun } from '../../src/game/run';
 import type { RmfInterval } from '../../src/sim/measure/rmf';
 import { Check, CONDITIONS, IDENTITIES } from '../helpers/reportIdentities';
 import { runReportScenario, type ReportRun } from '../helpers/reportRun';
@@ -13,10 +19,39 @@ import { runReportScenario, type ReportRun } from '../helpers/reportRun';
 const exercised: Record<string, string[]> = Object.fromEntries(IDENTITIES.map((i) => [i.id, []]));
 const reached: Record<string, string[]> = Object.fromEntries(Object.keys(CONDITIONS).map((k) => [k, []]));
 
-describe.each(Object.keys(SCENARIOS))('report invariants: %s', (id) => {
+/** The registry's scenarios, plus one extra fixture: the prologue reference week's end (design §11.5). It is not in
+ *  `SCENARIOS`, so goldens, bots, sweeps and the balance gate never see it (the prologue-list rule). */
+const FIXTURES: Record<string, { scenario: Scenario; seed: number; start?: () => ReturnType<typeof replayToChapter>['run'] }> = {
+  ...Object.fromEntries(Object.keys(SCENARIOS).map((id) => [id, { scenario: SCENARIOS[id]!, seed: 7 }])),
+  'prologue-reference': {
+    scenario: MIDWEST_PROLOGUE,
+    seed: PROLOGUE_REFERENCE.seed,
+    // The week's handover configuration on a fresh Day 1: the identities compare reports with a clean sim, and the
+    // handover state is exactly what the player starts Monday with (design §3.2, §11.5).
+    start: () => {
+      const pack = packOf('midwest-prologue');
+      const end = replayToChapter(PROLOGUE_REFERENCE, null).run;
+      // A fresh month: the seeded 1st–25th is the bill fixture's, not the report identities'.
+      const fresh = newRun(pack.scenario, { ...pack.game, startingCost: undefined }, PROLOGUE_REFERENCE.seed, PROLOGUE_REFERENCE.difficulty);
+      return {
+        ...fresh,
+        sim: {
+          ...fresh.sim,
+          config: end.sim.config,
+          wlm: { ...fresh.sim.wlm, definition: end.sim.wlm.definition },
+          routing: end.sim.routing,
+          ...(end.sim.routingPolicies ? { routingPolicies: end.sim.routingPolicies } : {}),
+        },
+      };
+    },
+  },
+};
+
+describe.each(Object.keys(FIXTURES))('report invariants: %s', (id) => {
   let run: ReportRun;
   beforeAll(() => {
-    run = runReportScenario(SCENARIOS[id]!);
+    const f = FIXTURES[id]!;
+    run = runReportScenario(f.scenario, f.seed, 16, f.start?.());
   }, 300_000);
 
   it('reaches the situations its configuration allows', () => {

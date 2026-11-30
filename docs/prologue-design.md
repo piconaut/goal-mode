@@ -494,6 +494,8 @@ month's bill; is handed over.
    off in weeks. You'll want one going by your second week." Booking one is optional; Ruth notes it would start on
    Monday under the player's name, and it isn't carried over (it falls under the handover back-out).
 5. Alerts: Ruth's own rule, "page me if a critical job abends", is already defined. Fatigue from night pages.
+   **(As built, PRO-06: the rules book starts empty, so the step presents the capability — "you can page yourself
+   when a critical job abends" — rather than an existing rule.)**
 
 **Beat F2, ~10:15, the runaway (solo).** The scripted `RUNAWAY` card starts at 09:30: one ad-hoc DDF query burns CPU
 for hours. Its zIIP-eligible time runs on PROD2's general CPs, because PROD2 has no zIIP online (F7, shown but not
@@ -509,7 +511,9 @@ tool; that one was in the wrong place"). Ruth: "This one's yours. I'm getting co
     day." It is accepted, and it falls under the handover back-out.
 - No step tells the player which. The beat completes when the incident closes or the player says they're done.
 
-**Beat F3, review of the day (before the night).** RCA #4, solo. Ruth comments only after the reply.
+**Beat F3, review of the day (before the night).** RCA #4, solo. Ruth comments only after the reply. **(As built,
+PRO-06: the game's RCA form exists only in the review, so F3 is the first of Saturday's review beats, after Friday's
+night; it still runs before F6 and F7 and Ruth still says nothing before the reply.)**
 
 **Beat F4, 18:00, the month-end night.** Steps:
 1. SMF 30 batch (on Ruth's licence): last night's critical path as a Gantt, initiator queue time vs elapsed. "Batch is
@@ -519,14 +523,16 @@ tool; that one was in the wrong place"). Ruth: "This one's yours. I'm getting co
 3. TSO and the team's own goal: "If TSO gets slow, everything we do takes longer." (PT-50.)
 
 **Beat F5, ~01:40, the abend.** The scripted `JOB_ABEND` card: a critical job abends. Ruth's alert pages; the pause is
-the page. Steps:
+the page. **(As built, PRO-06: the card starts at 01:40 and the beat opens at 01:50, so the page and the abended job
+exist when the player reads them.)** Steps:
 1. Operations log and batch window: which job, how much slack is left.
 2. Operations › restart the job. Ruth: "Find out why it abended before it abends again. Tonight, just restart it."
 3. Let the night run.
    - If the critical path still misses 06:00, a BATCH incident opens and the final review includes a fifth RCA
      (optional; Ruth shows the SMF 30 pins).
    - If it makes it, Ruth: "No incident is the best RCA."
-4. Automation: Ruth shows the rule "if job X abends, restart once" and its cost: it can misfire.
+4. Automation: Ruth shows the rule "if job X abends, restart once" and its cost: it can misfire. **(As built, PRO-06:
+   the rules book starts empty, so the step presents what a rule can do; the player is not made to define one.)**
 
 **Beat F6, the month closes.** In the final review (Saturday 06:00, after the month closed at midnight):
 1. Finance › Bills: the month's bill. It shows the peak R4HA, the hour that set it, the products, the total against
@@ -679,10 +685,15 @@ This keeps the fog-of-war spine of the main game intact.
 
 Only things that don't change the balance (user, 2026-11-25):
 - **50 career XP**, once, for finishing the prologue: about five played days on Normal. It is enough to show on the
-  career line, too small to move the unlock curve.
-- **Ruth's terminal**: an amber-phosphor screen theme beside the existing system, dark, light and 3270 themes.
-- **Ruth's pager**: an alert sound option beside the existing sounds.
-- Ruth's notebook in the Codex, and the Codex entries opened during the prologue.
+  career line, too small to move the unlock curve. **(As built, PRO-06: `CareerState.prologueXp` makes it once per
+  career; the week does not count in `runs` or `wins`, which are the main game's.)**
+- **Ruth's terminal**: an amber-phosphor screen theme beside the existing system, dark, light and 3270 themes. **(As
+  built: `data-theme='amber'`, offered in the cycle only once the week is finished, with the contrast test extended.)**
+- **Ruth's pager**: an alert sound option beside the existing sounds. **(As built: the sound toggle cycles off →
+  chime → pager once the week is finished; an older stored `on` still means the chime.)**
+- Ruth's notebook in the Codex, and the Codex entries opened during the prologue. **(As built: five pages, one per
+  chapter, discovered by `discover.prologue`; the Codex's own localStorage keeps every discovered entry, so the pages
+  stay after the week.)**
 - The day-1 corner tutorial stays as it is, for everyone (§14 decision 4).
 
 The theme and the sound are viewer preferences (like the existing theme and sound toggles), not run state.
@@ -769,7 +780,8 @@ checks this table against the step targets (§11.5), so coverage cannot silently
 - `game-prologue.ts`: the `midwest-prologue` scenario.
   - Midwest's sim scenario is reused as is (no copy, no edits) apart from the calendar start (§11.2).
   - Its `GameContent` (`defineGame`) has `events: []` (no deck), `story` for the inbox beats, a `prologue` flag and
-    `maxDays: 5`.
+    `maxDays: 6` (PRO-06: Friday's night is played inside day 4 and the review after it is Saturday 06:00, where F7
+    ends the week; the day count is only the fallback for a handover that is never taken).
   - It is registered in its own `PROLOGUE_SCENARIOS` map, not in `SCENARIOS`, so every tool that iterates `SCENARIOS`
     (goldens, bench, bots, sweeps, the balance gate) never sees it.
 - `flaw.ts`: the **starting commands** that install the prologue flaw: an `ACTIVATE_POLICY` of BASEPOL plus the
@@ -1045,6 +1057,39 @@ Tuning order:
   field; the view's footnote says so); H5 quotes the reply's "value is unremarkable"; and MXT and routing join the
   alternative playthroughs.
 - **Not yet:** PRO-06 adds Friday (F1's carried undos, the handover, rewards) and finishes the reference log.
+
+### 11.11 As built (PRO-06)
+
+- **Content.** `schedule.ts` adds `RUNAWAY` at Friday 09:30 (its own five hours) and `JOB_ABEND` at Friday's 01:40
+  (the night of day 4); `script.ts` adds chapter FRI: F1 at 06:00 (the carried undo, Ruth's five licences, the
+  what-if, the planner, Projects and the alert rule), F2 at 10:15, F4 at 18:00, F5 at 01:50, and F3/F6/F7 in the
+  review after the month closed. `rcaExpect.FRI` is the reference route's truth (CPU_PRIORITY / RUNAWAY_WORK,
+  accepting CPU_CAPACITY, ROUTING / POLICY).
+- **The review's beats.** Several review beats can share Saturday's 06:00; the command wrapper enters the next one
+  only when the current beat's steps are finished, so a jump cannot skip an open beat's steps.
+- **The end of the week.** F7's beat has `endRun`; when its last step completes the run is VICTORY with the
+  prologue's own title and reason (`PrologueRules.end`, "Production is yours") instead of "Quarter closed". The
+  Regulator's batch-miss message drops the "second consecutive miss will trigger a formal review" sentence in the
+  prologue, which cannot have a formal review.
+- **The handover note.** Entering F7 writes Ruth's note to the inbox: what she learned, the three habits, the
+  back-out list, and the two "never got round to" flaws (F6, F9). The list compares the run with the canonical Day 1
+  state (`initState` of the scenario) section by section (`backout.ts`); the WLM entry compares the policy's content
+  — classes, report classes, resource groups, subsystems, I/O priority management and the CICS region mode — not its
+  display name (an activation names it BASEPOL2, which is not a setting to back out). The reference week's
+  list is empty, so the note says "Nothing left in. Good."
+- **Rewards.** The week pays 50 career XP once (`CareerState.prologueXp`), does not count in `runs`/`wins`, and
+  unlocks Ruth's amber theme and pager sound, both viewer preferences gated on the existing prologue flag. A tutor
+  command can end the run, and the worker's frame loop stops on a non-live phase, so `settle` records the career at
+  the phase change itself. The end screen offers no endless continuation: the handover is the end.
+- **What-if.** The worker records `TUTOR_NOTE { kind: 'whatif' }` when the simulation runs, so F1's step completes
+  from the run rather than from a click the sim cannot see.
+- **Measured on seed 12 (the reference route).** The runaway opens a CARDAUTH incident in the 09:00 hour with
+  CPU_PRIORITY / RUNAWAY_WORK (the incident is dated to its hour; the card starts at 09:30); the abend stops one
+  critical job (STL009) at 01:40 and the restart clears it; the month's bill closes at Friday's midnight with the ZOS
+  peak at Friday 14:00 (1110 MSU, the runaway), above the seed's 1037. The reference route skips five steps for stated
+  reasons (W1's two repairs, H1/H3/F1's undos) and ends with the back-out list empty.
+- **Report invariants.** The suite gains a `prologue-reference` fixture: the handover configuration from the
+  reference week applied to a fresh Day 1, so the identities compare reports with a clean sim.
 
 ## 12. Realism
 

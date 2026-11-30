@@ -2,6 +2,7 @@
 
 import { difficultyOf, scenarioFor } from '../game/difficulty';
 import { replayToChapter } from '../game/tutor/replay';
+import { tutorNote } from '../game/tutor/engine';
 import { PROLOGUE_REFERENCE } from '../game/tutor/reference';
 import type { Command } from '../sim/core/commands';
 import { MIDWEST_GAME } from '../content/game-midwest';
@@ -38,7 +39,7 @@ import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../sim/core/units';
 import { goalText } from '../sim/wlm/goals';
 import { AUTO_SPEED, type FromWorker, type PendingPolicyView, type SmfData, type ToWorker } from './protocol';
 import { loadCareer, loadDesk, loadRun, saveCareer, saveRun, type DeskState } from './storage';
-import { EMPTY_CAREER, recordRun, runXp, setStartingPerk, type CareerState } from '../game/career';
+import { EMPTY_CAREER, PROLOGUE_XP, recordPrologue, recordRun, runXp, setStartingPerk, type CareerState } from '../game/career';
 import type { DayTrace, DayTraceCommand } from '../game/dayTrace';
 
 /** The run's scenario pack (sim scenario + game content). */
@@ -125,8 +126,12 @@ function returnFailed(before: RunState) {
 }
 
 function settle(out: { run: RunState; ok: boolean; message: string }) {
+  const was = run.phase;
   run = out.run;
   post({ type: 'RESULT', ok: out.ok, message: out.message });
+  // A tutor command can end the run (F7's handover): the frame loop stops on a non-live phase, so the phase-change
+  // autosave would never see this one.
+  if (run.phase !== was && (run.phase === 'VICTORY' || run.phase === 'GAMEOVER')) recordCareer();
 }
 
 /** Run a command of the shared layer (src/game/commands.ts) against the current run and pending policy. */
@@ -188,6 +193,16 @@ const postCareer = () => post({ type: 'CAREER', career, lastRunXp });
 /** Add a finished run to the career once (endless continuation and reloads never count it again). */
 function recordCareer() {
   if ((run.phase !== 'GAMEOVER' && run.phase !== 'VICTORY') || run.careerRecorded || !storageReady) return;
+  // The shadow week pays a flat, once-only reward (design §8.3) and is not a main-game run.
+  if (run.tutor) {
+    const { career: next, awarded } = recordPrologue(career);
+    career = next;
+    lastRunXp = awarded === PROLOGUE_XP ? awarded : 0;
+    run = { ...run, careerRecorded: true };
+    void saveCareer(career);
+    postCareer();
+    return;
+  }
   const rep = buildView(run, sc()).endReport;
   if (!rep) return;
   lastRunXp = runXp(rep, run.difficulty);
@@ -395,8 +410,10 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const out = command(m.type === 'TUTOR_ACK' ? { kind: 'TUTOR_ACK' } : m.type === 'TUTOR_HINT' ? { kind: 'TUTOR_HINT' } : { kind: 'TUTOR_NOTE', noteKind: m.kind, ref: m.ref });
       if (out.ok) trace(m.type === 'TUTOR_ACK' ? { cmd: 'tutor', action: 'ack' } : m.type === 'TUTOR_HINT' ? { cmd: 'tutor', action: 'hint' } : { cmd: 'tutor', action: 'note', noteKind: m.kind, ref: m.ref });
       // A note is quiet: the tab the player opened is its own feedback.
-      if (m.type === 'TUTOR_NOTE') run = out.run;
-      else settle(out);
+      if (m.type === 'TUTOR_NOTE') {
+        run = out.run;
+        if (run.phase === 'VICTORY' || run.phase === 'GAMEOVER') recordCareer();
+      } else settle(out);
       break;
     }
     case 'PROLOGUE_CHAPTER': {
@@ -517,6 +534,8 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
         break;
       }
       run = { ...run, hoursLeft: run.hoursLeft - INSIGHT.whatIfHours, insight: run.insight + INSIGHT.perWhatIf };
+      // The prologue's F1 waits for the run, not for the click (design §5.5): record the navigation, then simulate.
+      if (pack().game.prologue) run = tutorNote(run, pack().game.prologue!, 'whatif', m.label);
       whatIfToken++;
       whatIf = { token: whatIfToken, label: m.label, base: forkForWhatIf(run, pack().game, []), prop: forkForWhatIf(run, pack().game, m.commands), ticks: 0 };
       post({ type: 'WHATIF_PROGRESS', frac: 0 });

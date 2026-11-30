@@ -277,39 +277,8 @@ goldens, bench hashes, bots or sweeps. Each PR pastes `npm run compare -- --base
 Harbourline bench hashes, and keeps the prologue out of `SCENARIOS`. Mentor text that states z/OS behaviour follows the
 design doc's §12 (an existing SPEC or research.md citation, or a `zos-docs` check).
 
-### PRO-06 · Prologue Fri 30 and the handover; rewards
-`list: prologue · status: ready · priority: high · size: L · area: content`
-
-Design doc §5.5, §8.2, §8.3, §3.2.
-- **Friday:** `RUNAWAY` at 09:30 (solo, hint ladder, AIOps hypothesis) and `JOB_ABEND` at ~01:40 with Ruth's alert
-  and the automation rule.
-- **Ruth's licences (F1, design §8.2):** Capacity planner, What-if, Alerts, Automation and AIOps on for the day on
-  her cost centre; every tool bought or trialled that week goes at the handover, so Day 1 starts with 15 Insight and
-  nothing bought.
-- **The bill (F6):** read from the bill's own data. The peak is set by the week or held by the seed.
-- **The handover (F7):**
-  - the handover note, with the back-out list and the "never got round to" list naming only F6 and F9 (design §3.2,
-    so Story's Day 1 message stays consistent);
-  - Ruth's notebook in the Codex;
-  - the transition to the new-run screen;
-  - the end of the run: today the prologue ends in VICTORY with "Quarter closed. You kept the bank running." while the
-    Regulator mail still warns of a formal review that can't happen in it (review of PR #518, N4). Give the prologue
-    its own end text and no Regulator review warning.
-- **Rewards:** 50 career XP once (`src/content/career.ts`), Ruth's terminal (amber theme in `ThemeToggle` and
-  `styles.css`, passing the existing contrast checks) and Ruth's pager (an alert sound in `sound.ts`). The two
-  cosmetics are viewer preferences unlocked by finishing.
-
-Done when:
-- the full five-day reference playthrough ends with an empty back-out list and a bill;
-- the reference run joins the cross-report invariants (`tests/sim/report-invariants.test.ts`) as an extra fixture
-  (design §11.5);
-- the reference run's bill moves or holds the month's peak as design §8.4 says (§11.5);
-- the §9 coverage test passes for every tab and section;
-- the XP is awarded once;
-- a normal run started afterwards is identical to one started without the prologue (state hash at day 0).
-
 ### PRO-07 · Prologue playtests and fixes
-`list: prologue · status: blocked: after PRO-06 · priority: high · size: M · area: tooling`
+`list: prologue · status: ready · priority: high · size: M · area: tooling`
 
 - Add an intern persona brief: knows JCL and SDSF, never owned a WLM policy, experience of other platforms.
 - Play all five chapters headlessly with it, recording each step where it got lost.

@@ -239,6 +239,41 @@ export const CODEX: CodexEntry[] = [
     discover: { prologue: 1 },
   },
   {
+    id: 'ruth-notebook-wed',
+    title: "Ruth's notebook: Wednesday",
+    category: 'WLM',
+    body: 'Capacity and priority are different questions. Capacity is the machine being full: the CPC is saturated and nothing displaceable is running. Priority is someone else using the CPU the hurt work could have had: look at what runs at low importance before you buy an engine. A temporary fix is not a fix. Take it back out the moment the fault is over, or you become the next person\'s DDFLIMIT. And a failed change is information, not a disaster: read the reason, then submit it again.',
+    sources: [
+      { label: 'IBM, z/OS 3.1 RMF Report Analysis (SC34-2665-60), PDF p.97–99 (printed 57–59): Monitor III CPC, logical and physical utilisation and capping', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/erbb500_v3r1.pdf#page=97' },
+      { label: 'IBM, z/OS 3.1 MVS Planning: Workload Management (SC34-2662), PDF p.44 (printed 24): defined capacity and the four-hour rolling average', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieaw100_v3r1.pdf#page=44' },
+    ],
+    discover: { prologue: 2 },
+  },
+  {
+    id: 'ruth-notebook-thu',
+    title: "Ruth's notebook: Thursday",
+    category: 'Subsystems',
+    body: 'A region has a storage limit. When in-flight tasks no longer fit, CICS stops starting new ones, so they queue for a slot even though MXT would allow more: more slots do not help when it is storage that is short. MXT caps how many tasks run at once, and EDSA is where their storage lives, so lowering MXT also lowers what is in flight. A recycle buys clean storage, not a fix. And the busiest LCU is a scary number, not a cause: response, IOSQ and DISC tell you whether the disk is why the work is slow.',
+    sources: [
+      { label: 'IBM, CICS TS 6 Performance Guide, PDF p.73, 76, 78 (printed 65, 68, 70): SOS, DSALIM/EDSALIM and per-task storage', url: 'https://www.ibm.com/docs/en/SSJL4D_6.x/pdf/performance_pdf.pdf#page=73' },
+      { label: 'IBM, CICS TS 6 Performance Guide, PDF p.89 (printed 81): MXT limits concurrent user tasks (10–2000)', url: 'https://www.ibm.com/docs/en/SSGMCP_6.1.0/pdf/performance_pdf.pdf#page=89' },
+      { label: 'IBM, z/OS 3.1 RMF Report Analysis (SC34-2665-60), PDF p.401 (printed 361): Partition Data capping flags', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/erbb500_v3r1.pdf#page=401' },
+    ],
+    discover: { prologue: 3 },
+  },
+  {
+    id: 'ruth-notebook-fri',
+    title: "Ruth's notebook: Friday",
+    category: 'Capacity & cost',
+    body: 'A runaway query is a priority problem, not a capacity one: one piece of work took the CPs the rest of the work could have had, and the fix is the query or the policy, never the machine. Batch is a chain, as fast as its slowest link and its longest wait for an initiator, and month-end makes the chain longer. A page at night costs the team its sleep; automation is cheaper, and it can misfire. The month\'s bill is set by one hour: the peak four-hour rolling average, not the average. Read it from the bill itself.',
+    sources: [
+      { label: 'IBM, Db2 13 Command Reference, PDF p.185 (printed 169): -CANCEL THREAD', url: 'https://www.ibm.com/docs/en/SSEPEK_13.0.0/pdf/db2z_13_comrefbook.pdf#page=185' },
+      { label: 'IBM, z/OS 3.1 MVS System Management Facilities (SMF), PDF p.326–337 (printed 298–309): SMF 30 queue and elapsed times', url: 'https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/ieag200_v3r1.pdf#page=337' },
+      { label: 'IBM, SCRT (z/OS 3.2), PDF p.38 (printed 16) and PDF p.139 (printed 117): the peak hour and its hourly sums', url: 'https://www.ibm.com/docs/en/SSLTBW_3.2.0/pdf/e0zs100.pdf#page=38' },
+    ],
+    discover: { prologue: 4 },
+  },
+  {
     id: 'resource-groups',
     title: 'Resource groups (minimum and maximum)',
     category: 'WLM',

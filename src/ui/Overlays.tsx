@@ -74,7 +74,7 @@ export function Overlays({ v, game, open, setOpen }: { v: ViewModel; game: GameH
           {v.phase === 'REVIEW' && <Review v={v} game={game} investigate={() => setOpen(false)} />}
           {ended && (
             <>
-              <h2>{v.phase === 'VICTORY' ? 'Quarter closed' : v.endlessFromDay !== null ? 'Endless run over' : 'Run over'}</h2>
+              <h2>{v.phase === 'VICTORY' ? (v.tutor?.end?.title ?? 'Quarter closed') : v.endlessFromDay !== null ? 'Endless run over' : 'Run over'}</h2>
               <p>{v.endReason}</p>
               <p>
                 Final score <b>{v.score}</b> after {v.day + 1} days.
@@ -82,7 +82,7 @@ export function Overlays({ v, game, open, setOpen }: { v: ViewModel; game: GameH
               <CareerLine game={game} />
               {v.endReport && <EndReportView r={v.endReport} />}
               {v.endReport && <ShareBox v={v} r={v.endReport} />}
-              {v.phase === 'VICTORY' && v.endlessFromDay === null && (
+              {v.phase === 'VICTORY' && v.endlessFromDay === null && !v.tutor && (
                 <p>
                   <button className="primary" onClick={() => game.send({ type: 'CONTINUE_ENDLESS' })}>
                     Keep going (endless)

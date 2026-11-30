@@ -1,25 +1,79 @@
 // The handover's back-out list (PRO-02, docs/prologue-design.md §3.2, §11.2): the end-of-prologue configuration
 // against the canonical Day 1 state, one line per difference, in a fixed order. Day 1 starts from the canonical state
 // either way; the list is what makes that honest.
+import { initState } from '../../sim/core/init';
+import type { Scenario } from '../../sim/core/scenario';
+import type { ServiceDefinition } from '../../sim/wlm/types';
+import type { ProjectState } from '../projects';
 import type { RunState } from '../types';
 
-/** The configuration a handover covers, by section, in the order the list reads. */
-const SECTIONS: { label: string; of: (r: RunState) => unknown }[] = [
-  { label: 'WLM policy', of: (r) => r.sim.wlm.definition },
-  { label: 'Hardware', of: (r) => r.sim.config.cpcs },
-  { label: 'LPAR', of: (r) => r.sim.config.lpars },
-  { label: 'Capacity group', of: (r) => r.sim.config.capacityGroups },
-  { label: 'Coupling facility', of: (r) => r.sim.config.cfs },
-  { label: 'CF structure', of: (r) => r.sim.config.cfStructures },
-  { label: 'Db2', of: (r) => r.sim.config.db2 },
-  { label: 'CICS', of: (r) => r.sim.config.cics },
-  { label: 'Initiators', of: (r) => r.sim.config.jobClasses },
-  { label: 'DASD', of: (r) => r.sim.config.dasd },
-  { label: 'RMF interval', of: (r) => r.sim.config.rmfIntervalMin },
-  { label: 'Routing', of: (r) => r.sim.routing },
-  { label: 'Routing policy', of: (r) => r.sim.routingPolicies ?? {} },
-  { label: 'Project', of: (r) => r.projects },
+/** The configuration a handover covers: the end state against the canonical Day 1 values, by section, in the order
+ *  the list reads. */
+interface HandoverState {
+  cpcs: unknown;
+  lpars: unknown;
+  capacityGroups: unknown;
+  cfs: unknown;
+  cfStructures: unknown;
+  db2: unknown;
+  cics: unknown;
+  jobClasses: unknown;
+  dasd: unknown;
+  rmfIntervalMin: unknown;
+  wlm: unknown;
+  routing: unknown;
+  routingPolicies: unknown;
+  projects: unknown;
+}
+
+const SECTIONS: { label: string; of: (s: HandoverState) => unknown }[] = [
+  { label: 'WLM policy', of: (s) => s.wlm },
+  { label: 'Hardware', of: (s) => s.cpcs },
+  { label: 'LPAR', of: (s) => s.lpars },
+  { label: 'Capacity group', of: (s) => s.capacityGroups },
+  { label: 'Coupling facility', of: (s) => s.cfs },
+  { label: 'CF structure', of: (s) => s.cfStructures },
+  { label: 'Db2', of: (s) => s.db2 },
+  { label: 'CICS', of: (s) => s.cics },
+  { label: 'Initiators', of: (s) => s.jobClasses },
+  { label: 'DASD', of: (s) => s.dasd },
+  { label: 'RMF interval', of: (s) => s.rmfIntervalMin },
+  { label: 'Routing', of: (s) => s.routing },
+  { label: 'Routing policy', of: (s) => s.routingPolicies },
+  { label: 'Project', of: (s) => s.projects },
 ];
+
+/** The policy's configuration, without its display name: an activation gives the policy a new name (BASEPOL2), and a
+ *  name is not a setting the next shift has to back out. */
+const policyOf = (d: ServiceDefinition) => ({
+  classes: d.classes,
+  reportClasses: d.reportClasses,
+  resourceGroups: d.resourceGroups,
+  // The policy-wide settings besides its name: a player can change these from the editor too.
+  cicsRegionMode: d.cicsRegionMode ?? 'TRANSACTION',
+  ioPriorityManagement: d.ioPriorityManagement ?? true,
+  subsystems: d.subsystems,
+});
+
+/** The prologue run's configuration as the handover list reads it. */
+function ofRun(r: RunState): HandoverState {
+  return {
+    wlm: policyOf(r.sim.wlm.definition),
+    cpcs: r.sim.config.cpcs,
+    lpars: r.sim.config.lpars,
+    capacityGroups: r.sim.config.capacityGroups,
+    cfs: r.sim.config.cfs,
+    cfStructures: r.sim.config.cfStructures,
+    db2: r.sim.config.db2,
+    cics: r.sim.config.cics,
+    jobClasses: r.sim.config.jobClasses,
+    dasd: r.sim.config.dasd,
+    rmfIntervalMin: r.sim.config.rmfIntervalMin,
+    routing: r.sim.routing,
+    routingPolicies: r.sim.routingPolicies ?? {},
+    projects: r.projects,
+  };
+}
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const text = (x: unknown): string => (x === undefined || x === null ? 'none' : typeof x === 'object' ? JSON.stringify(x) : String(x));
@@ -54,9 +108,32 @@ function diff(path: string, a: unknown, b: unknown, out: string[]): void {
   out.push(`${path}: ${text(a)} → ${text(b)}`);
 }
 
+/** The canonical Day 1 state the list compares against: the scenario's own plant and policy, with no projects. */
+export function day1State(scenario: Scenario): HandoverState {
+  const sim = initState(0, scenario);
+  return {
+    wlm: policyOf(sim.wlm.definition),
+    cpcs: sim.config.cpcs,
+    lpars: sim.config.lpars,
+    capacityGroups: sim.config.capacityGroups,
+    cfs: sim.config.cfs,
+    cfStructures: sim.config.cfStructures,
+    db2: sim.config.db2,
+    cics: sim.config.cics,
+    jobClasses: sim.config.jobClasses,
+    dasd: sim.config.dasd,
+    rmfIntervalMin: sim.config.rmfIntervalMin,
+    routing: sim.routing,
+    routingPolicies: sim.routingPolicies ?? {},
+    projects: [] as ProjectState[],
+  };
+}
+
 /** One line per setting that differs from Day 1's, in section order. Empty when the run changed nothing. */
-export function backoutList(end: RunState, day1: RunState): string[] {
+export function backoutList(end: RunState, scenario: Scenario): string[] {
+  const day1 = day1State(scenario);
+  const now = ofRun(end);
   const out: string[] = [];
-  for (const s of SECTIONS) diff(s.label, s.of(day1), s.of(end), out);
+  for (const s of SECTIONS) diff(s.label, s.of(day1), s.of(now), out);
   return out;
 }

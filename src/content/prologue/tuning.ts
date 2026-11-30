@@ -33,3 +33,8 @@ export const CAMPAIGN_AT = { day: 1, at: '11:00', durationHours: 2 } as const;
 export const POWER_CAP_AT = { day: 2, at: '12:00' } as const;
 /** Thursday's CICS storage leak (§5.4 H2): the card's own four hours on the PROD2 AORs, from 10:00. */
 export const CICS_SOS_AT = { day: 3, at: '10:00' } as const;
+/** Friday's runaway (§5.5 F2): the card's own five hours, from 09:30; the beat opens at 10:15, when it is visible. */
+export const RUNAWAY_AT = { day: 4, at: '09:30' } as const;
+/** Friday night's critical job abend (§5.5 F5): 01:40 is after midnight, so it belongs to Friday's night (the card's
+ *  startHour 21:00–02:00); the beat opens at 01:50, once the page has happened. */
+export const JOB_ABEND_AT = { day: 4, at: '01:40' } as const;

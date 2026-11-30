@@ -34,6 +34,8 @@ export interface TutorView {
   } | null;
   finished: boolean;
   putBack: boolean;
+  /** The prologue's own end text, for the end screen (§5.5): the quarter is not a quarter. */
+  end: { title: string; reason: string } | null;
 }
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -67,5 +69,6 @@ export function tutorView(run: RunState, content: GameContent): TutorView | null
     },
     finished: run.phase === 'VICTORY' || (t.beat === beats.length - 1 && !s),
     putBack: putBackOffered(run, content),
+    end: rules.end ?? null,
   };
 }

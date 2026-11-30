@@ -105,6 +105,32 @@
   --sans: var(--mono);
   color-scheme: dark;
 }
+:root[data-theme='amber'] {
+  /* Ruth's terminal: amber phosphor on warm black (PRO-06, design §8.3). Text and status colours reach 4.5:1 on
+     every surface (tests/ui/contrast.test.ts). */
+  --bg: #140d02;
+  --panel: #1c1204;
+  --panel-2: #261806;
+  --border: #6b4a16;
+  --text: #ffc457;
+  --muted: #d79a3f;
+  --accent: #ffd98a;
+  --good: #9ad34f;
+  --warn: #ffcf3f;
+  --bad: #ff9a3c;
+  --crit: #ff5a5a;
+  --green-screen: #ffc457;
+  --green-bg: #140d02;
+  --series-1: #ffc457;
+  --series-2: #ff9a3c;
+  --series-3: #d79a3f;
+  --series-4: #ffcf3f;
+  --series-5: #ff5a5a;
+  --series-6: #9ad34f;
+  --series-7: #ffe6a8;
+  --series-8: #c77dff;
+  color-scheme: dark;
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; }
 button { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; cursor: pointer; }

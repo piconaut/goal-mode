@@ -8,7 +8,9 @@ import { hourOfText } from '../run/events';
 import type { RunState, TutorState } from '../types';
 import { holds } from './predicates';
 import { captureUndo } from './undo';
+import { handoverNote } from './handover';
 import { grantToolTrial } from '../tools';
+import { msg } from '../run/shared';
 
 export const newTutor = (): TutorState => ({
   chapter: 0, beat: -1, step: 0, done: [], hintsUsed: 0, hintRung: 0, refiles: {}, notes: [], undoBase: null, scriptedFailures: [], appliedTicks: {},
@@ -65,7 +67,9 @@ export function enterBeat(run: RunState, rules: PrologueRules, index: number): R
   const tutor: TutorState = { ...t, beat: index, step: 0, hintRung: 0, chapter: beats[index]!.chapter, done: [...t.done, ...rest, ...skipped], undoBase };
   // Ruth's licences for the beat (H4's SMF 113) go on before its steps, so a trial never depends on the player buying it.
   const lent = (beat.grantTools ?? []).reduce((r, id) => grantToolTrial(r, id), run);
-  return progressTutor({ ...lent, tutor }, rules);
+  // The handover's note is written when its beat opens, so the player reads it, not a summary of it (§5.5 F7).
+  const noted = beat.handover ? msg(lent, 'Ruth', 'Handover notes', handoverNote(lent)) : lent;
+  return progressTutor({ ...noted, tutor }, rules);
 }
 
 /** Complete the current beat's steps while their predicates hold; skip a step whose precondition does not hold *as it
@@ -91,7 +95,12 @@ export function progressTutor(run: RunState, rules: PrologueRules): RunState {
     if (fresh) t = { ...t, enteredStep: s.id };
     break;
   }
-  return t === run.tutor ? run : { ...run, tutor: t };
+  const next = t === run.tutor ? run : { ...run, tutor: t };
+  // The handover ends the shadow week when its last step completes (§5.5 F7): the run becomes the VICTORY the end
+  // screen shows, and the worker records the career reward once.
+  if (beat.endRun && t.step >= beat.steps.length && next.phase !== 'VICTORY')
+    return { ...next, phase: 'VICTORY', endReason: rules.end?.reason ?? 'The shadow week is over.' };
+  return next;
 }
 
 /** Next (a read-only step) or Skip step: the current step completes, skipped unless it waits for Next. */

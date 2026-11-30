@@ -263,6 +263,8 @@ describe('the script covers Monday and Tuesday (§9)', () => {
       expect.objectContaining({ card: 'CAMPAIGN', day: 1, at: '11:00' }),
       expect.objectContaining({ card: 'POWER_CAP', day: 2, at: '12:00' }),
       expect.objectContaining({ card: 'CICS_SOS', day: 3, at: '10:00' }),
+      expect.objectContaining({ card: 'RUNAWAY', day: 4, at: '09:30' }),
+      expect.objectContaining({ card: 'JOB_ABEND', day: 4, at: '01:40' }),
     ]);
     expect(PACKS['midwest-prologue']).toBeUndefined();
     // The starting policy is BASEPOL plus the group: nothing else moved.
