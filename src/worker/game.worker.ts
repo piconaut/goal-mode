@@ -410,9 +410,10 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
       const out = command(m.type === 'TUTOR_ACK' ? { kind: 'TUTOR_ACK' } : m.type === 'TUTOR_HINT' ? { kind: 'TUTOR_HINT' } : { kind: 'TUTOR_NOTE', noteKind: m.kind, ref: m.ref });
       if (out.ok) trace(m.type === 'TUTOR_ACK' ? { cmd: 'tutor', action: 'ack' } : m.type === 'TUTOR_HINT' ? { cmd: 'tutor', action: 'hint' } : { cmd: 'tutor', action: 'note', noteKind: m.kind, ref: m.ref });
       // A note is quiet: the tab the player opened is its own feedback.
-      if (m.type === 'TUTOR_NOTE') run = out.run;
-      if (m.type === 'TUTOR_NOTE' && (run.phase === 'VICTORY' || run.phase === 'GAMEOVER')) recordCareer();
-      else settle(out);
+      if (m.type === 'TUTOR_NOTE') {
+        run = out.run;
+        if (run.phase === 'VICTORY' || run.phase === 'GAMEOVER') recordCareer();
+      } else settle(out);
       break;
     }
     case 'PROLOGUE_CHAPTER': {
