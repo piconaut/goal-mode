@@ -27,7 +27,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
 
-  # Unit, realism and golden tests, in two shards on separate runners (Vitest --shard splits the files by path hash).
+  # Unit, realism and golden tests, in two shards on separate runners. --shard splits the files by their recorded
+  # durations (tests/shard-weights.json, tests/setup/shardSequencer.ts), so the shards finish together.
   # A behaviour change must commit regenerated goldens.
   test-shard:
     runs-on: ubuntu-latest

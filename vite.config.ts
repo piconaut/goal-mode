@@ -1,3 +1,4 @@
+import ShardSequencer from './tests/setup/shardSequencer';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { readFile } from 'node:fs/promises';
@@ -34,6 +35,8 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     // One replay of the prologue's reference week per run, shared by the files that need it (CL-66).
     globalSetup: ['tests/setup/prologueCache.ts'],
+    // --shard splits by recorded file durations, not path hash, so CI's parallel shards finish together.
+    sequence: { sequencer: ShardSequencer },
     globals: true,
     testTimeout: 30_000,
     // beforeAll hooks that play several sim hours (evidence, storageJobWmPins) take ~3 s alone and can exceed the

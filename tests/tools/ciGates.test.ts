@@ -4,6 +4,7 @@ import { checkBands, parseSweepCsv } from '../../tools/ci/balanceGate';
 import { DEFAULT_ARGS, planSweep } from '../../tools/ci/sweepPlan';
 import { FULL_RUN_SHARDS, SUITES, planTest } from '../../tools/ci/testPlan';
 import { mergeReports, summarize, type VitestJson } from '../../tools/ci/testReport';
+import { balanceShards, weightsFromReports } from '../../tools/ci/shardBalance';
 
 describe('behaviourNote', () => {
   it('returns the section text up to the next heading', () => {
@@ -219,5 +220,30 @@ describe('remote test report, merged from shards', () => {
     expect(mergeReports([shard('/w/a.test.ts', 3), null])).toBeNull();
     expect(mergeReports([])).toBeNull();
     expect(summarize(mergeReports([shard('/w/a.test.ts', 3), null])).ok).toBe(false);
+  });
+});
+
+describe('test shards balanced by duration', () => {
+  const w = { 'tests/a.test.ts': 100, 'tests/b.test.ts': 60, 'tests/c.test.ts': 50, 'tests/d.test.ts': 10 };
+
+  it('puts every file in exactly one shard, heaviest first to the lightest shard', () => {
+    const files = Object.keys(w).reverse();
+    const s = balanceShards(files, w, 2);
+    expect(s).toEqual([['tests/a.test.ts', 'tests/d.test.ts'], ['tests/b.test.ts', 'tests/c.test.ts']]);
+    expect(s.flat().sort()).toEqual([...files].sort());
+    // The same split whatever order the files arrive in: every shard job must agree.
+    expect(balanceShards([...files].reverse(), w, 2)).toEqual(s);
+  });
+
+  it('weighs a file with no recorded time as the median, so new files still run', () => {
+    const s = balanceShards([...Object.keys(w), 'tests/new.test.ts'], w, 2);
+    expect(s.flat()).toContain('tests/new.test.ts');
+    expect(s.flat()).toHaveLength(5);
+    expect(balanceShards(['tests/x.test.ts', 'tests/y.test.ts'], {}, 3)).toEqual([['tests/x.test.ts'], ['tests/y.test.ts'], []]);
+  });
+
+  it('reads whole seconds per file from Vitest JSON reports, relative to the checkout', () => {
+    const r = { testResults: [{ name: '/w/tests/b.test.ts', startTime: 1000, endTime: 62_600 }, { name: '/w/tests/a.test.ts', startTime: 0, endTime: 200 }, { name: '/w/tests/x.test.ts' }] };
+    expect(weightsFromReports([r], '/w')).toEqual({ 'tests/a.test.ts': 1, 'tests/b.test.ts': 62 });
   });
 });
