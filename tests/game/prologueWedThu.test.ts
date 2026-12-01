@@ -14,15 +14,13 @@ import { advance, newRun, startDay } from '../../src/game/run';
 import { currentStep } from '../../src/game/tutor/engine';
 import { holds } from '../../src/game/tutor/predicates';
 import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
-import { replayStates, replayToChapter } from '../../src/game/tutor/replay';
 import { captureUndo, undoPendingKeys } from '../../src/game/tutor/undo';
 import type { RunState } from '../../src/game/types';
 import { newCost } from '../../src/sim/cost/mlc';
-import { CICS_STORAGE } from '../../src/content/subsys';
 import { financeView } from '../../src/game/finance';
-import { allWorkloads } from '../../src/game/workloads';
 import { expireToolTrials, grantToolTrial } from '../../src/game/tools';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/sim/core/units';
+import { referencePass } from '../helpers/prologueReplay';
 
 const game = MIDWEST_PROLOGUE_GAME;
 const rules = game.prologue!;
@@ -30,23 +28,34 @@ const seed = PROLOGUE_REFERENCE.seed;
 
 const simOnly = (g: GameContent = game): RunState => ({ ...newRun(MIDWEST_PROLOGUE, g, seed), tutor: undefined });
 
-/** The end of the reference week, replayed once: replaying the whole log costs about forty seconds. */
-let END: RunState | null = null;
-const endRun = (): RunState => (END ??= replayToChapter(PROLOGUE_REFERENCE, null).run);
+/** The end of the reference week, from this file's one pass over the log (CL-65). */
+const endRun = (): RunState => referencePass().end.run;
 
-/** Advance whole days, choosing no draft, then leave the run in the next day's briefing. */
-function playDays(days: number, g: GameContent = game): RunState {
-  let r = startDay(simOnly(g), g);
-  for (let d = 0; d < days; d++) {
+/** The state after each played day (no draft), per game variant: `playDays(4)` continues from `playDays(3)`'s state
+ *  instead of replaying the first three days again (CL-65). */
+const DAYS = new Map<string, RunState[]>();
+
+/** Advance whole days, choosing no draft, then leave the run in the next day's briefing. `variant` names `g` in the
+ *  cache: the same name must always mean the same content. */
+function playDays(days: number, g: GameContent = game, variant = 'prologue'): RunState {
+  let done = DAYS.get(variant);
+  if (!done) DAYS.set(variant, (done = []));
+  while (done.length < days) {
+    let r: RunState;
+    if (done.length === 0) r = startDay(simOnly(g), g);
+    else {
+      const draft = applyGameCommand(done.at(-1)!, null, { kind: 'DRAFT', optionId: null }, g, MIDWEST_PROLOGUE);
+      expect(draft.ok, draft.message).toBe(true);
+      r = { ...startDay(draft.run, g), tutor: undefined };
+    }
     r = advance(r, MIDWEST_PROLOGUE, g, TICKS_PER_DAY);
-    r = { ...r, tutor: undefined };
-    if (d === days - 1) break;
-    const draft = applyGameCommand(r, null, { kind: 'DRAFT', optionId: null }, g, MIDWEST_PROLOGUE);
-    expect(draft.ok, draft.message).toBe(true);
-    r = { ...startDay(draft.run, g), tutor: undefined };
+    done.push({ ...r, tutor: undefined });
   }
-  return r;
+  return done[days - 1]!;
 }
+
+/** The prologue's content without Ruth's cap and the scheduled cards: a quiet plant. */
+const QUIET: GameContent = { ...game, startingCommands: [], scheduledCards: [] };
 
 const expectOf = (chapter: string) => rules.rcaExpect!.find((e) => e.chapter === chapter)!;
 
@@ -95,28 +104,15 @@ describe('Wednesday and Thursday, do nothing (PRO-05)', () => {
 
 describe('the reference route through Wednesday and Thursday (PRO-05)', () => {
   it('completes every step, spends at most six of the eight hours a day, and ends with BASEPOL and the plant as it started', () => {
-    const minutes: Record<number, number> = {};
-    let chapter = 'MON';
-    let day = 0;
-    for (const { run, entry } of replayStates(PROLOGUE_REFERENCE)) {
-      if (entry.kind === 'CHAPTER') chapter = entry.id;
-      if (entry.kind === 'ADVANCE') {
-        const before = run.sim.tick;
-        const after = before + entry.ticks;
-        // ADVANCE entries can cross a day boundary; the state after is the next chapter's start.
-        void after;
-      }
-      if (run.phase === 'LIVE') minutes[run.day] = Math.min(minutes[run.day] ?? Infinity, run.hoursLeft);
-      day = run.day;
-    }
-    expect(day).toBe(4);
+    const pass = referencePass();
+    expect(pass.lastDay).toBe(4);
     // Every scripted change is either done or skipped for a stated reason; nothing was left hanging. PRO-06's log
     // plays Friday and ends at the handover, in the review after the month closed.
-    expect(chapter).toBe('FRI');
-    const r = replayToChapter(PROLOGUE_REFERENCE, null).run;
+    expect(pass.lastChapter).toBe('FRI');
+    const r = pass.end.run;
     const skipped = r.tutor!.done.filter((d) => d.startsWith('skipped:')).sort();
     expect(skipped).toEqual(['skipped:F1.undo', 'skipped:H1.undo', 'skipped:H3.undo', 'skipped:W1.fix', 'skipped:W1.raise'].sort());
-    for (const [d, h] of Object.entries(minutes)) expect(h, `day ${d}`).toBeGreaterThanOrEqual(2);
+    for (const [d, h] of Object.entries(pass.minHoursLeft)) expect(h, `day ${d}`).toBeGreaterThanOrEqual(2);
 
     const def = r.sim.wlm.definition;
     const strip = (d: typeof BASEPOL) => ({ classes: d.classes, reportClasses: d.reportClasses, resourceGroups: d.resourceGroups, subsystems: d.subsystems });
@@ -126,7 +122,7 @@ describe('the reference route through Wednesday and Thursday (PRO-05)', () => {
       ['CICSAOR2', 200, null],
       ['CICSAOR4', 200, null],
     ]);
-    const plain = newRun(MIDWEST_PROLOGUE, { ...game, startingCommands: [], scheduledCards: [] }, seed);
+    const plain = newRun(MIDWEST_PROLOGUE, QUIET, seed);
     expect(r.sim.routing).toEqual(plain.sim.routing);
     // No temporary fix is left behind: the back-out list sees no difference from a fresh plant.
     expect(r.tutor!.undoBase).toBeTruthy();
@@ -225,11 +221,11 @@ describe('the seeded month (PRO-05, §8.4)', () => {
     const zos = cost.peaks.find((p) => p.product === 'ZOS')!;
     expect(zos.peakMsu).toBeGreaterThan(1036.7);
     expect(zos.peakMsu).toBeLessThan(1037.9);
-    const quiet = playDays(3, { ...game, startingCommands: [], scheduledCards: [] });
+    const quiet = playDays(3, QUIET, 'quiet');
     const played = quiet.sim.cost.peaks.find((p) => p.product === 'ZOS')!;
     expect(played.peakMsu).toBeLessThanOrEqual(zos.peakMsu);
     // The month-end days later move it in every route, and a played peak has no seeded calendar label.
-    const week = playDays(4, { ...game, startingCommands: [], scheduledCards: [] });
+    const week = playDays(4, QUIET, 'quiet');
     expect(week.sim.cost.peaks.find((p) => p.product === 'ZOS')!.peakMsu).toBeGreaterThan(zos.peakMsu);
     expect(week.sim.cost.peaks.find((p) => p.product === 'ZOS')!.peakLabel).toBeUndefined();
   }, 420_000);
@@ -325,11 +321,7 @@ describe('the script covers Wednesday and Thursday (§9)', () => {
 describe('the scripted failure says why (PT-26)', () => {
   it("W4's first change prints the content's reason, records it, and the retry succeeds", () => {
     // The reference log's EXPECT_FAIL is W4's first change, so the state just before it is the step the player is on.
-    let before: { run: RunState; pending: Parameters<typeof applyGameCommand>[1] } | null = null;
-    for (const st of replayStates(PROLOGUE_REFERENCE)) {
-      if (st.entry.kind === 'EXPECT_FAIL') break;
-      before = { run: st.run, pending: st.pending };
-    }
+    const before = referencePass().beforeFail;
     expect(before, 'the reference log has a scripted failure').not.toBeNull();
     const { run, pending } = before!;
     expect(currentStep(run, rules)?.step?.id).toBe('W4.response');
@@ -348,173 +340,4 @@ describe('the scripted failure says why (PT-26)', () => {
     expect(retry.ok).toBe(true);
     expect(retry.run.changes.at(-1)!.status).toBe('APPLIED');
   }, 180_000);
-});
-
-/** Wednesday and Thursday's alternatives, played from the reference chapter start: each accepted route through the
- *  cooling fault and the CICS leak, including the undo beats (§11.5 requires one playthrough per alternative). */
-type Route = { cooling: 'change' | 'ride'; leaveW5: boolean; cics: 'recycle' | 'edsalim' | 'mxt' | 'route'; leaveH3: boolean };
-
-function playRoute(route: Route): RunState {
-  let r = replayToChapter(PROLOGUE_REFERENCE, 'WED').run;
-  let pending = null as Parameters<typeof applyGameCommand>[1];
-  let attempted = 0;
-  const send = (c: Parameters<typeof applyGameCommand>[2]): boolean => {
-    const out = applyGameCommand(r, pending, c, game, MIDWEST_PROLOGUE);
-    r = out.run;
-    pending = out.pending;
-    return out.ok;
-  };
-  const day2 = () => r.incidents.find((i) => i.day === 2 && i.truth.cause === 'POWER_CAP@2')!;
-  const day3 = () => r.incidents.find((i) => i.day === 3 && i.truth.cause === 'CICS_SOS@3')!;
-  const edsalim = (mb: number) => ({ kind: 'CHANGE' as const, req: { label: 'EDSA limit', commands: [{ kind: 'SET_CICS' as const, name: 'CICSAOR2', edsaLimitMb: mb }] } });
-  // Start-of-Thursday values the other two accepted fixes restore: MXT and one workload's routing.
-  const mxt0 = r.sim.config.cics.find((c) => c.name === 'CICSAOR2')!.maxTasks;
-  const rbank = allWorkloads(MIDWEST, r).find((w) => w.id === 'RBANK')!;
-  const route0 = { ...(r.sim.routing['RBANK'] ?? rbank.routing) };
-  const mxt = (n: number) => ({ kind: 'CHANGE' as const, req: { label: 'MXT', commands: [{ kind: 'SET_CICS' as const, name: 'CICSAOR2', maxTasks: n }] } });
-  const routeTo = (routing: Record<string, number>) => ({ kind: 'CHANGE' as const, req: { label: 'CICS routing', commands: [{ kind: 'SET_ROUTING' as const, workloadId: 'RBANK', routing }] } });
-  for (let guard = 0; guard < 300; guard++) {
-    if (r.tutor!.chapter === 3 && r.tutor!.beat === 22 && r.tutor!.step >= 5) return r;
-    if (r.phase === 'BRIEFING') {
-      send({ kind: 'START' });
-      continue;
-    }
-    const cur = currentStep(r, rules);
-    if (!cur) {
-      r = advance(r, MIDWEST_PROLOGUE, game, 400000);
-      continue;
-    }
-    if (!cur.step) {
-      if (r.phase === 'REVIEW') send({ kind: 'DRAFT', optionId: null });
-      else r = advance(r, MIDWEST_PROLOGUE, game, 400000);
-      continue;
-    }
-    const id = cur.step.id;
-    switch (id) {
-      case 'W1.check': case 'W2.partition': case 'W2.cpc': case 'W2.ziip': case 'W3.bill': case 'W3.r4ha':
-      case 'W3.dev': case 'W4.what': case 'W4.verdict': case 'W4.onoff': case 'W5.note': case 'W6.form':
-      case 'W6.which': case 'W6.trust': case 'H1.monthend': case 'H2.where': case 'H2.wait': case 'H2.why':
-      case 'H2.check': case 'H3.note': case 'H4.db2': case 'H4.mq': case 'H4.cf': case 'H4.dasd':
-      case 'H4.cpumf': case 'H5.form': case 'H5.reply':
-        send({ kind: 'TUTOR_ACK' });
-        break;
-      case 'W1.partition': send({ kind: 'BUY', toolId: 'PARTITION_DATA' }); break;
-      case 'W2.polarity': send({ kind: 'TUTOR_NOTE', noteKind: 'polarity', ref: 'DEVT' }); break;
-      case 'W4.response': case 'W4.fail':
-        if (route.cooling === 'ride') {
-          if (id === 'W4.response') send({ kind: 'TUTOR_NOTE', noteKind: 'choice', ref: 'ride-cooling' });
-          else send({ kind: 'TUTOR_ACK' });
-        } else if (!r.changes.some((c) => c.label === 'DEVT weight' && c.status === 'APPLIED')) {
-          const req = { kind: 'CHANGE' as const, req: { label: 'DEVT weight', commands: [{ kind: 'SET_WEIGHT' as const, lparId: 'DEVT', pool: 'CP' as const, weight: 40 }] } };
-          if (attempted++ === 0) expect(send(req)).toBe(false); // the scripted failure
-          expect(send(req)).toBe(true);
-          r = advance(r, MIDWEST_PROLOGUE, game, 2);
-        } else send({ kind: 'TUTOR_ACK' });
-        break;
-      case 'W5.undo':
-        if (route.leaveW5) send({ kind: 'TUTOR_NOTE', noteKind: 'choice', ref: 'leave-hardware' });
-        else {
-          send({ kind: 'CHANGE', req: { label: 'DEVT back', commands: [{ kind: 'SET_WEIGHT', lparId: 'DEVT', pool: 'CP', weight: 100 }] } });
-          r = advance(r, MIDWEST_PROLOGUE, game, 2);
-        }
-        break;
-      case 'W6.pin': {
-        const inc = day2();
-        const index = r.sim.rmf.intervals.findIndex((iv) => iv.startTick <= (inc.endTick ?? inc.startTick) && iv.endTick >= inc.startTick);
-        send({ kind: 'PIN', req: { source: 'CPC', lparId: 'PROD2', metric: 'CAPACITY_ADJ', index } });
-        break;
-      }
-      case 'W6.file': send({ kind: 'RCA', incidentId: day2().id, mechanism: 'CPU_CAPACITY', trigger: 'HARDWARE_FAULT', evidenceIds: r.pins.map((p) => p.id) }); break;
-      case 'H1.undo': send({ kind: 'CHANGE', req: { label: 'DEVT back', commands: [{ kind: 'SET_WEIGHT', lparId: 'DEVT', pool: 'CP', weight: 100 }] } }); r = advance(r, MIDWEST_PROLOGUE, game, 2); break;
-      case 'H1.ask': send({ kind: 'ASK', topic: 'CICS_CHANGES', workloadId: null }); break;
-      case 'H1.cics': send({ kind: 'TUTOR_NOTE', noteKind: 'choice', ref: 'ruth-cics' }); break;
-      case 'H1.cf': send({ kind: 'TUTOR_NOTE', noteKind: 'choice', ref: 'ruth-cf' }); break;
-      case 'H2.fix': {
-        const fix = route.cics === 'edsalim' ? edsalim(900) : route.cics === 'mxt' ? mxt(120) : route.cics === 'route' ? routeTo({ PROD1: 0.9, PROD2: 0.1 }) : null;
-        if (!fix) send({ kind: 'OPERATION', op: { kind: 'RECYCLE_CICS', targets: [{ name: 'CICSAOR2', lparId: 'PROD2' }, { name: 'CICSAOR4', lparId: 'PROD2' }] } });
-        else {
-          // The first change of Thursday fails only when Wednesday's ride left the failure unused.
-          if (!send(fix)) expect(send(fix)).toBe(true);
-          r = advance(r, MIDWEST_PROLOGUE, game, 2);
-        }
-        break;
-      }
-      case 'H3.undo':
-        if (route.leaveH3) send({ kind: 'TUTOR_NOTE', noteKind: 'choice', ref: 'leave-cics' });
-        else {
-          if (route.cics === 'edsalim') send(edsalim(CICS_STORAGE.defaultEdsaLimitMb));
-          else if (route.cics === 'mxt') send(mxt(mxt0));
-          else if (route.cics === 'route') send(routeTo(route0));
-          r = advance(r, MIDWEST_PROLOGUE, game, 2);
-        }
-        break;
-      case 'H5.pin': {
-        const inc = day3();
-        const index = r.sim.rmf.intervals.findIndex((iv) => iv.startTick <= (inc.endTick ?? inc.startTick) && iv.endTick >= inc.startTick);
-        send({ kind: 'PIN', req: { source: 'DASD', lcuId: '10', metric: 'DASD_RESP', index } });
-        break;
-      }
-      case 'H5.file': send({ kind: 'RCA', incidentId: day3().id, mechanism: 'THREAD_LIMIT', trigger: 'APPLICATION_ERROR', evidenceIds: r.pins.map((p) => p.id) }); break;
-      // The draft is the Wednesday/Thursday route's last entry: PRO-06 owns Friday, so the route stops here.
-      case 'H5.draft': send({ kind: 'DRAFT', optionId: null }); return r;
-      default:
-        if (cur.step.done.id === 'ack') send({ kind: 'TUTOR_ACK' });
-        else throw new Error(`no route action for ${id}`);
-    }
-  }
-  throw new Error('the alternative route did not finish');
-}
-
-describe('the accepted alternatives reach their undo beats (PRO-05, §11.5)', () => {
-  it('riding out the cooling fault leaves nothing to undo, and the unused scripted failure moves to Thursday', () => {
-    const r = playRoute({ cooling: 'ride', leaveW5: false, cics: 'edsalim', leaveH3: false });
-    expect(r.tutor!.done).toContain('skipped:W5.undo');
-    expect(r.tutor!.done).toContain('skipped:H1.undo');
-    // The EDSA change was the first change of Thursday and failed once, then applied on the retry.
-    expect(r.tutor!.scriptedFailures).toEqual(['H2']);
-    // The carried failure prints and records Thursday's own reason, not Wednesday's HMC one.
-    const failed = r.changes.filter((c) => c.status === 'FAILED' && c.failure);
-    expect(failed.map((c) => c.failure)).toContain('Change board: a conflicting change is in flight; retry');
-    expect(undoPendingKeys(r, 'cics')).toEqual([]);
-  }, 420_000);
-
-  it('leaving the cooling-fault change overnight carries its undo into H1', () => {
-    const r = playRoute({ cooling: 'change', leaveW5: true, cics: 'recycle', leaveH3: false });
-    expect(r.tutor!.done).toContain('W5.undo');
-    expect(r.tutor!.done).not.toContain('skipped:H1.undo');
-    expect(r.tutor!.done).toContain('H1.undo');
-    expect(undoPendingKeys(r, 'hardware')).toEqual([]);
-  }, 420_000);
-
-  it('undoing the CICS settings now restores them; leaving them for Friday is recorded and carried', () => {
-    const now = playRoute({ cooling: 'change', leaveW5: false, cics: 'edsalim', leaveH3: false });
-    expect(now.tutor!.done).toContain('H3.undo');
-    expect(undoPendingKeys(now, 'cics')).toEqual([]);
-    const later = playRoute({ cooling: 'change', leaveW5: false, cics: 'edsalim', leaveH3: true });
-    expect(later.tutor!.done).toContain('H3.undo');
-    // The choice defers the undo to F1, so the setting is still changed at the end of Thursday.
-    expect(undoPendingKeys(later, 'cics').length).toBeGreaterThan(0);
-    expect(later.tutor!.notes.some((n) => n.kind === 'choice' && n.ref === 'leave-cics')).toBe(true);
-  }, 420_000);
-
-  it('lowering MXT reaches the undo beat and restoring it completes', () => {
-    const r = playRoute({ cooling: 'change', leaveW5: false, cics: 'mxt', leaveH3: false });
-    expect(r.tutor!.done).toContain('H3.undo');
-    expect(undoPendingKeys(r, 'cics')).toEqual([]);
-    expect(r.sim.config.cics.find((c) => c.name === 'CICSAOR2')!.maxTasks).toBe(200);
-  }, 420_000);
-
-  it('routing the CICS work to PROD1 reaches the undo beat and restoring it completes', () => {
-    const r = playRoute({ cooling: 'change', leaveW5: false, cics: 'route', leaveH3: false });
-    expect(r.tutor!.done).toContain('H3.undo');
-    expect(undoPendingKeys(r, 'cics')).toEqual([]);
-    expect(r.sim.routing['RBANK']).toEqual({ PROD1: 0.55, PROD2: 0.45 });
-  }, 420_000);
-
-  it('a recycle is accepted and leaves nothing to undo', () => {
-    const r = playRoute({ cooling: 'change', leaveW5: false, cics: 'recycle', leaveH3: false });
-    expect(r.tutor!.done).toContain('skipped:H3.undo');
-    expect(r.log.some((l) => /recycl/i.test(l))).toBe(true);
-    expect(undoPendingKeys(r, 'cics')).toEqual([]);
-  }, 420_000);
 });

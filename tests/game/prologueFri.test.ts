@@ -13,7 +13,6 @@ import { advance, continueEndless, newRun } from '../../src/game/run';
 import { currentStep, tutorNote } from '../../src/game/tutor/engine';
 import { beatTick } from '../../src/game/tutor/engine';
 import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
-import { replayStates, replayToChapter } from '../../src/game/tutor/replay';
 import { backoutList } from '../../src/game/tutor/backout';
 import { handoverNote } from '../../src/game/tutor/handover';
 import { holds } from '../../src/game/tutor/predicates';
@@ -21,6 +20,7 @@ import { EMPTY_CAREER, PROLOGUE_XP, recordPrologue } from '../../src/game/career
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/sim/core/units';
 import { applyPlayCommand, type PlayFile } from '../../tools/playCore';
 import { SAVE_VERSION } from '../../src/game/runFile';
+import { referencePass } from '../helpers/prologueReplay';
 
 const game = MIDWEST_PROLOGUE_GAME;
 const rules = game.prologue!;
@@ -29,22 +29,10 @@ const seed = PROLOGUE_REFERENCE.seed;
 const hash = (r: RunState) => createHash('sha256').update(JSON.stringify(r)).digest('hex').slice(0, 16);
 const DAY1_BEFORE = hash(newRun(MIDWEST, MIDWEST_GAME, seed));
 
-/** The reference week's end, replayed once: the whole log costs about a minute. */
-let END: RunState | null = null;
-const endRun = (): RunState => (END ??= replayToChapter(PROLOGUE_REFERENCE, null).run);
-
-/** The state in the reference where each named step is current (for the steps that need an action). */
-let AT: Map<string, RunState> | null = null;
-function atStep(id: string): RunState {
-  if (!AT) {
-    AT = new Map();
-    for (const { run } of replayStates(PROLOGUE_REFERENCE)) {
-      const s = currentStep(run, rules)?.step;
-      if (s && !AT.has(s.id)) AT.set(s.id, run);
-    }
-  }
-  return AT.get(id)!;
-}
+/** The reference week's end and the state where each named step is current, from this file's one pass over the log
+ *  (CL-65). */
+const endRun = (): RunState => referencePass().end.run;
+const atStep = (id: string): RunState => referencePass().steps.get(id)!;
 
 const send = (r: RunState, c: Parameters<typeof applyGameCommand>[2]): { run: RunState; ok: boolean; message: string } => {
   const out = applyGameCommand(r, null, c, game, MIDWEST_PROLOGUE);

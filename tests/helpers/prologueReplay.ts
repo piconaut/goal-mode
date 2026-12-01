@@ -1,0 +1,61 @@
+// One pass over the prologue's reference log per test file (CL-65). Replaying the whole week costs about a minute on
+// CI, so a file that needs the end state, a chapter start, the state at a step and the state before the scripted
+// failure reads them all from the same pass instead of replaying the log for each. The states are plain data that
+// the game never mutates, so tests share them as they already shared the end state.
+import { MIDWEST_PROLOGUE_GAME } from '../../src/content/prologue/game-prologue';
+import type { applyGameCommand } from '../../src/game/commands';
+import { currentStep } from '../../src/game/tutor/engine';
+import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
+import { replayStates } from '../../src/game/tutor/replay';
+import type { RunState } from '../../src/game/types';
+
+type Pending = Parameters<typeof applyGameCommand>[1];
+export interface ReplayPoint {
+  run: RunState;
+  pending: Pending;
+}
+
+export interface ReferencePass {
+  /** The state after the log's last entry. */
+  end: ReplayPoint;
+  /** The state at each `CHAPTER` marker, as `replayToChapter` returns it. */
+  chapters: Map<string, ReplayPoint>;
+  /** The first state in which each step is current. */
+  steps: Map<string, RunState>;
+  /** The state just before the log's `EXPECT_FAIL` entry (the scripted change failure). */
+  beforeFail: ReplayPoint | null;
+  /** The lowest engineer-hours left seen in each LIVE day. */
+  minHoursLeft: Record<number, number>;
+  /** The last chapter marker the log passed, and the day of its last state. */
+  lastChapter: string;
+  lastDay: number;
+}
+
+let PASS: ReferencePass | null = null;
+
+export function referencePass(): ReferencePass {
+  if (PASS) return PASS;
+  const rules = MIDWEST_PROLOGUE_GAME.prologue!;
+  const chapters = new Map<string, ReplayPoint>();
+  const steps = new Map<string, RunState>();
+  const minHoursLeft: Record<number, number> = {};
+  let beforeFail: ReplayPoint | null = null;
+  let prev: ReplayPoint | null = null;
+  let last: ReplayPoint | null = null;
+  let lastChapter = 'MON';
+  for (const st of replayStates(PROLOGUE_REFERENCE)) {
+    const point = { run: st.run, pending: st.pending };
+    if (st.entry.kind === 'CHAPTER') {
+      lastChapter = st.entry.id;
+      if (st.entry.id && !chapters.has(st.entry.id)) chapters.set(st.entry.id, point);
+    }
+    if (st.entry.kind === 'EXPECT_FAIL' && !beforeFail) beforeFail = prev;
+    const s = currentStep(st.run, rules)?.step;
+    if (s && !steps.has(s.id)) steps.set(s.id, st.run);
+    if (st.run.phase === 'LIVE') minHoursLeft[st.run.day] = Math.min(minHoursLeft[st.run.day] ?? Infinity, st.run.hoursLeft);
+    prev = point;
+    last = point;
+  }
+  PASS = { end: last!, chapters, steps, beforeFail, minHoursLeft, lastChapter, lastDay: last!.run.day };
+  return PASS;
+}
