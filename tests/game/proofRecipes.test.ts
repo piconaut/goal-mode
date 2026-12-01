@@ -1,6 +1,6 @@
 // Proof recipes (RT-13, docs/rca-design.md §4.6): every claim has a recipe a set of pins can satisfy, look-alikes fail
-// each other's recipes, the common recipes have a tier-0/1 path, three pins carry both recipes for every pair but the
-// listed ones, and the RCA scores the proof rather than the relevance sum.
+// each other's recipes, the common recipes have a tier-0/1 path, four pins carry both recipes for every pair (the
+// listed pairs need all four), and the RCA scores the proof rather than the relevance sum.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   EVIDENCE,
@@ -352,8 +352,8 @@ describe('THREAD_LIMIT\'s ruling-out tie (RT-34)', () => {
   });
 });
 
-/** Pairs whose two recipes need a fourth pin: four separate facts with no row showing two of them. BACKLOG RT-27
- * holds the design question. The pairs a shipped card can produce are marked in the BACKLOG entry. */
+/** Pairs whose two recipes need a fourth pin: four separate facts with no row showing two of them. RT-27 gives every
+ * RCA four, so the list is exactly the pairs that cannot reach strong evidence on three. */
 const FOUR_PIN_PAIRS = [
   'CPU_CAPACITY×RUNAWAY_WORK', 'CPU_CAPACITY×BATCH_OVERLAP', 'CPU_CAPACITY×APPLICATION_ERROR', 'CPU_PRIORITY×HARDWARE_FAULT',
   'CPU_PRIORITY×APPLICATION_ERROR', 'DEPENDENCY×RUNAWAY_WORK', 'DEPENDENCY×BATCH_OVERLAP', 'DEPENDENCY×APPLICATION_ERROR',
@@ -364,8 +364,8 @@ const FOUR_PIN_PAIRS = [
 ];
 
 describe('documented values (RT-13)', () => {
-  it('scores what SPEC §10 states: 3 for a recipe, 0.5 for one predicate, +5 Insight for strong evidence', () => {
-    expect([PROOF.recipePoints, PROOF.partialPoints, EVIDENCE.strongInsight, EVIDENCE.perRca]).toEqual([3, 0.5, 5, 3]);
+  it('scores what SPEC §10 states: 3 for a recipe, 0.5 for one predicate, +5 Insight for strong evidence, four pins', () => {
+    expect([PROOF.recipePoints, PROOF.partialPoints, EVIDENCE.strongInsight, EVIDENCE.perRca]).toEqual([3, 0.5, 5, 4]);
   });
 
   it('puts the symptom first and the discriminator second in every recipe', () => {
@@ -397,17 +397,18 @@ describe('documented values (RT-13)', () => {
   });
 });
 
-describe('the three-pin limit (RT-13)', () => {
-  it('carries both recipes in three pins for every mechanism × trigger pair but the listed ones', () => {
-    expect(EVIDENCE.perRca).toBe(3);
-    const over = MECHANISMS.flatMap((m) => TRIGGERS.filter((t) =>
-      minPins([...MECHANISM_RECIPES[m].predicates, ...TRIGGER_RECIPES[t].predicates]).pins > EVIDENCE.perRca).map((t) => `${m}×${t}`));
-    expect(over).toEqual(FOUR_PIN_PAIRS);
-    // None of them needs more than four.
-    for (const pair of over) {
-      const [m, t] = pair.split('×') as [Mechanism, Trigger];
-      expect(minPins([...MECHANISM_RECIPES[m].predicates, ...TRIGGER_RECIPES[t].predicates]).pins, pair).toBe(4);
-    }
+describe('the four-pin limit (RT-13, RT-27)', () => {
+  it('carries both recipes in four pins for every mechanism × trigger pair', () => {
+    expect(EVIDENCE.perRca).toBe(4);
+    const byPins = MECHANISMS.flatMap((m) => TRIGGERS.map((t) => ({
+      pair: `${m}×${t}`,
+      pins: minPins([...MECHANISM_RECIPES[m].predicates, ...TRIGGER_RECIPES[t].predicates]).pins,
+    })));
+    // Every pair fits the per-RCA limit; none needs a fifth.
+    expect(byPins.filter((p) => p.pins > EVIDENCE.perRca).map((p) => p.pair)).toEqual([]);
+    // The listed pairs are exactly the ones that use the fourth pin: on three they would miss strong evidence.
+    expect(byPins.filter((p) => p.pins === 4).map((p) => p.pair)).toEqual(FOUR_PIN_PAIRS);
+    expect(FOUR_PIN_PAIRS).toHaveLength(25);
   });
 });
 

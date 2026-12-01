@@ -1595,7 +1595,7 @@ ruling-out reading ("its own CPU delay < 10 %") where no report shows the cause 
 (metric, accepted relations, a test: at least, below, notable, a ratio to the row's normal, within ±15 % of it, a rise
 of so many APPL% points, a share of the image's logical CPs, or a row with no history), and a pin in the incident
 window meets it when one option holds; a group's incidents pool their pins. A pin may serve one predicate in each of
-the two recipes, which is how three pins carry both. Scoring, only for accepted answers (RT-07): a complete recipe for
+the two recipes, which is how four pins carry both (an RCA attaches up to four; RT-27). Scoring, only for accepted answers (RT-07): a complete recipe for
 the filed mechanism earns 3 evidence points (`PROOF.recipePoints`, what three fully relevant pins earned before), one
 predicate shown earns 0.5 (`PROOF.partialPoints`, a lone non-specific pin's old weight), and a complete recipe for
 the filed, accepted trigger on top makes the evidence **strong** (+5 Insight). Two delay rows of the work's own class
@@ -1638,8 +1638,8 @@ family, DEPENDENCY, DEMAND_SURGE, change regression, RUNAWAY_WORK) each have a p
 (WLMGL, Monitor III, Partition Data; `METRIC_TIER`). Waits whose healthy scale differs by row (Db2 CF time, sync I/O,
 DDF's other/UNK share) are read against the row's own normal as well as a fixed line, and "no history" (new work) is
 read from when the row first appears. Every claim is proven from replayed report rows in the tests (sim commands, most
-of them a card's own). Every mechanism × trigger pair fits in three pins, by a symbolic lower bound, except 29 whose
-four facts no row combines (listed in `tests/game/proofRecipes.test.ts`; BACKLOG RT-27).
+of them a card's own). Every mechanism × trigger pair fits in four pins, by a symbolic lower bound; 25 of the 108 need
+all four because no row combines two of their facts (listed in `tests/game/proofRecipes.test.ts`; RT-27).
 
 **Problem records (RT-22, `docs/rca-design.md` §5.1):** an incident is a problem record the game opened. The player
 can open one on a **workload**, a **service-class period**, an **image** or a **job** over whole closed clock hours the

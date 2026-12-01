@@ -724,7 +724,8 @@ Consequences for the matcher:
 
 - Scoring: a complete recipe for the filed mechanism (if accepted) is worth what three relevant pins are worth today;
   a second complete recipe for the filed trigger makes the evidence "strong". A lone symptom pin earns the half
-  weight a non-specific pin earns today. The three-pin limit stays: two recipes can share the symptom pin.
+  weight a non-specific pin earns today. The per-RCA limit is four: two recipes share the symptom pin, and the fourth
+  covers a half that needs two separate facts (RT-27).
 - The reply shows the recipe with each predicate ticked or not, in report terms. That is also the natural hint
   surface (§5.4).
 
@@ -804,11 +805,14 @@ claim. Where the build differs from the table:
   has no transactions); **BATCH_OVERLAP**'s discriminator is a batch class (one a JES rule assigns) at ≥ 10 % of the
   image; **NEW_WORKLOAD**'s is a row with no history once the report has some; **POLICY** and **GROWTH** share one
   recipe (hurt, with arrivals or cost at normal), since §4.4(4) says no data separates them.
-- **Three pins**: the symbolic solver (`tests/helpers/proofPins.ts`) shows 29 of the 108 pairs need four separate
-  facts; for the other 79 it finds no reason to need more than three, which is a lower bound (it ignores which rows
-  each incident kind has), not a demonstration with real rows. The 29 (e.g. CPU_CAPACITY ×
-  RUNAWAY_WORK: the work's CPU delay, a full processor, the runaway's rise, its flat rate); they earn the mechanism's 3
-  points but not strong evidence. BACKLOG RT-27 holds the design question.
+**As built (RT-27).** `EVIDENCE.perRca` is 4, the same limit in every scenario and the prologue (user decision
+2026-12-01), so every pair can reach strong evidence. The symbolic solver (`tests/helpers/proofPins.ts`) shows 25 of
+the 108 pairs need four separate facts; for the other 83 it finds no reason to need more than three, which is a lower
+bound (it ignores which rows each incident kind has), not a demonstration with real rows. The 25 (e.g.
+CPU_CAPACITY × RUNAWAY_WORK: the work's CPU delay, a full processor, the runaway's rise, its flat rate) earn the
+mechanism's 3 points on three and the +5 Insight for strong evidence once the fourth is attached. `FOUR_PIN_PAIRS`
+in `tests/game/proofRecipes.test.ts` is exactly that list.
+
 ### 4.7 Incidents caused by the player
 
 Covered by §4.4(4): the trigger is POLICY, the reply names the change, and under D1 nothing is gated (there is no

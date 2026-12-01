@@ -178,8 +178,8 @@ export const JOB_DELAY_METRICS = { JOB_CPU: 'cpu', JOB_IO: 'io', JOB_LOCK: 'lock
 export const EVIDENCE = {
   /** Pins kept on the board. */
   maxPins: 12,
-  /** Pins attachable to one RCA. */
-  perRca: 3,
+  /** Pins attachable to one RCA. Four so every mechanism × trigger pair can reach strong evidence (RT-27). */
+  perRca: 4,
   // FICTIONAL: compare with six earlier report rows to smooth short spikes while following recent load.
   baselineRows: 6,
   /** A pin counts if taken within this many hours of the incident window. */
@@ -195,7 +195,8 @@ export const EVIDENCE = {
 // Proof recipes (RT-13, docs/rca-design.md §4.6): evidence supports a claim when the attached pins satisfy both
 // predicates of the claim's recipe, the symptom on the right subject and the discriminator against its nearest
 // look-alike (or a ruling-out reading where no report shows the cause directly). A pin may serve a predicate in each
-// of the two recipes an RCA is judged on (the mechanism's and the trigger's), which is how three pins carry both.
+// of the two recipes an RCA is judged on (the mechanism's and the trigger's), which is how four pins carry both: a
+// shared symptom, then the two discriminators, plus a fourth where one half needs two separate facts (RT-27).
 
 /** How a predicate reads one pin's value. `rate` reads the ended rate printed on the same row as a cost pin (a
  * `CPU_PER_TXN` or `CPU_VS_BASE` pin carries it), so one Workload Activity or Db2 101 row can show "more work at the
