@@ -190,18 +190,6 @@ naming `{"group":null}`.
 
 Done when each of the four steps can only complete after the player has seen the view, headlessly, with a test.
 
-### PT-30 · T3.delay says the primary reason is RG-Cap and the column says a region
-`list: playtest-fixes · status: ready · priority: high · size: S · area: sim`
-
-At Tuesday 12:00 on seed 12 the DDFPRD rows' `primaryReason` read `CICSAOR2` on both periods, while T3.delay says
-"the primary reason is RG-Cap"; the cap was only derivable from the delay decomposition (DLY − PRC+DEV+STR).
-
-- Reproduce at T3.delay in the reference state: is `primaryDelay` CAP for DDFPRD? If the cap binds and PRC still names a
-  job, the primary-delay ranking or the renderer is wrong; if PRC legitimately leads, T3.delay's words are wrong.
-- Fix whichever side the measurement says, and assert the row's reason in a mon3 test.
-
-Done when T3.delay's claim matches the row the player reads, at the reference seed.
-
 ### PT-31 · H4 asks for data it does not provide
 `list: playtest-fixes · status: ready · priority: low · size: S · area: content`
 
