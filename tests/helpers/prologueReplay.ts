@@ -57,15 +57,22 @@ export function referencePass(): ReferencePass {
   } catch {
     owner = false;
   }
+  const failed = join(dir, 'failed');
   if (owner) {
-    PASS = replayReference();
+    try {
+      PASS = replayReference();
+    } catch (e) {
+      // Tell the waiting files at once, so each fails on its own replay instead of waiting out WAIT_MS.
+      writeFileSync(failed, '');
+      throw e;
+    }
     // Write then rename, so a waiting file never reads half a pass.
     writeFileSync(`${file}.${process.pid}`, serialize(PASS));
     renameSync(`${file}.${process.pid}`, file);
     return PASS;
   }
-  for (const until = Date.now() + WAIT_MS; Date.now() < until; sleep(250)) if (existsSync(file)) return read();
-  // The owner died or is far too slow: replay rather than fail.
+  for (const until = Date.now() + WAIT_MS; Date.now() < until && !existsSync(failed); sleep(250)) if (existsSync(file)) return read();
+  // The owner's replay threw, died or is far too slow: replay rather than fail.
   return (PASS = replayReference());
 }
 
