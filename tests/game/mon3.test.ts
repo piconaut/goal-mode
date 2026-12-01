@@ -7,6 +7,8 @@ import { midwestContent, midwestNoon } from '../helpers/fixtureCache';
 import { buildView } from '../../src/game/view';
 import { applyCommands } from '../../src/sim/core/commands';
 import { TICKS_PER_HOUR } from '../../src/sim/core/units';
+import { MIDWEST_PROLOGUE } from '../../src/content/prologue/game-prologue';
+import { referencePass } from '../helpers/prologueReplay';
 
 const content = midwestContent;
 let noon: RunState;
@@ -202,6 +204,25 @@ describe('Monitor III field formulas (RMF Report Analysis)', () => {
 // column, so DLY % may exceed their sum; Primary Reason is a jobname for PRC and RG-Cap for capping.
 describe('Monitor III DELAY columns and Primary Reason', () => {
   const columns = (d: Mon3Row['delay']) => d.cpu + d.ziip + d.io + d.stor;
+
+  it('shows the Tuesday prologue cap gap even when PRC is the primary delay', () => {
+    const steps = referencePass().steps;
+    const rowAt = (step: string) => {
+      const run = steps.get(step);
+      expect(run).toBeDefined();
+      const row = buildMon3(run!, MIDWEST_PROLOGUE).rows.find((r) => r.system === 'PROD2' && r.scKey === 'DDFPRD#1');
+      expect(row).toBeDefined();
+      return row!;
+    };
+    const delayed = rowAt('T3.delay');
+    expect(delayed).toMatchObject({ primaryDelay: 'PRC', primaryReason: 'CICSAOR2' });
+    expect(delayed.delay.cap).toBeGreaterThan(0.2);
+    expect(delayed.delayFrac - columns(delayed.delay)).toBeCloseTo(delayed.delay.cap, 6);
+
+    const recovered = rowAt('T5.recover');
+    expect(recovered.delay.cap).toBeCloseTo(0, 6);
+    expect(recovered.delayFrac - columns(recovered.delay)).toBeCloseTo(0, 6);
+  }, 120_000);
 
   it('capping counts in DLY % but in no column, and reads RG-Cap', () => {
     const def = structuredClone(noon.sim.wlm.definition);

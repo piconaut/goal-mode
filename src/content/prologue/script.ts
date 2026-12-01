@@ -167,7 +167,12 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             { id: 'T3.console', say: 'The campaign is here and the incident panel names MOBILE. Who is hurting, and since when?', target: 'tab.console', done: { id: 'ack' }, hints: ['The incidents panel sits under the heat map.'] },
             { id: 'T3.sum', say: 'SYSSUM: DDFPRD period 1 is red. That is the work behind the mobile app.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Find DDFPRD in SYSSUM.'] },
             { id: 'T3.sysinfo', say: 'SYSINFO for PROD2: the machine has room. So the work is slow and the machine is not full. Something is holding it back.', done: { id: 'ack' }, hints: ['Compare PROD2\'s CP busy with the queue in DDFPRD.'] },
-            { id: 'T3.delay', say: 'DELAY for DDFPRD: delayed, and the primary reason is RG-Cap. WLM is putting DDF to sleep on purpose. Somebody told it to.', done: { id: 'ack' }, hints: ['Read the reason column of the delayed row.'] },
+            // RMF Report Analysis 3.1 SC34-2665-60 PDF pp.109–110 (printed 69–70): capping can add to DLY,
+            // and Primary Reason names the job using the processor most frequently when PRC leads.
+            {
+              id: 'T3.delay', say: 'In DELAY, look at DDFPRD period 1 on PROD2. When PRC leads, Primary Reason names the competing CPU user. Now add the delay columns and compare that with DLY. Capping can account for the gap. Let\'s check the resource group.',
+              target: 'tab.monitor', done: { id: 'ack' }, hints: ['Select DELAY and PROD2 in Monitor III. On the reference run Primary Reason reads CICSAOR2. Add PRC, DEV and STR. The other delay columns show zero.'],
+            },
             {
               id: 'T3.group', say: 'Change Desk, WLM, Resource groups: DDFLIMIT, its maximum, and DDFPRD as its member. Last quarter somebody capped DDF during a Db2 migration and never took it out.', target: 'changes.wlm',
               done: { id: 'noted', args: { kind: 'tab', ref: 'changes' } },
@@ -177,7 +182,10 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             {
               id: 'T3.pin1', say: 'In RMF Reports, Workload Activity, pin CAP delay for DDFPRD period 1 on PROD2 in the 11:00–11:30 interval. That one pin proves the capping mechanism. A pin is a reading on a row at a specific time.', target: 'tab.reports',
               done: { id: 'pinned', args: { source: 'WLMGL', metric: 'DELAY_CAP' } },
-              hints: ['In WLMGL, find DDFPRD\'s CAP delay column.', 'In Pin from this interval, select DDFPRD#1 and CAP delay.'],
+              hints: [
+                'Select Tuesday 11:00–11:30 and PROD2. In Pin from this interval, select DDFPRD#1 and CAP delay %, then click Pin DDFPRD#1.',
+                'In the CLI reference week, run pin WLMGL 354 PROD2 DDFPRD#1 DELAY_CAP.',
+              ],
             },
             {
               id: 'T3.pin2', say: 'On the same row, pin CP ms/txn. The pin carries ended/s too: more work at about the same CPU cost per transaction proves the campaign surge.', target: 'tab.reports',
@@ -204,7 +212,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           id: 'T5',
           at: { day: 1, time: '13:30' },
           steps: [
-            { id: 'T5.recover', say: 'Either way, look at it now. If the change went in, the heat map recovers and DELAY has no RG-Cap left on DDFPRD. If you rode it out, the campaign ends on its own.', done: { id: 'ack' }, hints: ['Check the CAP delay on the same class you pinned.'] },
+            { id: 'T5.recover', say: 'If the change went in, check the heat map and return to DELAY. The listed delay columns now account for DLY on DDFPRD period 1 on PROD2. If you rode it out, the campaign ends on its own.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Compare DLY with the delay columns again for DDFPRD period 1 on PROD2.'] },
             { id: 'T5.check', say: 'Tomorrow morning you make the change in the briefing, and the morning after you check it worked. Always check.', done: { id: 'ack' }, hints: [] },
           ],
         },
@@ -214,7 +222,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
             { id: 'T6.form', say: 'Tuesday\'s review, and your first RCA. Choose the 11:00 CARDAUTH incident that lists MOBILE under Same cause. One filing covers the campaign\'s affected services.', done: { id: 'ack' }, hints: [] },
-            { id: 'T6.mechanism', say: 'Mechanism: the resource and the way it failed. DDFPRD was delayed with the cap as its reason, so the mechanism is CAPPING. If you had accepted ROUTING, that is defensible too: the work was held on one image.', done: { id: 'ack' }, hints: [] },
+            { id: 'T6.mechanism', say: 'Mechanism: the resource and the way it failed. The CAP delay pin shows that the resource-group limit held DDFPRD, so the mechanism is CAPPING. ROUTING is also defensible: the work was held on one image.', done: { id: 'ack' }, hints: [] },
             { id: 'T6.trigger', say: 'Trigger: what started it. The campaign multiplied mobile traffic by two and a half onto a class that was already capped, so the trigger is DEMAND_SURGE.', done: { id: 'ack' }, hints: [] },
             { id: 'T6.evidence', say: 'Attach both DDFPRD pins. CAP delay shows what held the work. The CP ms/txn pin shows ended/s rose while CPU cost per transaction stayed near normal. That proves what set it off. A complete mechanism recipe earns full evidence points, and proving the trigger too makes the evidence strong.', done: { id: 'ack' }, hints: [] },
             { id: 'T6.file', say: 'File it. Read the reply line by line: accepted or not, proven or not, and each pin counted or explained.', done: { id: 'rcaFiled', args: { workload: 'MOBILE' } }, hints: ['Use the RCA form in the review.'] },
@@ -426,20 +434,25 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 4, time: '06:00' },
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
-            { id: 'H5.form', say: 'Thursday\'s review, RCA #3. Choose the 11:00 RBANK incident from the CICS storage leak on PROD2.', done: { id: 'ack' }, hints: [] },
+            { id: 'H5.form', say: 'Thursday\'s review, RCA #3. Choose the 11:00 RBANK incident on PROD2.', done: { id: 'ack' }, hints: [] },
+            // RMF Report Analysis SC34-2665-60 PDF p.422 (printed 382) defines average device response time.
             {
-              id: 'H5.pin', say: 'Pin the busy LCU from the DASD tour for comparison. Keep it on the board while you check the CICS readings.', target: 'tab.reports',
+              id: 'H5.pin', say: 'Before you file, check the disk lead from our tour. Compare LCU 10\'s response time before the leak and later that day. Pin the later reading. It barely changed, so keep it on the board for comparison and leave it off the RCA.', target: 'tab.reports',
               done: { id: 'pinnedFrom', args: { source: 'DASD' } },
-              hints: ['RMF Reports, DASD Activity, the busiest LCU.'],
+              hints: ['In DASD Activity, compare LCU 10 at D4 09:30–10:00 and D4 13:00–13:30. In the later interval choose LCU 10 and device response time, then click Pin 10.'],
             },
             // CICS TS 6 CICS Statistics Reference PDF p.310 (printed 300) defines total SOS time.
-            // RMF Report Analysis SC34-2665-60 PDF p.536 (printed 496) defines the work-manager READY state.
+            // CICS TS 6 Monitoring CICS PDF p.295 (printed 287) defines QR redispatch wait, and PDF p.253 (printed 245) defines transaction CPU time.
             {
-              id: 'H5.file', say: 'For the storage mechanism, pin CICSAOR2 SOS time in CICS monitoring for Thursday 11:00–12:00 and the low READY state for PROD2 ONLHI period 1 in Workload Activity at 11:00–11:30. For the application error, attach that same SOS pin and Retail Banking CPU vs baseline from the same CICS hour. File with those three pins.',
+              id: 'H5.file', say: 'Fill this one in yourself. What held the tasks up, and what started it?',
               done: { id: 'rcaFiledToday' },
-              hints: ['Use the RCA form in the review.'],
+              hints: [
+                'In SMF analytics, open CICS monitoring (110) for D4 11:00–12:00. Check the region storage and transaction rows.',
+                'For the task-slot mechanism, pin SOS time for CICSAOR2 and QR wait for both RBANK and PAYMQ. Each QR wait is under 5 ms per transaction.',
+                'For the application error, reuse the SOS pin and pin RBANK\'s CPU vs baseline from that same hour. Attach all four CICS pins in the review.',
+              ],
             },
-            { id: 'H5.reply', say: 'The SOS pin explains the task-slot queue. Low READY shows little waiting for the work manager to dispatch transactions, and CPU per transaction stayed near normal. Compare that with the DASD pin. A busy LCU by itself proves little about this incident.', done: { id: 'ack' }, hints: [] },
+            { id: 'H5.reply', say: 'The storage leak made the region run short on storage, so tasks queued for a slot. The SOS pin supports both the mechanism and the application error. Low QR redispatch wait on both services points away from a QR bottleneck and completes the slot-limit proof. Retail Banking\'s near-normal CPU per transaction completes the application-error proof.', done: { id: 'ack' }, hints: [] },
             { id: 'H5.draft', say: 'The draft: pick one opportunity, or skip it. Every evening you get to choose one.', done: { id: 'drafted' }, hints: ['The draft is at the bottom of the review.'] },
           ],
         },
@@ -521,10 +534,10 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 5, time: '06:00' },
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
-            // WLMGL END/S, APPL and CPU delay are in RMF Report Analysis SC34-2665-60 PDF pp.530, 534, 540 (printed 490, 494, 500).
-            { id: 'F3.form', say: 'Friday\'s review, RCA #4. Choose Friday\'s 09:00 CARDAUTH incident from the ad-hoc work on PROD2. In Workload Activity, use Friday 09:30–10:00 on PROD2. Pin STCHI period 1 CPU delay and DDFPRD period 2 APPL for the mechanism. The same APPL spike plus that DDFPRD row\'s steady ended/s prove the trigger. Attach all three, then file your own diagnosis.', done: { id: 'ack' }, hints: [] },
+            { id: 'F3.form', say: 'Friday\'s review, RCA #4. Choose Friday\'s 09:00 CARDAUTH incident. This one is yours.', done: { id: 'ack' }, hints: [] },
             { id: 'F3.file', say: 'File it.', done: { id: 'rcaFiledToday' }, hints: [] },
-            { id: 'F3.reply', say: 'Read the reply\'s own lines. A runaway is a priority problem, not a capacity one: one query took the CPs the rest of the work could have had. The fix is the query or the policy, never the machine.', done: { id: 'ack' }, hints: [] },
+            // WLMGL END/S, APPL and CPU delay are in RMF Report Analysis SC34-2665-60 PDF pp.530, 534, 540 (printed 490, 494, 500).
+            { id: 'F3.reply', say: 'Read the reply, then check Workload Activity for D5 09:30–10:00 on PROD2. STCHI period 1 CPU delay shows the wait. DDFPRD period 2 APPL shows the competing work. Together they prove the priority mechanism. The same APPL spike and that row\'s steady ended/s prove the runaway trigger. The fix is the query or the policy.', done: { id: 'ack' }, hints: [] },
           ],
         },
         {

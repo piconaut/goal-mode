@@ -1,4 +1,4 @@
-// RCA evidence (SPEC §10): pin data points from reports, attach up to three to an RCA, and score
+// RCA evidence (SPEC §10): pin data points from reports, attach up to four to an RCA, and score
 // each against the incident's hidden truth, its time window and the work it hurt.
 
 import { hostImages } from './footprint';

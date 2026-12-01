@@ -151,15 +151,15 @@ DDFLIMIT during the week produces exactly the Day 1 policy.
 
 | | |
 |---|---|
-| Mechanics | Existing resource group model (SPEC §5.5.6): the maximum is always enforced and capped work sleeps; WLM capping shows as delay with RG-Cap as the primary reason in Monitor III DELAY, and as CAP delay in WLMGL. |
+| Mechanics | Existing resource group model (SPEC §5.5.6): the maximum is enforced and capped work sleeps. WLM capping adds to DLY in Monitor III DELAY and has a CAP delay field in WLMGL. |
 | Harmless-ish on Monday | The maximum is tuned so Monday's normal mobile peak just fits: DDFPRD runs warm around 12:30 and 20:30, and no SLA breaks. Ruth notices the warm row on Monday and says "we'll look at that tomorrow". **(As built, PRO-04: the lunch row is 0.13 s and PI 0.6, 0.01 % of samples show CAP delay and the row is the same without the cap; see §11.9 — a cap that actually delays DDFPRD on Monday opens a Cards incident in the same hour.)** |
 | Harmful on Tuesday | The forewarned `CAMPAIGN` card multiplies mobile traffic by 2.5. DDFPRD hits the maximum, MOBILE breaks its SLA, and PROD2 still has spare CPU. |
-| Clues | Monitor III DELAY: DDFPRD delayed, primary reason RG-Cap. SYSINFO or CPC: PROD2 not full. WLMGL: CAP delay on DDFPRD. Change Desk › WLM › Resource groups: DDFLIMIT and its member. |
+| Clues | Monitor III DELAY: DDFPRD's DLY exceeds its listed delay columns. SYSINFO or CPC: PROD2 has room. WLMGL: CAP delay on DDFPRD. Change Desk › WLM › Resource groups: DDFLIMIT and its member. |
 | Fixes | Remove DDFPRD from the group or delete the group (the real fix, and the Day 1 state); raise the maximum (a stopgap, accepted, with Wednesday's briefing asking the player to finish the job); or ride it out and make the removal in Wednesday's briefing (a normal change, at 06:00 that day). |
 | Trade-off | Without the cap, a runaway DDF query can take more CPU (which Friday shows). Ruth: "Caps are a fine tool. A cap nobody remembers isn't." |
 
 It was chosen over the alternatives because:
-- its clue is unusually legible for a first diagnosis: RG-Cap is named in a column, and the machine visibly has room;
+- the player can check the cap directly in Workload Activity, and the machine visibly has room;
 - its fix exercises the full WLM edit → install → activate path;
 - it sets up Wednesday's contrast between a WLM cap and an LPAR cap;
 - it doesn't spoil a main-game flaw. An MQ class problem would mirror F1 too closely; a new app landing in SYSOTHER
@@ -282,8 +282,11 @@ DDFPRD hits DDFLIMIT's maximum; MOBILE's response time grows, its SLA ticker tur
 2. Monitor III SYSSUM: DDFPRD period 1 is red.
 3. SYSINFO for PROD2: the machine has room. "So the work is slow and the machine isn't full. Something is holding it
    back."
-4. DELAY for DDFPRD: delayed, with RG-Cap as the primary reason. Codex: **resource groups**. "WLM is putting DDF to
-   sleep on purpose. Somebody told it to."
+4. DELAY for DDFPRD period 1 on PROD2: PRC leads and Primary Reason names CICSAOR2 on the reference route. DLY also
+   exceeds the sum of the listed delay columns because it includes capping. The player checks the resource group
+   and looks for CAP delay in Workload Activity. See [z/OS 3.1 RMF Report Analysis SC34-2665-60 PDF pp.109–110
+   (printed 69–70)](https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/erbb500_v3r1.pdf#page=109) and
+   [PDF p.540 (printed 500)](https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/erbb500_v3r1.pdf#page=540).
 5. Change Desk › WLM › Resource groups: DDFLIMIT, its maximum, and DDFPRD as its member. Ruth tells the story of the
    migration cap. "Every temporary change is permanent unless somebody takes it out."
 6. In Workload Activity, pin CAP delay and CP ms/txn on PROD2 DDFPRD period 1, 11:00–11:30. The CAP pin proves
@@ -309,7 +312,8 @@ DDFPRD hits DDFLIMIT's maximum; MOBILE's response time grows, its SLA ticker tur
    demand (predicate `ddfCapRelieved`), or when the player chose to ride it out. In that case W1 carries the change.
 
 **Beat T5, ~13:00 (or when the campaign ends).**
-- If the change went in live: Ruth shows the PI heat map recovering, and DELAY with no RG-Cap left on DDFPRD.
+- If the change went in live: Ruth has the player check the PI heat map and confirm that the listed delay columns
+  now account for DLY in DDFPRD's DELAY row.
 - If the player rode it out: the campaign ends on its own around 13:00. "Tomorrow morning you make the change in the
   briefing, and the morning after you check it worked. Always check."
 
@@ -470,12 +474,16 @@ abnormal".
 5. SMF › CPU MF (113): one sentence on cache misses and why low-polarity engines lose cache. Ruth turns it on for
    the afternoon if the player hasn't bought it.
 
-**Beat H5, review: RCA #3, prompted.** Ruth asks the player to pin a busy LCU for comparison and leave it on the
-evidence board. In CICS monitoring, CICSAOR2 SOS time at 11:00–12:00 supports both the accepted STORAGE mechanism
-and the APPLICATION_ERROR trigger. PROD2 ONLHI period 1's low READY state at 11:00–11:30 supports the mechanism,
-and Retail Banking's near-normal CPU per transaction in the CICS hour supports the trigger. The reference filing
-uses those three pins. THREAD_LIMIT remains the primary answer. Proving it with the SOS pin would require a
-separate QR-wait pin for each affected service in the group, leaving no slot for the trigger's second reading.
+**Beat H5, review: RCA #3, prompted.** Before filing, the player compares LCU 10's response time before the leak
+and later that day. The planted DASD reading goes on the board. Its response time stays near normal, so the
+player leaves it off the filing. Ruth prompts the player to diagnose the delay and supplies the exact readings
+in optional hints.
+
+The reference files the primary THREAD_LIMIT / APPLICATION_ERROR diagnosis for the group covering Retail Banking
+and Payments. All four attachments come from Thursday's 11:00–12:00 CICS interval. CICSAOR2 SOS time supports
+both halves. QR wait below 5 ms per transaction on each service completes the game's slot-limit recipe, and
+Retail Banking's near-normal CPU per transaction completes the application-error recipe. The reply debriefs
+the two halves.
 
 ### 5.5 Fri 30: "Nights and the long game" (month-end)
 
@@ -512,10 +520,11 @@ tool; that one was in the wrong place"). Ruth: "This one's yours. I'm getting co
     day." It is accepted, and it falls under the handover back-out.
 - No step tells the player which. The beat completes when the incident closes or the player says they're done.
 
-**Beat F3, Saturday review after the night.** RCA #4, before F6 and F7. Ruth names the evidence and leaves the
-diagnosis to the player. In Friday's 09:30–10:00 Workload Activity interval on PROD2, STCHI period 1 CPU delay
-shows the effect and DDFPRD period 2 APPL shows competing work for the mechanism. APPL above normal and the
-same DDFPRD row's flat ended/s show the runaway trigger.
+**Beat F3, Saturday review after the night.** RCA #4, solo, before F6 and F7. Ruth identifies the incident and
+leaves the diagnosis and evidence to the player. The post-filing debrief works through Friday's 09:30–10:00
+Workload Activity interval on PROD2. STCHI period 1 CPU delay shows the wait and DDFPRD period 2 APPL shows
+competing work for the mechanism. APPL above normal and the same DDFPRD row's steady ended/s show the runaway
+trigger.
 
 **Beat F4, 18:00, the month-end night.** Steps:
 1. SMF 30 batch (on Ruth's licence): last night's critical path as a Gantt, initiator queue time vs elapsed. "Batch is
@@ -644,8 +653,8 @@ The RCA is where diagnosis is scored, so it gets four passes with less help each
 |---|---|---|---|
 | #1 Tue | MOBILE during the campaign, held by DDFLIMIT | Gives each answer and why; walks the reply | The form; mechanism vs trigger; pins; proof recipes (CAP delay and rising volume at steady CPU cost); points; accepted alternatives |
 | #2 Wed | CPU incident during the cooling fault | Asks the question per field; one refile | Capacity vs priority; that the accepted set can hold both; trust per incident in a group |
-| #3 Thu | Retail on PROD2 during CICS SOS | Points to the storage proof and contrasts it with the DASD reading | Subsystem evidence, low READY and steady CPU cost |
-| #4 Fri | The runaway query | Names the readings and leaves the diagnosis to the player | Distinguishing competing CPU use from increased volume |
+| #3 Thu | Retail and Payments on PROD2 during CICS SOS | Checks the DASD lead before filing and offers optional CICS hints | Pin relevance, slot-limit proof across both services, and steady CPU cost |
+| #4 Fri | The runaway query | Gives the worked evidence after the solo filing | Distinguishing competing CPU use from increased volume |
 | (#5 Fri night) | Batch miss, if it happens | Optional; shows SMF 30 pins | Batch incidents exist and have their own evidence |
 
 Two scoring rules are explained explicitly, because players otherwise discover them by surprise:
@@ -1049,16 +1058,16 @@ Tuning order:
   is registered by a sibling's effect).
 - **Reference log.** `PROLOGUE_REFERENCE` plays Monday to Thursday: the campaign fix, the cooling-fault change (its
   scripted failure is the log's first `EXPECT_FAIL` entry, so a replay that succeeds is as stale as a refused one),
-  its undo, the recycle of the PROD2 AORs and both new RCAs. At PRO-05, the live DASD pin was attached to RCA #3 and judged "value is unremarkable".
-  The current reference keeps it on the board for comparison (see §5.4).
+  its undo, the recycle of the PROD2 AORs and both new RCAs. At PRO-05, the live DASD pin was attached to RCA #3 and
+  judged "value is unremarkable". PT-27 uses it for the pre-filing comparison in §5.4.
 - **Measured on seed 12 (do nothing).** The cooling fault opens Cards, Mobile, Teller and Payments incidents at
   Wednesday 12:00. Thursday's leak opens its first CICS incident at 11:00. PRO-05's reference identified Cards.
   The current reference files the grouped CICS incident under Retail Banking (see §5.4).
 - **Review response (pr-fixer hold).** The Finance chart's seeded labels use `seededHours` (§8.4 above); the
   spotlight's area request is once per step; W6's pin targets Monitor III CPC, where the control is; `expireToolTrials`
   clears a lent tool's measurement overhead; W2 names its PR/SM delay as the game's reading (real RMF has no such
-  field; the view's footnote says so); H5 quotes the reply's "value is unremarkable"; and MXT and routing join the
-  alternative playthroughs.
+  field; the view's footnote says so); PRO-05's H5 quoted the reply's "value is unremarkable" before PT-27 moved
+  the comparison to the pre-filing check; and MXT and routing join the alternative playthroughs.
 - **Not yet:** PRO-06 adds Friday (F1's carried undos, the handover, rewards) and finishes the reference log.
 
 ### 11.11 As built (PRO-06)
@@ -1129,8 +1138,8 @@ Every statement Ruth makes about z/OS behaviour is a statement about z/OS behavi
 - Most of what she says restates mechanics already modelled and cited in SPEC (§5, §8, §9, §10) and
   `docs/research.md`. Those lines cite the same source in `script.ts` comments.
 - A new claim goes through the `zos-docs` skill before it ships, or is marked unverified and softened. Examples:
-  - the RG-Cap primary reason as the clue: SPEC §5.5.6 and the Monitor III DELAY help text already state it, but the
-    script's exact wording is checked against RMF Report Analysis;
+  - the capping contribution to DLY and the meaning of Primary Reason when PRC leads, checked against RMF Report
+    Analysis (§5.2);
   - how type 2 resource groups behave when the LPAR's share changes;
   - why a slow CF can look like CPU.
 - Each lesson's Codex links must point at entries with their own sources. The resource groups entry is checked for

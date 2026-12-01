@@ -176,18 +176,6 @@ naming `{"group":null}`.
 
 Done when each of the four steps can only complete after the player has seen the view, headlessly, with a test.
 
-### PT-30 · T3.delay says the primary reason is RG-Cap and the column says a region
-`list: playtest-fixes · status: ready · priority: high · size: S · area: sim`
-
-At Tuesday 12:00 on seed 12 the DDFPRD rows' `primaryReason` read `CICSAOR2` on both periods, while T3.delay says
-"the primary reason is RG-Cap"; the cap was only derivable from the delay decomposition (DLY − PRC+DEV+STR).
-
-- Reproduce at T3.delay in the reference state: is `primaryDelay` CAP for DDFPRD? If the cap binds and PRC still names a
-  job, the primary-delay ranking or the renderer is wrong; if PRC legitimately leads, T3.delay's words are wrong.
-- Fix whichever side the measurement says, and assert the row's reason in a mon3 test.
-
-Done when T3.delay's claim matches the row the player reads, at the reference seed.
-
 ### PT-31 · H4 asks for data it does not provide
 `list: playtest-fixes · status: ready · priority: low · size: S · area: content`
 
@@ -284,17 +272,46 @@ JOB_FAILURE only when the ABEND's lost time is the largest cause or the job neve
 accepted; capping by share of the night (A12). Done when: a DASD_DEGRADED at 22:00 that makes the window miss is
 IO/HARDWARE_FAULT.
 
-### RT-27 · Strong evidence for the pairs three pins cannot prove
-`list: rca-truth · status: blocked: design · priority: low · size: S · area: game`
+### RT-36 · Rule out QR saturation with the region's QR TCB reading, not one QR wait pin per incident
+`list: rca-truth · status: ready · priority: low · size: M · area: sim`
 
-Source: RT-13 (`tests/game/proofRecipes.test.ts` `FOUR_PIN_PAIRS`; docs/rca-design.md §4.6 "As built (RT-13)"). (RT-26
-is skipped: an open PR for the same entry uses it.) 29 of the 108 mechanism × trigger pairs need four separate facts,
-so with `EVIDENCE.perRca` = 3 they earn the mechanism's 3 points but never strong evidence. Those a shipped card can
-produce: CPU_CAPACITY, CAPPING and DEPENDENCY × RUNAWAY_WORK (RUNAWAY, SHADOW_IT), CPU_PRIORITY and CAPPING ×
-HARDWARE_FAULT (POWER_CAP, CF_LINK, CF_FAILURE), and the CPU family and DEPENDENCY × APPLICATION_ERROR (RETRY_STORM's
-alternate; RT-23's rollback share now proves the two-pin trigger, so the pair is a card's, not a data gap). Options: a
-fourth pin for strong evidence only; a trigger predicate that a mechanism pin can also meet where the data honestly
-shows both; or accept the gap. Done when: the user decides and the test's list matches the decision.
+Source: PR #532 (PT-27): Thursday's prologue RCA could not prove its primary THREAD_LIMIT within `EVIDENCE.perRca` = 3,
+so the reference filed the accepted STORAGE. User decision 2026-12-01: option B below. RT-27 (four pins) fits
+Thursday's two-service group; this entry remains for groups of three or more services, where THREAD_LIMIT's
+mechanism recipe alone overflows four pins.
+
+- **Problem.** RT-34 ties THREAD_LIMIT's ruling-out half to the symptom per incident (`game/proof.ts` `rulesOut`): a
+  CICS slot queue (`MXT_WAIT`, `SOS_MIN`) needs `QR_WAIT` < 5 ms/txn on each grouped incident's own CICS 110 row. A
+  group of N services then needs 1 + N + 1 pins for THREAD_LIMIT × APPLICATION_ERROR (Thursday's Retail Banking and
+  Payments: 4; `CICS_SOS` can reach four workloads: 6), and 1 + N for the mechanism alone. STORAGE's second half (`OWN_CPU_LOW`) is untied and always fits,
+  so on grouped CICS incidents the engine pays the alternate more than the primary. Grouping is automatic, so the
+  player cannot avoid it.
+- **Real behaviour.** QR saturation is a region property: only one transaction at a time runs on the QR TCB, and its
+  busyness is measured per region as the QR TCB Dispatch / Interval ratio (CICS TS 6 Performance PDF p.19 (printed
+  11)), from the dispatcher's TCB Mode statistics (CICS TS 6 Statistics Reference PDF p.68 (printed 58)). QRMODDLY is
+  one task's wait for QR redispatch (CICS TS 6 Monitoring PDF p.295 (printed 287)): the region's condition seen
+  through each workload's transactions.
+- **Sim today.** QR is pooled per image over its AORs (`sim/core/tick/demand.ts` `meanQrFrac`, `qrTcb`); a workload's
+  QR wait is `cpuSecPerTxn × meanQrFrac × qrWaitRatio`. `qrBusy` is computed each tick and not exposed, so no report
+  can show it.
+- **Change.**
+  1. Reporting-only sim field: each image's QR TCB busy (`qrBusy`, the dispatch / interval share) on the tick output;
+     the game's hour accumulator averages it per AOR into `CicsStorageHour` beside `sosSec` (every AOR of an image
+     shows the image's pooled value: `// APPROX:` until QR is modelled per region). `npm run compare --drop` names it.
+  2. CICS region statistics (the view behind `cicsStorageStats`) gains a "QR dispatch/interval %" column; a
+     `QR_BUSY` metric (relation `server`) pinnable from it in the `CICS_STORAGE` pin source.
+  3. THREAD_LIMIT's ruling-out option for `MXT_WAIT` and `SOS_MIN` becomes `below('QR_BUSY', PROOF.qrBusyPct,
+     ['server'])`, tied to the symptom per serving region rather than per incident: one region pin covers every
+     grouped incident that region serves. `PROOF.qrBusyPct` is `// FICTIONAL:`, set so the RT-34 INC35 shape (QR
+     saturated) fails and the SOS week passes; IBM's "50 % or less" is guidance, not the line. Keep `QR_WAIT` < 5 as
+     a per-incident option, so single-incident filings that use it still prove. The DBAT and initiator ties are
+     unchanged.
+  4. Report identity in `tests/helpers/reportIdentities.ts` (the column equals the accumulated busy), Codex line on
+     the QR TCB ratio, docs/rca-design.md §4.6, SPEC §17, a `docs/research.md` row with the three citations.
+- **Done when:** a grouped two-service SOS RCA proves THREAD_LIMIT × APPLICATION_ERROR with SOS, one QR busy pin and
+  CPU per transaction normal; a region with QR saturated fails the ruling-out half; single-incident, DBAT and
+  initiator verdicts and `FOUR_PIN_PAIRS` are unchanged; `npm run compare` shows no sim difference beyond the dropped
+  field.
 
 ## wlm-truth
 
