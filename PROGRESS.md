@@ -10,6 +10,7 @@ Size rule (under 450 lines, one line per status item): CLAUDE.md. Design: [SPEC.
 ## Current status
 
 Recent work, one line each (details in the PRs and Git history):
+- 2026-12-01: CI's tests run in two parallel shards (`test-shard`, Vitest `--shard`) beside a `typecheck` job; the required `check` job aggregates them (user request). `npm run test:remote` splits a full run the same way and merges the shards' reports into one summary. `--shard` balances on recorded per-file seconds (`tests/shard-weights.json`, refreshed with `tools/ci/shardBalance.ts`), not Vitest's path hash, which had put two thirds of the time in one shard. Measured side by side the suite had gone 406 s → 732 s wall from before the prologue to CL-66.
 - 2026-12-01: CL-66 (filed and fixed together): the prologue's reference pass is replayed once per test run, not per file: the first file to ask writes it (v8-serialised) to a run-private directory from a Vitest global setup and the other files load it; Engine, Fri, WedThu, the routes, Anchors and the report-invariants fixture share it. Test-only.
 - 2026-12-01: CL-65 (filed and fixed together): the prologue tests replay the reference week once per file (`tests/helpers/prologueReplay.ts`), `playDays` continues from the previous day, Wednesday/Thursday's alternative routes share their Wednesday and run in their own file; CI's check had gone from about 360 s to 700–950 s after PRO-05/06. Test-only, no assertion dropped.
 - 2026-11-30: Agents verify with `npm run typecheck` plus `npm run test:remote` instead of a local `npm run check` (user request; CLAUDE.md, loop skills, fixer agents, PR template).
@@ -285,7 +286,7 @@ feature branch (e.g. `feature/simplified-mode`), not on `main`.
   decision 2026-10-26). NEEDS USER verdicts go to the user.
 - **Branch workflow (user request 2026-10-23):** each session works on its own branch cut from `dev`, opens a PR into
   `dev`, and the review loop merges it once reviewed and green (no auto-merge by default, user request 2026-11-09). CI (`.github/workflows/`): `check` (typecheck + all tests,
-  goldens included); `behaviour-note` (a PR that changes `tests/golden/hashes.json` needs a filled-in
+  goldens included; it aggregates a `typecheck` job and two Vitest `test-shard` jobs that run in parallel); `behaviour-note` (a PR that changes `tests/golden/hashes.json` needs a filled-in
   "## Behaviour change" section, see the PR template); `perf-hash` (a PR labelled `perf` or titled "perf…" must keep
   the Midwest and Harbourline 1-day bench hashes of its base); `balance` (when goldens change: donothing/textbook/expert
   over seeds 1–5 must stay inside the loose bands in `tools/ci/balanceGate.ts`). After a rebase that conflicts on

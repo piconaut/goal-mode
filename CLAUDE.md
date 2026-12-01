@@ -189,12 +189,12 @@ npm run test:remote    # the full suite on GitHub Actions, on committed HEAD
   parallel shards, so the session's cores stay free and no worker session is needed. It sweeps the committed HEAD,
   pushed or not, through a throwaway `sweep/*` branch the workflow deletes. Start it with `run_in_background` (~10 min for 20 seeds);
   the summary prints when it finishes. Local `npm run sweep` stays for quick checks and offline work.
-- Full test runs go to `npm run test:remote` the same way (`--suite`/`--filter` narrow it, one job): it tests the
-  committed HEAD through a throwaway `test/*` branch and prints one summary. A busy shared host makes the full suite
+- Full test runs go to `npm run test:remote` the same way (a full run is two parallel shards; `--suite`/`--filter`
+  narrow it to one job): it tests the committed HEAD through a throwaway `test/*` branch and prints one summary. A busy shared host makes the full suite
   hit its hook/test timeouts, so local `npm test` stays for quick checks.
 - Verifying a change (user request 2026-11-30): agents don't run the full `npm run check` locally, which is slow on
   the shared host. Run `npm run typecheck` locally, commit, then `npm run test:remote` (with `run_in_background`); it
   tests the committed HEAD, so commit first. Targeted `npx vitest run <path>` and golden regeneration
-  (`UPDATE_GOLDEN=1 npx vitest run tests/golden`, which writes the working tree) stay local. CI's `check` job runs
-  the full `npm run check` on every PR and remains the merge gate.
+  (`UPDATE_GOLDEN=1 npx vitest run tests/golden`, which writes the working tree) stay local. CI's `check` job (the
+  typecheck and two test shards, together the full `npm run check`) runs on every PR and remains the merge gate.
 - After publishing an artifact, unwatch it.

@@ -5,16 +5,20 @@
 //
 // `--suite` names test directories under tests/ (several are a union); `--filter` matches file paths (a filename
 // substring, e.g. `tests/sim/wlm`). They are alternatives: vitest OR-s positional filters, so asking for a suite and a
-// filter together would widen the run rather than narrow it.
+// filter together would widen the run rather than narrow it. A full run (no selection) is split into FULL_RUN_SHARDS
+// Vitest shards on parallel runners, like CI's check; a selection is one job, since it is short.
 
 /** Test directories under tests/ that `--suite` may name. */
 export const SUITES = ['golden', 'game', 'sim', 'tools', 'ui'] as const;
 export type Suite = (typeof SUITES)[number];
 const VALUE = /^[A-Za-z0-9._,/-]+$/;
+/** Shards for a full run: CI's check uses the same split (.github/workflows/ci.yml). */
+export const FULL_RUN_SHARDS = 2;
 
 export interface TestPlan {
   raw: string; // the arguments as typed, for the run title
   filters: string[]; // positional vitest filters, e.g. ['tests/sim', 'tests/golden']; empty means every test file
+  shards: number; // Vitest --shard count: FULL_RUN_SHARDS for a full run, 1 for a selection
 }
 
 export function planTest(text: string): TestPlan {
@@ -45,7 +49,8 @@ export function planTest(text: string): TestPlan {
   }
   // Vitest OR-s the positional filters: `--filter a b` runs the files matching either.
   const suiteFilters = [...new Set(suites)].map((s) => `tests/${s}`);
-  return { raw, filters: [...suiteFilters, ...filters] };
+  const all = [...suiteFilters, ...filters];
+  return { raw, filters: all, shards: all.length ? 1 : FULL_RUN_SHARDS };
 }
 
 // Self-contained on purpose: the remote runners overlay this file into the ref they test or sweep, and that
@@ -54,4 +59,6 @@ if (process.argv[1]?.endsWith('testPlan.ts')) {
   const plan = planTest(process.argv[2] ?? '');
   console.log(`raw=${plan.raw}`);
   console.log(`filters=${plan.filters.join(' ')}`);
+  console.log(`shards=${plan.shards}`);
+  console.log(`matrix=${JSON.stringify(Array.from({ length: plan.shards }, (_, i) => i + 1))}`);
 }
