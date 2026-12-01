@@ -1,3 +1,4 @@
+import { EVIDENCE } from '../content/evidence';
 import type { PinRequest } from '../game/evidence';
 import type { ViewModel } from '../game/view';
 import type { GameHandle } from './useGame';
@@ -19,7 +20,7 @@ export function EvidenceBoard({ v, game }: { v: ViewModel; game: GameHandle }) {
     <div className="panel">
       <h3>Evidence board ({v.pins.length})</h3>
       {v.pins.length === 0 ? (
-        <Empty>Pin values that explain an incident (📌 next to report values). Attach up to three to each root-cause analysis: evidence that points at the real cause earns extra points.</Empty>
+        <Empty>Pin values that explain an incident (📌 next to report values). Attach up to {EVIDENCE.perRca} to each root-cause analysis: evidence that points at the real cause earns extra points.</Empty>
       ) : (
         <ul className="diff">
           {[...v.pins].reverse().map((p) => (

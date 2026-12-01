@@ -37,6 +37,13 @@ describe('the shared command layer (CL-18)', () => {
     if (!run.pins.length) expect(pinned.message).toMatch(/No pins yet|No incident/);
   });
 
+  it('refuses more pins than an RCA takes, like a problem filing (RT-27)', () => {
+    const run = live();
+    const o = applyGameCommand(run, null, { kind: 'RCA', incidentId: 1, mechanism: 'CPU_PRIORITY', trigger: 'POLICY', evidenceIds: [1, 2, 3, 4, 5] }, MIDWEST_GAME, sc());
+    expect(o.ok).toBe(false);
+    expect(o.message).toBe('An RCA takes at most 4 pins; 5 were given.');
+  });
+
   it('keeps the goal-issue gate before activation, from the worker side, and leaves the pending edits in place', () => {
     const run = live();
     // The one error severity: a class that serves CICS transactions cannot be in a resource group.

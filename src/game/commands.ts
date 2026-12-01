@@ -184,6 +184,7 @@ function applyOne(
     }
     case 'RCA': {
       if (!MECHANISMS.includes(cmd.mechanism) || !TRIGGERS.includes(cmd.trigger)) return no(`Mechanism one of ${MECHANISMS.join(' ')}; trigger one of ${TRIGGERS.join(' ')}`);
+      if ((cmd.evidenceIds?.length ?? 0) > EVIDENCE.perRca) return no(`An RCA takes at most ${EVIDENCE.perRca} pins; ${cmd.evidenceIds!.length} were given.`);
       const inc = run.incidents.find((i) => i.id === cmd.incidentId);
       if (!inc) return no(`No incident ${idText('incident', cmd.incidentId)}`);
       const refile = !!inc.rca && canRefile(run, content, inc);

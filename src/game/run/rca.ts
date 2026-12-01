@@ -177,8 +177,8 @@ export function submitRca(run: RunState, incidentId: number, mechanism: Mechanis
   const verdicts = scenario
     ? judgeGroupEvidence(run, scenario, group, pins)
     : [];
-  // Evidence is a proof (RT-13, docs/rca-design.md §4.6): a complete recipe for the filed mechanism earns what three
-  // fully relevant pins did, one predicate shown earns what a non-specific pin did, and a complete recipe for the filed
+  // Evidence is a proof (RT-13, docs/rca-design.md §4.6): a complete recipe for the filed mechanism earns
+  // `PROOF.recipePoints`, one predicate shown earns what a non-specific pin did, and a complete recipe for the filed
   // trigger on top makes the evidence strong. Only for accepted answers (RT-07): proving a wrong claim earns nothing.
   const mechanismAccepted = accepted.mechanisms.includes(mechanism);
   const triggerAccepted = accepted.triggers.includes(trigger);

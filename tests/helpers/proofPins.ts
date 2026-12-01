@@ -3,7 +3,7 @@
 // hold together on one value (a cost pin's rate reading is a second value on the same row).
 // It is a lower bound, not a witness: it ignores which incident kinds have the rows an option reads (Db2 101 for a
 // CICS or DDF workload, SMF 30 for a batch night) and the `batchClass`/`displaceable` filters, so a pair it fits in
-// three pins could still need a fourth for some incident. The per-claim fixture tests cover reachability.
+// four pins could still need a fifth for some incident. The per-claim fixture tests cover reachability.
 import type { PredicateOption, ProofPredicate } from '../../src/content/evidence';
 
 type Direction = 'up' | 'down' | 'normal' | 'fresh';

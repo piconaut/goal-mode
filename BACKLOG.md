@@ -286,33 +286,6 @@ JOB_FAILURE only when the ABEND's lost time is the largest cause or the job neve
 accepted; capping by share of the night (A12). Done when: a DASD_DEGRADED at 22:00 that makes the window miss is
 IO/HARDWARE_FAULT.
 
-### RT-27 · Four pins per RCA, so every pair can reach strong evidence
-`list: rca-truth · status: ready · priority: high · size: S · area: game`
-
-Source: RT-13 (`tests/game/proofRecipes.test.ts` `FOUR_PIN_PAIRS`; docs/rca-design.md §4.6 "As built (RT-13)"). (RT-26
-is skipped: an open PR for the same entry uses it.) 29 of the 108 mechanism × trigger pairs need four separate facts,
-so with `EVIDENCE.perRca` = 3 they earn the mechanism's 3 points but never strong evidence. Those a shipped card can
-produce: CPU_CAPACITY, CAPPING and DEPENDENCY × RUNAWAY_WORK (RUNAWAY, SHADOW_IT, and the prologue's Friday RCA),
-CPU_PRIORITY and CAPPING × HARDWARE_FAULT (POWER_CAP, CF_LINK, CF_FAILURE), and the CPU family and DEPENDENCY ×
-APPLICATION_ERROR (RETRY_STORM's alternate). A grouped CICS slot queue of two services (the prologue's Thursday
-THREAD_LIMIT × APPLICATION_ERROR: SOS, one QR wait pin per service, and the volume reading) needs four too (RT-36).
-
-User decision 2026-12-01: plain `EVIDENCE.perRca` = 4, the same limit in every scenario and the prologue. No separate
-"strong only" slot: the fourth pin counts toward either recipe. A per-scenario or prologue-only limit is rejected.
-
-- `content/evidence.ts`: `perRca: 4`, its comment and the recipe-block comment ("how three pins carry both").
-- `tests/game/proofRecipes.test.ts`: the documented-values test and "the three-pin limit" block become four pins:
-  every pair fits (the solver already shows each of the 29 needs exactly four); `FOUR_PIN_PAIRS` stays as the list of
-  pairs that need the fourth pin. `tests/helpers/proofPins.ts`'s header comment.
-- SPEC §10 (the evidence rules, around "how three pins carry both" and the 29-pair note), docs/rca-design.md §4.6
-  ("The three-pin limit stays", "Three pins" bullet), and any Codex or tutor text that says three pins.
-- Balance: strong evidence (+5 Insight) becomes reachable on more filings; the bots that file RCAs with pins
-  (docs/rca-design.md §4.8) need a three-scenario `npm run sweep:remote` recorded in PROGRESS.md M8.2.
-
-Done when: `EVIDENCE.perRca` = 4, a test asserts every mechanism × trigger pair fits in four pins, the UI's evidence
-counter reads n/4, the docs say four, and the sweep is recorded. Unblocks PT-27's Thursday reference filing the
-primary THREAD_LIMIT with full and strong evidence (PR #532).
-
 ### RT-36 · Rule out QR saturation with the region's QR TCB reading, not one QR wait pin per incident
 `list: rca-truth · status: ready · priority: low · size: M · area: sim`
 
