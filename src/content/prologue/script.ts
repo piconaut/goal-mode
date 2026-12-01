@@ -167,16 +167,24 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             { id: 'T3.console', say: 'The campaign is here and the incident panel names MOBILE. Who is hurting, and since when?', target: 'tab.console', done: { id: 'ack' }, hints: ['The incidents panel sits under the heat map.'] },
             { id: 'T3.sum', say: 'SYSSUM: DDFPRD period 1 is red. That is the work behind the mobile app.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Find DDFPRD in SYSSUM.'] },
             { id: 'T3.sysinfo', say: 'SYSINFO for PROD2: the machine has room. So the work is slow and the machine is not full. Something is holding it back.', done: { id: 'ack' }, hints: ['Compare PROD2\'s CP busy with the queue in DDFPRD.'] },
-            { id: 'T3.delay', say: 'DELAY for DDFPRD: delayed, and the primary reason is RG-Cap. WLM is putting DDF to sleep on purpose. Somebody told it to.', done: { id: 'ack' }, hints: ['Read the reason column of the delayed row.'] },
+            // RMF Report Analysis 3.1 SC34-2665-60 PDF pp.109–110 (printed 69–70): capping can add to DLY,
+            // and Primary Reason names the job using the processor most frequently when PRC leads.
+            {
+              id: 'T3.delay', say: 'In DELAY, look at DDFPRD period 1 on PROD2. When PRC leads, Primary Reason names the competing CPU user. Now add the delay columns and compare that with DLY. Capping can account for the gap. Let\'s check the resource group.',
+              target: 'tab.monitor', done: { id: 'ack' }, hints: ['Select DELAY and PROD2 in Monitor III. On the reference run Primary Reason reads CICSAOR2. Add PRC, DEV and STR. The other delay columns show zero.'],
+            },
             {
               id: 'T3.group', say: 'Change Desk, WLM, Resource groups: DDFLIMIT, its maximum, and DDFPRD as its member. Last quarter somebody capped DDF during a Db2 migration and never took it out.', target: 'changes.wlm',
               done: { id: 'noted', args: { kind: 'tab', ref: 'changes' } },
               hints: ['The Change Desk is a tab; WLM is an area in it.', 'Open Change Desk, then WLM, then Resource groups.'],
             },
             {
-              id: 'T3.pin1', say: 'Pin DDFPRD\'s delay row: the cap delay on the hurt work. A pin is a reading, at a time, on a row; you attach these to the RCA.', target: 'tab.monitor',
+              id: 'T3.pin1', say: 'In RMF Reports, Workload Activity shows CAP delay directly. Pin CAP delay for DDFPRD period 1 on PROD2. A pin is a reading, at a time, on a row; you attach these to the RCA.', target: 'tab.reports',
               done: { id: 'pinned', args: { source: 'WLMGL', metric: 'DELAY_CAP' } },
-              hints: ['In WLMGL, find DDFPRD\'s CAP delay column.', 'Use the pin control on that row.'],
+              hints: [
+                'Select Tuesday 11:00–11:30 and PROD2. In Pin from this interval, select DDFPRD#1 and CAP delay %, then click Pin DDFPRD#1.',
+                'In the CLI reference week, run pin WLMGL 354 PROD2 DDFPRD#1 DELAY_CAP.',
+              ],
             },
             {
               id: 'T3.pin2', say: 'And pin PROD2\'s busy: the machine was not full. Two readings, one story.', target: 'tab.reports',
@@ -203,7 +211,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           id: 'T5',
           at: { day: 1, time: '13:30' },
           steps: [
-            { id: 'T5.recover', say: 'Either way, look at it now. If the change went in, the heat map recovers and DELAY has no RG-Cap left on DDFPRD. If you rode it out, the campaign ends on its own.', done: { id: 'ack' }, hints: ['Check the same two readings you pinned.'] },
+            { id: 'T5.recover', say: 'If the change went in, check the heat map and return to DELAY. The listed delay columns now account for DLY on DDFPRD period 1 on PROD2. If you rode it out, the campaign ends on its own.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Compare DLY with the delay columns again for DDFPRD period 1 on PROD2.'] },
             { id: 'T5.check', say: 'Tomorrow morning you make the change in the briefing, and the morning after you check it worked. Always check.', done: { id: 'ack' }, hints: [] },
           ],
         },

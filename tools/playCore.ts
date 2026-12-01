@@ -541,7 +541,7 @@ export function statusText(file: PlayFile): string {
 }
 
 const DELAY_HEAD =
-  'DELAY (fractions of active samples; rows are service-class summaries). DLY includes WLM capping delay, which has no column (Primary Reason RG-Cap), so it can exceed PRC+DEV+STR. IDL, SUB, OPR, ENQ are not modelled. Pin DELAY_CPU/DELAY_ZIIP for the PRC split, DELAY_CAP for capping; --json has every field.';
+  'DELAY (fractions of active samples; rows are service-class summaries). DLY includes WLM capping delay and can exceed PRC+DEV+STR. Primary Reason shows RG-Cap if capping leads. IDL, SUB, OPR, ENQ are not modelled. Pin DELAY_CPU/DELAY_ZIIP for the PRC split, DELAY_CAP for capping; --json has every field.';
 
 /** One DELAY line in the report's column order (RMF Report Analysis p.108–110), plus the SYSSUM/PROCU values a pin reads. */
 function delayRow(r: Mon3Row): object {

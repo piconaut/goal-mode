@@ -151,15 +151,15 @@ DDFLIMIT during the week produces exactly the Day 1 policy.
 
 | | |
 |---|---|
-| Mechanics | Existing resource group model (SPEC §5.5.6): the maximum is always enforced and capped work sleeps; WLM capping shows as delay with RG-Cap as the primary reason in Monitor III DELAY, and as CAP delay in WLMGL. |
+| Mechanics | Existing resource group model (SPEC §5.5.6): the maximum is enforced and capped work sleeps. WLM capping adds to DLY in Monitor III DELAY and has a CAP delay field in WLMGL. |
 | Harmless-ish on Monday | The maximum is tuned so Monday's normal mobile peak just fits: DDFPRD runs warm around 12:30 and 20:30, and no SLA breaks. Ruth notices the warm row on Monday and says "we'll look at that tomorrow". **(As built, PRO-04: the lunch row is 0.13 s and PI 0.6, 0.01 % of samples show CAP delay and the row is the same without the cap; see §11.9 — a cap that actually delays DDFPRD on Monday opens a Cards incident in the same hour.)** |
 | Harmful on Tuesday | The forewarned `CAMPAIGN` card multiplies mobile traffic by 2.5. DDFPRD hits the maximum, MOBILE breaks its SLA, and PROD2 still has spare CPU. |
-| Clues | Monitor III DELAY: DDFPRD delayed, primary reason RG-Cap. SYSINFO or CPC: PROD2 not full. WLMGL: CAP delay on DDFPRD. Change Desk › WLM › Resource groups: DDFLIMIT and its member. |
+| Clues | Monitor III DELAY: DDFPRD's DLY exceeds its listed delay columns. SYSINFO or CPC: PROD2 has room. WLMGL: CAP delay on DDFPRD. Change Desk › WLM › Resource groups: DDFLIMIT and its member. |
 | Fixes | Remove DDFPRD from the group or delete the group (the real fix, and the Day 1 state); raise the maximum (a stopgap, accepted, with Wednesday's briefing asking the player to finish the job); or ride it out and make the removal in Wednesday's briefing (a normal change, at 06:00 that day). |
 | Trade-off | Without the cap, a runaway DDF query can take more CPU (which Friday shows). Ruth: "Caps are a fine tool. A cap nobody remembers isn't." |
 
 It was chosen over the alternatives because:
-- its clue is unusually legible for a first diagnosis: RG-Cap is named in a column, and the machine visibly has room;
+- the player can check the cap directly in Workload Activity, and the machine visibly has room;
 - its fix exercises the full WLM edit → install → activate path;
 - it sets up Wednesday's contrast between a WLM cap and an LPAR cap;
 - it doesn't spoil a main-game flaw. An MQ class problem would mirror F1 too closely; a new app landing in SYSOTHER
@@ -282,12 +282,15 @@ DDFPRD hits DDFLIMIT's maximum; MOBILE's response time grows, its SLA ticker tur
 2. Monitor III SYSSUM: DDFPRD period 1 is red.
 3. SYSINFO for PROD2: the machine has room. "So the work is slow and the machine isn't full. Something is holding it
    back."
-4. DELAY for DDFPRD: delayed, with RG-Cap as the primary reason. Codex: **resource groups**. "WLM is putting DDF to
-   sleep on purpose. Somebody told it to."
+4. DELAY for DDFPRD period 1 on PROD2: PRC leads and Primary Reason names CICSAOR2 on the reference route. DLY also
+   exceeds the sum of the listed delay columns because it includes capping. The player checks the resource group
+   and looks for CAP delay in Workload Activity. See [z/OS 3.1 RMF Report Analysis SC34-2665-60 PDF pp.109–110
+   (printed 69–70)](https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/erbb500_v3r1.pdf#page=109) and
+   [PDF p.540 (printed 500)](https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/erbb500_v3r1.pdf#page=540).
 5. Change Desk › WLM › Resource groups: DDFLIMIT, its maximum, and DDFPRD as its member. Ruth tells the story of the
    migration cap. "Every temporary change is permanent unless somebody takes it out."
-6. Pin two pieces of evidence, each spotlighted: DDFPRD's delay row (the cap delay on the hurt work), and PROD2's
-   busy (the machine wasn't full). Ruth explains a pin: "a reading, at a time, on a row. You'll attach these to the
+6. Pin two pieces of evidence, each spotlighted: DDFPRD period 1's CAP delay on PROD2 in Workload Activity, and
+   PROD2's busy in Partition Data. Ruth explains a pin: "a reading, at a time, on a row. You'll attach these to the
    RCA." The Evidence board shows them.
 
 **Beat T4, right after T3, the change.** Still paused.
@@ -309,7 +312,8 @@ DDFPRD hits DDFLIMIT's maximum; MOBILE's response time grows, its SLA ticker tur
    demand (predicate `ddfCapRelieved`), or when the player chose to ride it out. In that case W1 carries the change.
 
 **Beat T5, ~13:00 (or when the campaign ends).**
-- If the change went in live: Ruth shows the PI heat map recovering, and DELAY with no RG-Cap left on DDFPRD.
+- If the change went in live: Ruth has the player check the PI heat map and confirm that the listed delay columns
+  now account for DLY in DDFPRD's DELAY row.
 - If the player rode it out: the campaign ends on its own around 13:00. "Tomorrow morning you make the change in the
   briefing, and the morning after you check it worked. Always check."
 
@@ -1129,8 +1133,8 @@ Every statement Ruth makes about z/OS behaviour is a statement about z/OS behavi
 - Most of what she says restates mechanics already modelled and cited in SPEC (§5, §8, §9, §10) and
   `docs/research.md`. Those lines cite the same source in `script.ts` comments.
 - A new claim goes through the `zos-docs` skill before it ships, or is marked unverified and softened. Examples:
-  - the RG-Cap primary reason as the clue: SPEC §5.5.6 and the Monitor III DELAY help text already state it, but the
-    script's exact wording is checked against RMF Report Analysis;
+  - the capping contribution to DLY and the meaning of Primary Reason when PRC leads, checked against RMF Report
+    Analysis (§5.2);
   - how type 2 resource groups behave when the LPAR's share changes;
   - why a slow CF can look like CPU.
 - Each lesson's Codex links must point at entries with their own sources. The resource groups entry is checked for
