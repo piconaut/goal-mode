@@ -7,8 +7,6 @@ import { act, createElement, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PROLOGUE_SCENARIOS } from '../../src/content/packs';
-import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
-import { replayStates } from '../../src/game/tutor/replay';
 import { tutorView } from '../../src/game/tutor/view';
 import { buildView, type ViewModel } from '../../src/game/view';
 import { Page, TabButtons } from '../../src/ui/app/Page';
@@ -16,6 +14,7 @@ import type { Tab } from '../../src/ui/app/shortcuts';
 import { ANCHORS, anchorOf } from '../../src/ui/tutor/anchors';
 import { Spotlight, spotlightTarget } from '../../src/ui/tutor/Spotlight';
 import type { GameHandle } from '../../src/ui/useGame';
+import { referencePass } from '../helpers/prologueReplay';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -24,10 +23,11 @@ const rules = pack.game.prologue!;
 const steps = rules.chapters.flatMap((c) => c.beats.flatMap((b) => b.steps));
 const game = { history: [], basket: [], results: [], send: () => {}, setBasket: () => {} } as unknown as GameHandle;
 
-/** The first state of the reference replay at which each targeted step is current. */
+/** The first state of the reference replay at which each targeted step is current, from the run's shared reference
+ *  pass (CL-66). */
 function stepStates(): Map<string, ViewModel> {
   const out = new Map<string, ViewModel>();
-  for (const { run } of replayStates(PROLOGUE_REFERENCE)) {
+  for (const run of referencePass().steps.values()) {
     const s = tutorView(run, pack.game)?.step;
     if (s?.target && !out.has(s.id)) out.set(s.id, buildView(run, pack.scenario));
   }
