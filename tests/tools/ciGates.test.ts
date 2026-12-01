@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { behaviourNote } from '../../tools/ci/behaviourNote';
 import { checkBands, parseSweepCsv } from '../../tools/ci/balanceGate';
 import { DEFAULT_ARGS, planSweep } from '../../tools/ci/sweepPlan';
-import { SUITES, planTest } from '../../tools/ci/testPlan';
-import { summarize, type VitestJson } from '../../tools/ci/testReport';
+import { FULL_RUN_SHARDS, SUITES, planTest } from '../../tools/ci/testPlan';
+import { mergeReports, summarize, type VitestJson } from '../../tools/ci/testReport';
 
 describe('behaviourNote', () => {
   it('returns the section text up to the next heading', () => {
@@ -75,16 +75,17 @@ describe('remote sweep plan', () => {
 });
 
 describe('remote test plan', () => {
-  it('defaults to every test file', () => {
-    expect(planTest('')).toEqual({ raw: '', filters: [] });
-    expect(planTest('   ')).toEqual({ raw: '', filters: [] });
+  it('defaults to every test file, in the shards CI check uses', () => {
+    expect(FULL_RUN_SHARDS).toBe(2);
+    expect(planTest('')).toEqual({ raw: '', filters: [], shards: FULL_RUN_SHARDS });
+    expect(planTest('   ')).toEqual({ raw: '', filters: [], shards: FULL_RUN_SHARDS });
     expect(SUITES).toEqual(['golden', 'game', 'sim', 'tools', 'ui']);
   });
 
-  it('maps --suite to test directories and --filter to a path substring', () => {
-    expect(planTest('--suite sim,golden')).toEqual({ raw: '--suite sim,golden', filters: ['tests/sim', 'tests/golden'] });
-    expect(planTest('--suite sim,sim')).toEqual({ raw: '--suite sim,sim', filters: ['tests/sim'] });
-    expect(planTest('--filter tests/sim/wlm --filter golden')).toEqual({ raw: '--filter tests/sim/wlm --filter golden', filters: ['tests/sim/wlm', 'golden'] });
+  it('maps --suite to test directories and --filter to a path substring, in one job', () => {
+    expect(planTest('--suite sim,golden')).toEqual({ raw: '--suite sim,golden', filters: ['tests/sim', 'tests/golden'], shards: 1 });
+    expect(planTest('--suite sim,sim')).toEqual({ raw: '--suite sim,sim', filters: ['tests/sim'], shards: 1 });
+    expect(planTest('--filter tests/sim/wlm --filter golden')).toEqual({ raw: '--filter tests/sim/wlm --filter golden', filters: ['tests/sim/wlm', 'golden'], shards: 1 });
   });
 
   it('refuses to mix --suite with --filter, which would widen instead of narrow', () => {
@@ -187,5 +188,36 @@ describe('remote test report', () => {
     expect(text).toContain('**tests/sim/wlm.test.ts › wlm fails 19**');
     expect(text).not.toContain('wlm fails 20');
     expect(text).toContain('… and 3 more failure(s)');
+  });
+});
+
+describe('remote test report, merged from shards', () => {
+  const shard = (name: string, passed: number, failed = 0): VitestJson => ({
+    numTotalTests: passed + failed,
+    numPassedTests: passed,
+    numFailedTests: failed,
+    numPendingTests: 0,
+    numFailedTestSuites: failed ? 1 : 0,
+    success: failed === 0,
+    testResults: [{ name, status: failed ? 'failed' : 'passed', assertionResults: [] }],
+  });
+
+  it('adds the counts and keeps every file, in shard order', () => {
+    const m = mergeReports([shard('/w/a.test.ts', 3), shard('/w/b.test.ts', 4)])!;
+    expect(m).toMatchObject({ numTotalTests: 7, numPassedTests: 7, numFailedTests: 0, numFailedTestSuites: 0, success: true });
+    expect(m.testResults!.map((f) => f.name)).toEqual(['/w/a.test.ts', '/w/b.test.ts']);
+    expect(summarize(m).ok).toBe(true);
+  });
+
+  it('fails when one shard failed', () => {
+    const m = mergeReports([shard('/w/a.test.ts', 3), shard('/w/b.test.ts', 2, 1)])!;
+    expect(m).toMatchObject({ numTotalTests: 6, numFailedTests: 1, numFailedTestSuites: 1, success: false });
+    expect(summarize(m).ok).toBe(false);
+  });
+
+  it('is no report at all when a shard wrote none, not a smaller passing run', () => {
+    expect(mergeReports([shard('/w/a.test.ts', 3), null])).toBeNull();
+    expect(mergeReports([])).toBeNull();
+    expect(summarize(mergeReports([shard('/w/a.test.ts', 3), null])).ok).toBe(false);
   });
 });

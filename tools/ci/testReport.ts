@@ -1,7 +1,7 @@
-// Remote test report (.github/workflows/test.yml): turn Vitest's JSON report into one markdown summary and fail when a
-// test or a whole test file failed, no report was written, or nothing ran at all.
+// Remote test report (.github/workflows/test.yml): turn Vitest's JSON reports (one per shard) into one markdown summary
+// and fail when a test or a whole test file failed, a shard wrote no report, or nothing ran at all.
 //
-//   npx tsx tools/ci/testReport.ts <report.json> [root]
+//   npx tsx tools/ci/testReport.ts <report.json>[,<report.json>…] [root]
 //
 // [root] is the checkout path, stripped from stack traces for readability.
 import { existsSync, readFileSync } from 'node:fs';
@@ -80,19 +80,39 @@ export function summarize(json: VitestJson | null, root = ''): Summary {
   return { markdown: lines, ok };
 }
 
+/** One report from the shards' reports, in shard order. A shard without a report (null) makes the merge null: a
+ *  partial count would read as a smaller, passing run. */
+export function mergeReports(reports: (VitestJson | null)[]): VitestJson | null {
+  if (!reports.length || reports.some((r) => !r)) return null;
+  const sum = (k: 'numTotalTests' | 'numPassedTests' | 'numFailedTests' | 'numPendingTests' | 'numFailedTestSuites') =>
+    reports.reduce((n, r) => n + (r![k] ?? 0), 0);
+  return {
+    numTotalTests: sum('numTotalTests'),
+    numPassedTests: sum('numPassedTests'),
+    numFailedTests: sum('numFailedTests'),
+    numPendingTests: sum('numPendingTests'),
+    numFailedTestSuites: sum('numFailedTestSuites'),
+    success: reports.every((r) => r!.success !== false),
+    testResults: reports.flatMap((r) => r!.testResults ?? []),
+  };
+}
+
 // Self-contained on purpose: the remote runners overlay this file into the ref they test or sweep, and that
 // ref may predate tools/args.ts, so the entry guard is a suffix check rather than isMain().
 if (process.argv[1]?.endsWith('testReport.ts')) {
-  const [file = 'runs/test/report.json', root] = process.argv.slice(2);
-  let json: VitestJson | null = null;
-  if (existsSync(file)) {
+  const [list = 'runs/test/report.json', root] = process.argv.slice(2);
+  const files = list.split(',');
+  const reports = files.map((file): VitestJson | null => {
+    if (!existsSync(file)) return null;
     try {
-      json = JSON.parse(readFileSync(file, 'utf8')) as VitestJson;
+      return JSON.parse(readFileSync(file, 'utf8')) as VitestJson;
     } catch {
-      json = null; // a truncated report is a failed run, not a crashed report job
+      return null; // a truncated report is a failed run, not a crashed report job
     }
-  }
-  const { markdown, ok } = summarize(json, root);
+  });
+  const { markdown, ok } = summarize(mergeReports(reports), root);
+  const missing = files.filter((_, i) => !reports[i]);
+  if (missing.length && files.length > 1) markdown.push('', `Missing or unreadable: ${missing.join(', ')} (see that shard's log).`);
   console.log(markdown.join('\n'));
   process.exit(ok ? 0 : 1);
 }

@@ -12,7 +12,8 @@
 // throwaway commit on top of the ref (its tree plus the overlay, a `Test-Args:` trailer) and pushes it to
 // `test/<label>-<sha7>`; the workflow deletes that branch when done. Result: runs/remote-tests/<sha7>/
 // (summary.md), summary printed. Exit 0 when every test passed, 1 otherwise. Needs `gh` authenticated for the repo
-// (cloud sessions have it). A full run is one job: a few minutes of tests plus npm ci.
+// (cloud sessions have it). A full run is two Vitest shards on parallel runners, merged into one summary; a
+// --suite or --filter selection is one job.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

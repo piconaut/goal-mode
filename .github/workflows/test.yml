@@ -1,5 +1,6 @@
 # Remote test run (user request 2026-11-12): run `npx vitest run` (`npm test`) on GitHub's runners instead of a
-# session's cores, in one job. No PR needed.
+# session's cores. No PR needed. A full run is split into Vitest shards on parallel runners, like CI's check; a
+# --suite or --filter selection is one job (tools/ci/testPlan.ts decides).
 #   - push to a `test/**` branch: arguments from the head commit's `Test-Args:` trailer (`npm run test:remote` makes
 #     that commit and branch and fetches the result); the branch is deleted afterwards.
 #   - workflow_dispatch (Actions tab, once this file is on dev): pick the branch and type the arguments.
@@ -24,15 +25,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  test:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      raw: ${{ steps.plan.outputs.raw }}
+      filters: ${{ steps.plan.outputs.filters }}
+      shards: ${{ steps.plan.outputs.shards }}
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -46,22 +51,65 @@ jobs:
             raw="$IN_ARGS"
           fi
           node --experimental-strip-types --no-warnings tools/ci/testPlan.ts "$raw" | tee -a "$GITHUB_OUTPUT"
+
+  test:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci --no-audit --no-fund
       # FILTERS is validated by testPlan.ts ([A-Za-z0-9._,/-]) and split on spaces on purpose.
-      - id: tests
-        name: Run vitest
+      - name: Run vitest
         env:
-          FILTERS: ${{ steps.plan.outputs.filters }}
+          FILTERS: ${{ needs.plan.outputs.filters }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ needs.plan.outputs.shards }}
         run: |
           mkdir -p runs/test
           set -o pipefail
-          npx vitest run $FILTERS --reporter=default --reporter=json --outputFile.json=runs/test/report.json 2>&1 | tee runs/test/vitest.log
-      # Runs even when vitest failed, so the summary artifact and job summary always exist.
+          shard=()
+          if [ "$SHARDS" -gt 1 ]; then shard=(--shard="$SHARD/$SHARDS"); fi
+          npx vitest run $FILTERS "${shard[@]}" --reporter=default --reporter=json --outputFile.json=runs/test/report.json 2>&1 | tee runs/test/vitest.log
+      # Uploaded even when vitest failed; a shard that never wrote a report leaves no file, and the report job fails.
       - if: always()
-        name: Summarise results
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-shard-${{ matrix.shard }}
+          path: runs/test/report.json
+          if-no-files-found: ignore
+          retention-days: 3
+
+  # One summary for the whole run, from every shard's report.
+  report:
+    needs: [plan, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: needs.plan.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: test-shard-*
+          path: runs/shards
+      - name: Summarise results
         env:
-          RAW: ${{ steps.plan.outputs.raw }}
-          TESTS: ${{ steps.tests.outcome }}
+          RAW: ${{ needs.plan.outputs.raw }}
+          PLAN: ${{ needs.plan.result }}
+          TESTS: ${{ needs.test.result }}
+          SHARDS: ${{ needs.plan.outputs.shards }}
         run: |
           mkdir -p runs/report
           {
@@ -71,14 +119,15 @@ jobs:
             echo
           } > runs/report/summary.md
           status=0
-          if [ "$TESTS" = skipped ]; then
-            echo "❌ The test step did not run, so there is no report: an earlier step (argument plan or npm ci) failed; see the run log." >> runs/report/summary.md
+          if [ "$PLAN" != success ]; then
+            echo "❌ The argument plan failed, so no tests ran; see the run log." >> runs/report/summary.md
             status=1
           else
-            node --experimental-strip-types --no-warnings tools/ci/testReport.ts runs/test/report.json "$PWD" >> runs/report/summary.md || status=$?
+            files=$(seq 1 "$SHARDS" | sed 's#.*#runs/shards/test-shard-&/report.json#' | paste -sd, -)
+            node --experimental-strip-types --no-warnings tools/ci/testReport.ts "$files" "$PWD" >> runs/report/summary.md || status=$?
             if [ "$TESTS" != success ]; then
               echo >> runs/report/summary.md
-              echo "❌ The test step finished as $TESTS: the report above may be incomplete; the run log has the full output." >> runs/report/summary.md
+              echo "❌ The test jobs finished as $TESTS: the report above may be incomplete; the run log has the full output." >> runs/report/summary.md
               status=1
             fi
           fi
@@ -92,7 +141,7 @@ jobs:
           retention-days: 14
 
   cleanup:
-    needs: [test]
+    needs: [report]
     if: always() && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
