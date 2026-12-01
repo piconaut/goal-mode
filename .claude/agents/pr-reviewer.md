@@ -36,9 +36,11 @@ Remove both when done: `git worktree remove --force <dir>/head` (and `/base`).
 2. **CI.** `gh api repos/piconaut/goal-mode/commits/$(git rev-parse origin/<head>)/check-runs --jq
    '.check_runs[] | "\(.name) \(.status) \(.conclusion)"'`. All of `check`, `balance`, `behaviour-note` and
    `perf-hash` must be completed/success on the head. Report any that are red or pending.
-3. **check: read CI, don't rerun it.** CI's required `check` job runs `npm run check` on the PR's merge ref, so
-   don't run it locally (user request 2026-11-06: no reviewer work that CI already does). Report its conclusion
-   from step 2. If it is red, get the failing test name, assertion and file:line from the job log
+3. **check: read CI, don't rerun it.** CI's required `check` job is green only when the `typecheck` job and both
+   `test-shard` jobs (Vitest `--shard=1/2`, `2/2`) passed on the PR's merge ref, together the same as `npm run check`,
+   so don't run it locally (user request 2026-11-06: no reviewer work that CI already does). Report its conclusion
+   from step 2. If it is red, get the failing test name, assertion and file:line from the log of the red
+   `typecheck` or `test-shard (n)` run, not `check`'s own
    (`gh api repos/piconaut/goal-mode/actions/jobs/<check-run id>/logs | grep -nE 'FAIL|Error|✗|×' | head -40`);
    if the log can't be fetched, rerun only the failing part in the head worktree (`npm run typecheck` or
    `npx vitest run <file>`). If it is pending, say so: the caller merges only on green.

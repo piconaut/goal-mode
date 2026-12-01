@@ -195,6 +195,6 @@ npm run test:remote    # the full suite on GitHub Actions, on committed HEAD
 - Verifying a change (user request 2026-11-30): agents don't run the full `npm run check` locally, which is slow on
   the shared host. Run `npm run typecheck` locally, commit, then `npm run test:remote` (with `run_in_background`); it
   tests the committed HEAD, so commit first. Targeted `npx vitest run <path>` and golden regeneration
-  (`UPDATE_GOLDEN=1 npx vitest run tests/golden`, which writes the working tree) stay local. CI's `check` job runs
-  the full `npm run check` on every PR and remains the merge gate.
+  (`UPDATE_GOLDEN=1 npx vitest run tests/golden`, which writes the working tree) stay local. CI's `check` job (the
+  typecheck and two test shards, together the full `npm run check`) runs on every PR and remains the merge gate.
 - After publishing an artifact, unwatch it.

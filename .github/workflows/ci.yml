@@ -14,9 +14,10 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  # Typecheck, apart from the tests so it runs alongside the shards.
+  typecheck:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,8 +25,40 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Typecheck + unit, realism and golden tests. A behaviour change must commit regenerated goldens.
-      - run: npm run check
+      - run: npm run typecheck
+
+  # Unit, realism and golden tests, in two shards on separate runners (Vitest --shard splits the files by path hash).
+  # A behaviour change must commit regenerated goldens.
+  test-shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --shard=${{ matrix.shard }}/2
+
+  # The required status check: green only when the typecheck and every test shard passed (same as `npm run check`).
+  check:
+    needs: [typecheck, test-shard]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail if the typecheck or a test shard failed or was cancelled
+        if: needs.typecheck.result != 'success' || needs.test-shard.result != 'success'
+        run: |
+          echo "typecheck: ${{ needs.typecheck.result }}"
+          echo "test-shard: ${{ needs.test-shard.result }}"
+          exit 1
+      - run: 'echo "Typecheck and both test shards passed."'
 
   # Plan the balance sweep: only run it when the PR regenerates the goldens, and split its seeds into
   # shards like the remote Sweep workflow (tools/ci/sweepPlan.ts) so the 5-seed sweep runs in parallel.
