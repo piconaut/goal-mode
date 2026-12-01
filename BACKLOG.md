@@ -298,29 +298,45 @@ JOB_FAILURE only when the ABEND's lost time is the largest cause or the job neve
 accepted; capping by share of the night (A12). Done when: a DASD_DEGRADED at 22:00 that makes the window miss is
 IO/HARDWARE_FAULT.
 
-### RT-27 · Strong evidence for the pairs three pins cannot prove
-`list: rca-truth · status: blocked: design · priority: low · size: S · area: game`
+### RT-27 · Four pins per RCA, so every pair can reach strong evidence
+`list: rca-truth · status: ready · priority: high · size: S · area: game`
 
 Source: RT-13 (`tests/game/proofRecipes.test.ts` `FOUR_PIN_PAIRS`; docs/rca-design.md §4.6 "As built (RT-13)"). (RT-26
 is skipped: an open PR for the same entry uses it.) 29 of the 108 mechanism × trigger pairs need four separate facts,
 so with `EVIDENCE.perRca` = 3 they earn the mechanism's 3 points but never strong evidence. Those a shipped card can
-produce: CPU_CAPACITY, CAPPING and DEPENDENCY × RUNAWAY_WORK (RUNAWAY, SHADOW_IT), CPU_PRIORITY and CAPPING ×
-HARDWARE_FAULT (POWER_CAP, CF_LINK, CF_FAILURE), and the CPU family and DEPENDENCY × APPLICATION_ERROR (RETRY_STORM's
-alternate; RT-23's rollback share now proves the two-pin trigger, so the pair is a card's, not a data gap). Options: a
-fourth pin for strong evidence only; a trigger predicate that a mechanism pin can also meet where the data honestly
-shows both; or accept the gap. Done when: the user decides and the test's list matches the decision.
+produce: CPU_CAPACITY, CAPPING and DEPENDENCY × RUNAWAY_WORK (RUNAWAY, SHADOW_IT, and the prologue's Friday RCA),
+CPU_PRIORITY and CAPPING × HARDWARE_FAULT (POWER_CAP, CF_LINK, CF_FAILURE), and the CPU family and DEPENDENCY ×
+APPLICATION_ERROR (RETRY_STORM's alternate). A grouped CICS slot queue of two services (the prologue's Thursday
+THREAD_LIMIT × APPLICATION_ERROR: SOS, one QR wait pin per service, and the volume reading) needs four too (RT-36).
+
+User decision 2026-12-01: plain `EVIDENCE.perRca` = 4, the same limit in every scenario and the prologue. No separate
+"strong only" slot: the fourth pin counts toward either recipe. A per-scenario or prologue-only limit is rejected.
+
+- `content/evidence.ts`: `perRca: 4`, its comment and the recipe-block comment ("how three pins carry both").
+- `tests/game/proofRecipes.test.ts`: the documented-values test and "the three-pin limit" block become four pins:
+  every pair fits (the solver already shows each of the 29 needs exactly four); `FOUR_PIN_PAIRS` stays as the list of
+  pairs that need the fourth pin. `tests/helpers/proofPins.ts`'s header comment.
+- SPEC §10 (the evidence rules, around "how three pins carry both" and the 29-pair note), docs/rca-design.md §4.6
+  ("The three-pin limit stays", "Three pins" bullet), and any Codex or tutor text that says three pins.
+- Balance: strong evidence (+5 Insight) becomes reachable on more filings; the bots that file RCAs with pins
+  (docs/rca-design.md §4.8) need a three-scenario `npm run sweep:remote` recorded in PROGRESS.md M8.2.
+
+Done when: `EVIDENCE.perRca` = 4, a test asserts every mechanism × trigger pair fits in four pins, the UI's evidence
+counter reads n/4, the docs say four, and the sweep is recorded. Unblocks PT-27's Thursday reference filing the
+primary THREAD_LIMIT with full and strong evidence (PR #532).
 
 ### RT-36 · Rule out QR saturation with the region's QR TCB reading, not one QR wait pin per incident
-`list: rca-truth · status: ready · priority: high · size: M · area: sim`
+`list: rca-truth · status: ready · priority: low · size: M · area: sim`
 
-Source: PR #532 (PT-27): Thursday's prologue RCA cannot prove its primary THREAD_LIMIT within `EVIDENCE.perRca` = 3,
-so the reference filed the accepted STORAGE. User decision 2026-12-01: option B below; the three-pin limit stays
-everywhere, the prologue included.
+Source: PR #532 (PT-27): Thursday's prologue RCA could not prove its primary THREAD_LIMIT within `EVIDENCE.perRca` = 3,
+so the reference filed the accepted STORAGE. User decision 2026-12-01: option B below. RT-27 (four pins) fits
+Thursday's two-service group; this entry remains for groups of three or more services, where THREAD_LIMIT's
+mechanism recipe alone overflows four pins.
 
 - **Problem.** RT-34 ties THREAD_LIMIT's ruling-out half to the symptom per incident (`game/proof.ts` `rulesOut`): a
   CICS slot queue (`MXT_WAIT`, `SOS_MIN`) needs `QR_WAIT` < 5 ms/txn on each grouped incident's own CICS 110 row. A
   group of N services then needs 1 + N + 1 pins for THREAD_LIMIT × APPLICATION_ERROR (Thursday's Retail Banking and
-  Payments: 4; `CICS_SOS` can reach four workloads). STORAGE's second half (`OWN_CPU_LOW`) is untied and always fits,
+  Payments: 4; `CICS_SOS` can reach four workloads: 6), and 1 + N for the mechanism alone. STORAGE's second half (`OWN_CPU_LOW`) is untied and always fits,
   so on grouped CICS incidents the engine pays the alternate more than the primary. Grouping is automatic, so the
   player cannot avoid it.
 - **Real behaviour.** QR saturation is a region property: only one transaction at a time runs on the QR TCB, and its
@@ -348,7 +364,7 @@ everywhere, the prologue included.
 - **Done when:** a grouped two-service SOS RCA proves THREAD_LIMIT × APPLICATION_ERROR with SOS, one QR busy pin and
   CPU per transaction normal; a region with QR saturated fails the ruling-out half; single-incident, DBAT and
   initiator verdicts and `FOUR_PIN_PAIRS` are unchanged; `npm run compare` shows no sim difference beyond the dropped
-  field. Unblocks PT-27's Thursday reference filing THREAD_LIMIT (PR #532).
+  field.
 
 ## wlm-truth
 
