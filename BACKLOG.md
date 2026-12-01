@@ -304,7 +304,7 @@ IO/HARDWARE_FAULT.
 Source: RT-13 (`tests/game/proofRecipes.test.ts` `FOUR_PIN_PAIRS`; docs/rca-design.md §4.6 "As built (RT-13)"). (RT-26
 is skipped: an open PR for the same entry uses it.) 29 of the 108 mechanism × trigger pairs need four separate facts,
 so with `EVIDENCE.perRca` = 3 they earn the mechanism's 3 points but never strong evidence. Those a shipped card can
-produce: CPU_CAPACITY, CAPPING and DEPENDENCY × RUNAWAY_WORK (RUNAWAY, SHADOW_IT, and the prologue's Friday RCA),
+produce: CPU_CAPACITY, CAPPING and DEPENDENCY × RUNAWAY_WORK (RUNAWAY, SHADOW_IT),
 CPU_PRIORITY and CAPPING × HARDWARE_FAULT (POWER_CAP, CF_LINK, CF_FAILURE), and the CPU family and DEPENDENCY ×
 APPLICATION_ERROR (RETRY_STORM's alternate). A grouped CICS slot queue of two services (the prologue's Thursday
 THREAD_LIMIT × APPLICATION_ERROR: SOS, one QR wait pin per service, and the volume reading) needs four too (RT-36).
