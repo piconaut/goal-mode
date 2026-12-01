@@ -85,20 +85,6 @@ the weight an hour later, and restoring it cost another 0.5 h and 1.5 trust.
 Done when `plan` stages and discards a change with no hours or trust spent and W2.polarity's step can be done through
 the basket rather than only by reporting the tab, tested in `tests/tools/play.test.ts`.
 
-### PT-27 · Ruth's RCA pins prove the mechanism but not the trigger
-`list: playtest-fixes · status: ready · priority: high · size: S · area: game`
-
-T6.evidence, H5.pin and F3.form name the pins to take; following them verbatim earned 0.5 evidence points each time, because the
-pin that proves the mechanism is scored "a symptom, not a cause" for the trigger. The trigger needs a different
-reading (CPU delay ≥ 10 % on the hurt class, ended/s ≥ 1.25×, APPL ≥ 50 points over normal).
-
-- The evidence step should name the two readings it expects (one per half), or accept the mechanism's cause pin for
-  the trigger when the half's own cause pin is the same reading.
-- Ruth's text should say which half each pin proves.
-
-Done when the reference route earns full evidence points on all four RCAs, and a test asserts the named pins score
-both halves.
-
 ### PT-28 · The scripted week opens incidents Ruth never mentions
 `list: playtest-fixes · status: ready · priority: high · size: M · area: content`
 
