@@ -330,7 +330,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             {
               id: 'W6.pin', say: 'In Monitor III CPC, use Go to D3 12:30 and pin the game\'s capacity-adjusted reading. It supports both reduced capacity and the hardware fault.', target: 'tab.monitor',
               done: { id: 'pinned', args: { source: 'CPC', metric: 'CAPACITY_ADJ' } },
-              hints: ['In the CLI reference week, use pin CPC PROD2 CAPACITY_ADJ 654 for the 12:00–12:30 interval.'],
+              hints: ['Monitor III, the CPC view. Type D3 12:30 in Go to and press Go.', 'Use the pin control on the "capacity adjusted" line.', 'In the CLI reference week, use pin CPC PROD2 CAPACITY_ADJ 654 for the 12:00–12:30 interval.'],
             },
             {
               id: 'W6.file', say: 'In Workload Activity for Wednesday 12:00–12:30, pin CPU delay and CP ms/txn for PROD1 DDFPRD period 2. The delay shows the mechanism\'s impact, and steady CPU cost supports the hardware trigger. Attach these and the CPC pin. If the answer is rejected, read the reply and try once more.',
