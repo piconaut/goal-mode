@@ -10,6 +10,7 @@ Size rule (under 450 lines, one line per status item): CLAUDE.md. Design: [SPEC.
 ## Current status
 
 Recent work, one line each (details in the PRs and Git history):
+- 2026-12-01: CL-65 (filed and fixed together): the prologue tests replay the reference week once per file (`tests/helpers/prologueReplay.ts`), `playDays` continues from the previous day, Wednesday/Thursday's alternative routes share their Wednesday and run in their own file; CI's check had gone from about 360 s to 700–950 s after PRO-05/06. Test-only, no assertion dropped.
 - 2026-11-30: Agents verify with `npm run typecheck` plus `npm run test:remote` instead of a local `npm run check` (user request; CLAUDE.md, loop skills, fixer agents, PR template).
 - 2026-11-30: PT-26 gives the prologue's scripted change failure a content reason (`TutorBeat.failReason`: W4's HMC rejection, H2's change-board conflict) instead of "risk 100 %", keeps it on the FAILED `PlannedChange.failure` for the Requests row and `capacity`, and makes W4.fail name the board's reason; normal runs keep their own message and the prologue's post-failure changes stay at risk 0.
 - 2026-11-30: Prologue review: PT-58 filed (the play CLI drops failed changes; the cause of the playtest's W4 finding), PT-26 narrowed to the scripted failure's message, PT-28 rescoped to the week's unscripted incidents.
