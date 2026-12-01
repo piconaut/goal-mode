@@ -43,7 +43,7 @@ emergency changes, but say in the run log whether each one was worth it.
 - Snapshot the run at the first sign of an incident (PI > 1 on an SLA class, a page, a new incident line):
   `cp <runFile> <runFile without .json>.D<day>-<hhmm>.json` (and the `.mon3.json` beside it), so the state can be
   replayed and debugged later. Note the snapshot path in the run log.
-- Evidence: before each `rca`, pin one to three data points that show the cause (`pin ...`; `catalog` lists the
+- Evidence: before each `rca`, pin one to four data points that show the cause (`pin ...`; `catalog` lists the
   sources), file the RCA with `--evidence`, and copy the game's verdict on each pin into the run log. A verdict you
   think is wrong (a good pin scored 0, a reason that names the wrong workload) is a finding.
 

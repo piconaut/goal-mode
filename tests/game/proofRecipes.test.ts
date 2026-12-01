@@ -686,6 +686,23 @@ describe('RCA scoring by proof (RT-13)', () => {
     expect(proofLines(rca.proof!)[0]).toMatch(/^Mechanism CPU_PRIORITY: proven: ✓ CPU or zIIP delay .*; ✓ a consumer WLM could have taken CPU from/);
   });
 
+  it('files four pins and earns strong evidence on a pair that needs all four (RT-27)', () => {
+    // On three pins this pair proves the mechanism but never the trigger: the fourth fact is the discriminator.
+    const inc = fixtureIncident(noon, 'DDF', truthOf('CPU_CAPACITY', 'RUNAWAY_WORK'));
+    const built = pinsFor(noon, 'DDF', ['CPU_CAPACITY', 'RUNAWAY_WORK']);
+    expect(built).toHaveLength(EVIDENCE.perRca);
+    // The runaway is a competitor class: its APPL rise and flat ended/s are the sameWork pair, so both pins read the
+    // one competitor row. The generic builder puts the APPL on the hurt class's own row, which cannot tie to it.
+    const rate = built.find((p) => p.metric === 'ENDED_RATE' || p.metric === 'CPU_PER_TXN')!;
+    const pins = built.map((p) => (p.metric === 'APPL' || p.metric === 'APPL_CP' ? { ...p, subject: rate.subject, system: rate.system } : p));
+    const { before, after, rca } = file(inc, pins, 'CPU_CAPACITY', 'RUNAWAY_WORK');
+    expect(rca.proof!.mechanism.complete).toBe(true);
+    expect(rca.proof!.trigger.complete).toBe(true);
+    expect(rca.strong).toBe(true);
+    expect(rca.evidencePoints).toBe(PROOF.recipePoints);
+    expect(after.insight - before.insight).toBe(5 + PROOF.recipePoints + EVIDENCE.strongInsight);
+  });
+
   it('pays the mechanism recipe without the strong bonus when the trigger recipe is incomplete', () => {
     const inc = fixtureIncident(noon, 'DDF', truthOf('CPU_PRIORITY', 'POLICY'));
     const { before, after, rca } = file(inc, pinsFor(noon, 'DDF', ['CPU_PRIORITY']), 'CPU_PRIORITY', 'POLICY');

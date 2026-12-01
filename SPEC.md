@@ -1406,7 +1406,7 @@ At end of day, each **incident** (an SLA breach episode) can be investigated wit
 2. Pick a **root cause** from a structured taxonomy: Resource {CPU, zIIP, I/O, storage, CF, lock,
    thread/MXT, QR TCB} × Mechanism {demand surge, misclassification, priority inversion,
    capping, PR/SM, hardware fault, software regression, batch overlap, dependency starvation}.
-3. Attach **evidence**: pin 1–3 data points from reports (e.g. *WLMGL 10:30 DB2STC
+3. Attach **evidence**: pin 1–4 data points from reports (e.g. *WLMGL 10:30 DB2STC
    CPU delay 38%*). Evidence is scored as a **proof**: the pins must satisfy the filed mechanism's and trigger's
    recipes (below, "Proof recipes").
 4. Propose a **remediation** (it links to a change on the calendar).
@@ -1596,7 +1596,7 @@ ruling-out reading ("its own CPU delay < 10 %") where no report shows the cause 
 of so many APPL% points, a share of the image's logical CPs, or a row with no history), and a pin in the incident
 window meets it when one option holds; a group's incidents pool their pins. A pin may serve one predicate in each of
 the two recipes, which is how four pins carry both (an RCA attaches up to four; RT-27). Scoring, only for accepted answers (RT-07): a complete recipe for
-the filed mechanism earns 3 evidence points (`PROOF.recipePoints`, what three fully relevant pins earned before), one
+the filed mechanism earns 3 evidence points (`PROOF.recipePoints`, the old three-pin relevance sum), one
 predicate shown earns 0.5 (`PROOF.partialPoints`, a lone non-specific pin's old weight), and a complete recipe for
 the filed, accepted trigger on top makes the evidence **strong** (+5 Insight). Two delay rows of the work's own class
 no longer reach strong evidence for any CPU incident (A9). The reply ticks each predicate and names the pins that met

@@ -178,7 +178,8 @@ export const JOB_DELAY_METRICS = { JOB_CPU: 'cpu', JOB_IO: 'io', JOB_LOCK: 'lock
 export const EVIDENCE = {
   /** Pins kept on the board. */
   maxPins: 12,
-  /** Pins attachable to one RCA. Four so every mechanism × trigger pair can reach strong evidence (RT-27). */
+  /** Pins attachable to one RCA. Four so every mechanism × trigger pair in the tables can reach strong evidence
+   *  (RT-27; a grouped CICS queue of three or more services stays RT-36). */
   perRca: 4,
   // FICTIONAL: compare with six earlier report rows to smooth short spikes while following recent load.
   baselineRows: 6,
@@ -195,8 +196,8 @@ export const EVIDENCE = {
 // Proof recipes (RT-13, docs/rca-design.md §4.6): evidence supports a claim when the attached pins satisfy both
 // predicates of the claim's recipe, the symptom on the right subject and the discriminator against its nearest
 // look-alike (or a ruling-out reading where no report shows the cause directly). A pin may serve a predicate in each
-// of the two recipes an RCA is judged on (the mechanism's and the trigger's), which is how four pins carry both: a
-// shared symptom, then the two discriminators, plus a fourth where one half needs two separate facts (RT-27).
+// of the two recipes an RCA is judged on (the mechanism's and the trigger's): three pins carry most pairs, with the
+// symptom shared, and a fourth covers the 25 whose halves need separate facts (RT-27).
 
 /** How a predicate reads one pin's value. `rate` reads the ended rate printed on the same row as a cost pin (a
  * `CPU_PER_TXN` or `CPU_VS_BASE` pin carries it), so one Workload Activity or Db2 101 row can show "more work at the
@@ -272,7 +273,7 @@ export const PROOF = {
   /** The work's other/UNK share up this many points over its normal: a healthy DDF row already spends 50–75 % there
    * (its time in Db2), so a fixed line would pass every DDF row. */
   otherRisePoints: 10,
-  /** A complete recipe for the filed, accepted mechanism is worth this many points (three fully relevant pins). */
+  /** A complete recipe for the filed, accepted mechanism is worth this many points (the old three-pin relevance sum). */
   recipePoints: 3,
   /** A recipe with one predicate shown is worth what one non-specific pin was (§4.6: "a lone symptom pin"). */
   partialPoints: 0.5,

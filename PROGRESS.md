@@ -10,7 +10,8 @@ Size rule (under 450 lines, one line per status item): CLAUDE.md. Design: [SPEC.
 ## Current status
 
 Recent work, one line each (details in the PRs and Git history):
-- 2026-12-01: User decisions on PR #532's design question: one pin limit in every scenario and the prologue, raised to four (RT-27 ready: plain `EVIDENCE.perRca` = 4, so all 29 four-fact pairs and Thursday's grouped THREAD_LIMIT can reach strong evidence); RT-36 filed (low) for larger CICS groups: rule out QR saturation with a region-level QR TCB dispatch/interval reading.
+- 2026-12-01: RT-27 ships four pins per RCA (`EVIDENCE.perRca` = 4 in every scenario and the prologue): the 25 mechanism × trigger pairs whose two recipes need four separate facts can now reach strong evidence. SPEC §10 and docs/rca-design.md §4.6 say four; the limit test asserts every pair fits in four and `FOUR_PIN_PAIRS` is exactly the 25; the UI counter and limit derive from the constant, and the RCA command refuses a fifth pin. Scoring-only: compare identical, bench hashes unchanged; the three-scenario 1–10 sweep is in M8.2.
+- 2026-12-01: User decisions on PR #532's design question: one pin limit in every scenario and the prologue, raised to four (RT-27: plain `EVIDENCE.perRca` = 4, so all 25 four-fact pairs and Thursday's grouped THREAD_LIMIT can reach strong evidence); RT-36 filed (low) for larger CICS groups: rule out QR saturation with a region-level QR TCB dispatch/interval reading.
 - 2026-12-01: PT-30 teaches Tuesday's Monitor III capping clue from the gap between DLY and the listed delay columns. PRC leads on the reference row and CICSAOR2 correctly appears as Primary Reason. Workload Activity shows CAP delay directly.
 - 2026-12-01: CI's tests run in two parallel shards (`test-shard`, Vitest `--shard`) beside a `typecheck` job; the required `check` job aggregates them (user request). `npm run test:remote` splits a full run the same way and merges the shards' reports into one summary. `--shard` balances on recorded per-file seconds (`tests/shard-weights.json`, refreshed with `tools/ci/shardBalance.ts`), not Vitest's path hash, which had put two thirds of the time in one shard. Measured side by side the suite had gone 406 s → 732 s wall from before the prologue to CL-66.
 - 2026-12-01: CL-66 (filed and fixed together): the prologue's reference pass is replayed once per test run, not per file: the first file to ask writes it (v8-serialised) to a run-private directory from a Vitest global setup and the other files load it; Engine, Fri, WedThu, the routes, Anchors and the report-invariants fixture share it. Test-only.
@@ -211,6 +212,14 @@ level or a separate toggle.
   [Midwest](https://github.com/piconaut/goal-mode/actions/runs/46082363495),
   [Harbourline](https://github.com/piconaut/goal-mode/actions/runs/46082362738),
   [Revenue](https://github.com/piconaut/goal-mode/actions/runs/46082363317).
+- RT-27 regression (2026-12-01, remote, Normal, seeds 1–10, bots donothing/textbook/expert/oraclerca). Medians
+  do-nothing / textbook / expert: Midwest 16.5 / 28 / 40 (9/10 expert wins), Harbourline 10.5 / 30.5 / 40 (7/10),
+  Revenue 21.5 / 27 / 40 (10/10); oraclerca 18 / 18 / 23. All inside the bands and unchanged from RF-11's 20-seed
+  reference. The change is scoring-only and no bot files an RCA with pins, so no bot can move; the four-pin scoring
+  itself is covered by `tests/game/proofRecipes.test.ts`.
+  [Midwest](https://github.com/piconaut/goal-mode/actions/runs/46729870824),
+  [Harbourline](https://github.com/piconaut/goal-mode/actions/runs/46729879802),
+  [Revenue](https://github.com/piconaut/goal-mode/actions/runs/46729886496).
 - I13 quick reversals for S-1 through S-3 were 1/0/8, accepted by the user (2026-11-13, #331).
 - Latest 20-seed reference, WT-15 (2026-11-13, `dd52ba8`): [Midwest](https://github.com/piconaut/goal-mode/actions/runs/43381673208)
   17 / 27 / 20 of 20, [Revenue](https://github.com/piconaut/goal-mode/actions/runs/43381709546) 20.5 / 27 / 20 of 20,
