@@ -1,7 +1,12 @@
-// One pass over the prologue's reference log per test file (CL-65). Replaying the whole week costs about a minute on
-// CI, so a file that needs the end state, a chapter start, the state at a step and the state before the scripted
-// failure reads them all from the same pass instead of replaying the log for each. The states are plain data that
-// the game never mutates, so tests share them as they already shared the end state.
+// One pass over the prologue's reference log per test run (CL-65, CL-66). Replaying the whole week costs about a minute
+// on CI, so a file that needs the end state, a chapter start, the state at a step and the state before the scripted
+// failure reads them all from the same pass instead of replaying the log for each. The first file to ask replays the
+// log and writes the pass (v8-serialised, ~13 MB) to the run's directory from tests/setup/prologueCache.ts; the others
+// wait for it and load it. The states are plain data that the game never mutates, so tests share them.
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { deserialize, serialize } from 'node:v8';
+import { inject } from 'vitest';
 import { MIDWEST_PROLOGUE_GAME } from '../../src/content/prologue/game-prologue';
 import type { applyGameCommand } from '../../src/game/commands';
 import { currentStep } from '../../src/game/tutor/engine';
@@ -33,8 +38,38 @@ export interface ReferencePass {
 
 let PASS: ReferencePass | null = null;
 
+/** How long a file waits for another file's replay before replaying the log itself. */
+const WAIT_MS = 15 * 60_000;
+
+const sleep = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
 export function referencePass(): ReferencePass {
   if (PASS) return PASS;
+  // Undefined when the global setup did not run (another config): the file replays the log for itself.
+  const dir = inject('prologueCacheDir') as string | undefined;
+  if (!dir) return (PASS = replayReference());
+  const file = join(dir, 'reference-pass.bin');
+  const read = () => (PASS = deserialize(readFileSync(file)) as ReferencePass);
+  if (existsSync(file)) return read();
+  let owner = true;
+  try {
+    mkdirSync(join(dir, 'lock'));
+  } catch {
+    owner = false;
+  }
+  if (owner) {
+    PASS = replayReference();
+    // Write then rename, so a waiting file never reads half a pass.
+    writeFileSync(`${file}.${process.pid}`, serialize(PASS));
+    renameSync(`${file}.${process.pid}`, file);
+    return PASS;
+  }
+  for (const until = Date.now() + WAIT_MS; Date.now() < until; sleep(250)) if (existsSync(file)) return read();
+  // The owner died or is far too slow: replay rather than fail.
+  return (PASS = replayReference());
+}
+
+function replayReference(): ReferencePass {
   const rules = MIDWEST_PROLOGUE_GAME.prologue!;
   const chapters = new Map<string, ReplayPoint>();
   const steps = new Map<string, RunState>();
@@ -56,6 +91,5 @@ export function referencePass(): ReferencePass {
     prev = point;
     last = point;
   }
-  PASS = { end: last!, chapters, steps, beforeFail, minHoursLeft, lastChapter, lastDay: last!.run.day };
-  return PASS;
+  return { end: last!, chapters, steps, beforeFail, minHoursLeft, lastChapter, lastDay: last!.run.day };
 }

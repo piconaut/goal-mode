@@ -18,6 +18,7 @@ import type { RunState } from '../../src/game/types';
 import { tickOfPlayedHour } from '../../src/sim/core/clock';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/sim/core/units';
 import { newCost } from '../../src/sim/cost/mlc';
+import { referencePass } from '../helpers/prologueReplay';
 
 const content = MIDWEST_PROLOGUE_TEST_GAME;
 const rules = content.prologue!;
@@ -226,7 +227,8 @@ describe('the prologue engine (PRO-02)', () => {
 
   it('a chapter start state replays from the reference command log, identically', () => {
     const log = PROLOGUE_REFERENCE;
-    const a = replayToChapter(log, null);
+    // The shared pass (CL-66) is one replay, made by whichever file asked first; this is a second, made here.
+    const a = referencePass().end;
     const b = replayToChapter(log, null);
     expect(JSON.stringify(a.run)).toBe(JSON.stringify(b.run));
     expect(a.run.sim.tick).toBeGreaterThan(0);
@@ -245,7 +247,6 @@ describe('the prologue engine (PRO-02)', () => {
     const tue = replayToChapter(log, 'TUE').run;
     expect(tue.day).toBe(1);
     expect(tue.phase).toBe('BRIEFING');
-    // The log now plays all five days (PRO-06), so the four replays this test makes cost about three minutes.
   }, 420_000);
 
   it('stays out of SCENARIOS and PACKS, and a Midwest run has no tutor', () => {

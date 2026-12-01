@@ -9,19 +9,20 @@ import { MIDWEST, SCENARIOS } from '../../src/content/scenarios';
 import { MIDWEST_PROLOGUE } from '../../src/content/prologue/game-prologue';
 import type { Scenario } from '../../src/sim/core/scenario';
 import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
-import { replayToChapter } from '../../src/game/tutor/replay';
+import type { RunState } from '../../src/game/types';
 import { packOf } from '../../src/content/packs';
 import { newRun } from '../../src/game/run';
 import type { RmfInterval } from '../../src/sim/measure/rmf';
 import { Check, CONDITIONS, IDENTITIES } from '../helpers/reportIdentities';
 import { runReportScenario, type ReportRun } from '../helpers/reportRun';
+import { referencePass } from '../helpers/prologueReplay';
 
 const exercised: Record<string, string[]> = Object.fromEntries(IDENTITIES.map((i) => [i.id, []]));
 const reached: Record<string, string[]> = Object.fromEntries(Object.keys(CONDITIONS).map((k) => [k, []]));
 
 /** The registry's scenarios, plus one extra fixture: the prologue reference week's end (design §11.5). It is not in
  *  `SCENARIOS`, so goldens, bots, sweeps and the balance gate never see it (the prologue-list rule). */
-const FIXTURES: Record<string, { scenario: Scenario; seed: number; start?: () => ReturnType<typeof replayToChapter>['run'] }> = {
+const FIXTURES: Record<string, { scenario: Scenario; seed: number; start?: () => RunState }> = {
   ...Object.fromEntries(Object.keys(SCENARIOS).map((id) => [id, { scenario: SCENARIOS[id]!, seed: 7 }])),
   'prologue-reference': {
     scenario: MIDWEST_PROLOGUE,
@@ -30,7 +31,7 @@ const FIXTURES: Record<string, { scenario: Scenario; seed: number; start?: () =>
     // handover state is exactly what the player starts Monday with (design §3.2, §11.5).
     start: () => {
       const pack = packOf('midwest-prologue');
-      const end = replayToChapter(PROLOGUE_REFERENCE, null).run;
+      const end = referencePass().end.run;
       // A fresh month: the seeded 1st–25th is the bill fixture's, not the report identities'.
       const fresh = newRun(pack.scenario, { ...pack.game, startingCost: undefined }, PROLOGUE_REFERENCE.seed, PROLOGUE_REFERENCE.difficulty);
       return {

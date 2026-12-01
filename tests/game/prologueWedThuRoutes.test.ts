@@ -7,18 +7,16 @@ import { CICS_STORAGE } from '../../src/content/subsys';
 import { applyGameCommand } from '../../src/game/commands';
 import { advance } from '../../src/game/run';
 import { currentStep } from '../../src/game/tutor/engine';
-import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
-import { replayToChapter } from '../../src/game/tutor/replay';
 import { undoPendingKeys } from '../../src/game/tutor/undo';
 import type { RunState } from '../../src/game/types';
 import { allWorkloads } from '../../src/game/workloads';
+import { referencePass } from '../helpers/prologueReplay';
 
 const game = MIDWEST_PROLOGUE_GAME;
 const rules = game.prologue!;
 
-/** The reference log's Wednesday start, replayed once for every route. */
-let WED: ReturnType<typeof replayToChapter> | null = null;
-const wedStart = () => (WED ??= replayToChapter(PROLOGUE_REFERENCE, 'WED'));
+/** The reference log's Wednesday start, from the run's shared reference pass (CL-66). */
+const wedStart = () => referencePass().chapters.get('WED')!;
 
 /** Wednesday and Thursday's alternatives, played from the reference chapter start: each accepted route through the
  *  cooling fault and the CICS leak, including the undo beats (§11.5 requires one playthrough per alternative). */

@@ -32,6 +32,8 @@ export default defineConfig({
   plugins: [react(), spectate()],
   test: {
     include: ['tests/**/*.test.ts'],
+    // One replay of the prologue's reference week per run, shared by the files that need it (CL-66).
+    globalSetup: ['tests/setup/prologueCache.ts'],
     globals: true,
     testTimeout: 30_000,
     // beforeAll hooks that play several sim hours (evidence, storageJobWmPins) take ~3 s alone and can exceed the
