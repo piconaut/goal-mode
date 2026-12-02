@@ -10,6 +10,7 @@ Size rule (under 450 lines, one line per status item): CLAUDE.md. Design: [SPEC.
 ## Current status
 
 Recent work, one line each (details in the PRs and Git history):
+- 2026-12-01: PT-58 saves and logs failed play CLI changes that spend resources, preserves the failure exit code, and replays those attempts in the inspectors.
 - 2026-12-01: PT-27 teaches the mechanism and trigger evidence for all four shadow-week RCAs. Thursday files the primary THREAD_LIMIT diagnosis using RT-27's four pins, and Friday explains its evidence after the solo filing.
 - 2026-12-01: RT-27 ships four pins per RCA (`EVIDENCE.perRca` = 4 in every scenario and the prologue): the 25 mechanism × trigger pairs whose two recipes need four separate facts can now reach strong evidence. SPEC §10 and docs/rca-design.md §4.6 say four; the limit test asserts every pair fits in four and `FOUR_PIN_PAIRS` is exactly the 25; the UI counter and limit derive from the constant, and the RCA command refuses a fifth pin. Scoring-only: compare identical, bench hashes unchanged; the three-scenario 1–10 sweep is in M8.2.
 - 2026-12-01: User decisions on PR #532's design question: one pin limit in every scenario and the prologue, raised to four (RT-27: plain `EVIDENCE.perRca` = 4, so all 25 four-fact pairs and Thursday's grouped THREAD_LIMIT can reach strong evidence); RT-36 filed (low) for larger CICS groups: rule out QR saturation with a region-level QR TCB dispatch/interval reading.

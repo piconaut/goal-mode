@@ -143,7 +143,16 @@ export function newPlayFile(seed: number, difficulty: DifficultyId = 'NORMAL', s
 
 export function applyPlayCommand(file: PlayFile, c: PlayCommand): PlayResult {
   const out = apply(file, c);
-  return out.ok ? { ...out, file: { ...out.file, log: [...file.log, c] } } : out;
+  // An emergency change can fail after spending resources and recording the attempt.
+  if (!out.ok && out.file.run === file.run) return { ...out, file };
+  return { ...out, file: { ...out.file, log: [...file.log, c] } };
+}
+
+/** A logged failed change is replayable; an unchanged refusal was never logged. */
+export function replayPlayCommand(file: PlayFile, c: PlayCommand): PlayFile {
+  const out = applyPlayCommand(file, c);
+  if (out.file === file) throw new Error(`replay failed at ${JSON.stringify(c)}: ${out.text}`);
+  return out.file;
 }
 
 /** The `json` verb also accepts PlayCommands, so check the shape before handing it to the game. */

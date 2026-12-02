@@ -1,4 +1,4 @@
-import { abendedSet, applyPlayCommand, decodePlayFile, clockText, newPlayFile, type PlayFile } from '../playCore';
+import { abendedSet, applyPlayCommand, decodePlayFile, clockText, newPlayFile, replayPlayCommand, type PlayFile } from '../playCore';
 import { packOf } from '../../src/content/packs';
 import { scenarioFor } from '../../src/game/difficulty';
 import { blameIncident, judgeGains, noiseFloor, summarizeBlame, type IncidentBlame } from '../../src/game/counterfactual';
@@ -56,9 +56,7 @@ function walkToIncidents(file: PlayFile, incidents: readonly Incident[], at: (ru
         return f.run.sim.tick <= last && f.run.phase === 'LIVE';
       });
     } else {
-      const out = applyPlayCommand(f, c);
-      if (!out.ok) throw new Error(`replay failed at ${JSON.stringify(c)}: ${out.text}`);
-      f = out.file;
+      f = replayPlayCommand(f, c);
       mark();
     }
   }

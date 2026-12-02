@@ -131,37 +131,6 @@ Done when:
 - Wednesday's worst hour is above 0 % with the expected truth unchanged;
 - the design doc's §4 and §5 say what the week now does.
 
-### PT-58 · The play CLI drops a failed change: it costs nothing and fails again on every retry
-`list: playtest-fixes · status: ready · priority: high · size: S · area: tooling`
-
-Source: review of the headless prologue playtest (2026-11-30), the root cause of its W4 finding.
-- `tools/play.ts` writes the run file only when `applyPlayCommand` returns ok, and `applyPlayCommand` appends to the
-  log only then.
-- A failed emergency change (`requestChange` in `src/game/run/changes.ts`) returns `ok: false` with a changed run: its hours and
-  trust are charged, a FAILED record is added and, in the prologue, the scripted failure is marked. The CLI throws
-  that run away.
-- So a failed change costs no hours or trust in headless play and leaves no record.
-- A retry re-rolls with the same attempt number, which is counted from the saved changes, so it fails identically
-  for the rest of the day. In the prologue the scripted failure is never marked, so every W4 change fails at
-  "risk 100%".
-- The browser worker keeps the run on a failed result (`settle` in `src/worker/game.worker.ts`), so this is
-  CLI-only. It still skews every agent playtest and persona run that meets a failed change.
-
-Change:
-- Save the run file, and append the command to the log, whenever a command changed the run, not only when it
-  returned ok. A refusal that left the run unchanged stays unlogged.
-- The CLI still prints the failure and exits non-zero.
-- Replaying the log must reproduce the failure. The play-file replayers throw on any not-ok command today
-  (`tools/inspect/wlm.ts`, `tools/inspect/blame.ts`, `tools/inspect/wlmStats.ts`: "replay failed at …"), so they
-  must accept a logged failed change, or `npm run inspect` breaks on every run that has one.
-
-Done when tests in `tests/tools/play.test.ts` show:
-- a failed emergency change is saved with its FAILED record and its trust and hours spent;
-- the retry gets the next attempt's roll;
-- the prologue's W4 failure happens once and the resubmission succeeds;
-- a log replay reproduces the run, and `npm run inspect` replays a log holding a failed change;
-- a refused (unchanged) command is still not logged.
-
 ### PT-29 · Browser-only views make four steps pass on Next alone
 `list: playtest-fixes · status: ready · priority: high · size: M · area: tooling`
 

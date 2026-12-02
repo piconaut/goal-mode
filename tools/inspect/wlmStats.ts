@@ -1,4 +1,4 @@
-import { abendedSet, applyPlayCommand, decodePlayFile, clockText, newPlayFile, type PlayFile } from '../playCore';
+import { abendedSet, applyPlayCommand, decodePlayFile, clockText, newPlayFile, replayPlayCommand, type PlayFile } from '../playCore';
 import { tickOfClock } from '../../src/sim/core/clock';
 import { TICK_SEC, TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/sim/core/units';
 import { setWlmTraceSink, type WlmAdjustTrace, type WlmCandidateTrace, type WlmTrialVerdict } from '../../src/sim/wlm/adjust';
@@ -560,9 +560,7 @@ export function replayTraces(file: PlayFile, from: number, to: number, sink: (t:
         const hours = Math.max(1, Math.min(24, Math.floor(c.hours)));
         replayAdvance(hours, () => abendedSet(f.run), step);
       } else {
-        const out = applyPlayCommand(f, c);
-        if (!out.ok) throw new Error(`replay failed at ${JSON.stringify(c)}: ${out.text}`);
-        f = out.file;
+        f = replayPlayCommand(f, c);
       }
     }
   } finally {
