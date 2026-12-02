@@ -2163,6 +2163,9 @@ never touches the DOM.
 - **Agent players** (implemented, PROGRESS M8.9): AI agents play full runs through a headless text interface
   (`tools/play.ts`): it prints the briefing, inbox, incidents and requested reports as text and accepts the
   same actions the UI offers (Change Desk requests, WLM edits, RCAs, tool purchases, advance N hours).
+  `plan` keeps one draft Change Desk request per day in the play file. The draft can be inspected and discarded
+  without spending resources, and a CP weight or logical count edit previews entitlement and polarity.
+  `plan submit` sends the request through the ordinary Change Desk path.
   Agents see only what a player sees; no hidden ground truth. Runs are deterministic (seed + command log),
   so agent results can be compared with the strategy bots. Agent definitions live in `.claude/agents/`;
   `docs/agents.md` explains how to run them. A spectator mode lets a person watch an agent's run live in the normal UI

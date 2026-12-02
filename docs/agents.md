@@ -42,7 +42,7 @@ npm run -s play -- runs/a.json policy-load NIGHTPOL       # load it into the pen
 ```
 
 Each call loads the run file, applies one command and saves it. Refused commands print `REFUSED: …`, exit
-with code 2 and change nothing.
+with code 2. An emergency change that fails after spending resources still saves the attempt and its costs.
 
 Times read `D1 Tue 00:30`: the played day runs 06:00 to 06:00, so the small hours after day 1's evening are still
 D1, on the next calendar weekday. RMF intervals have stable ids (the interval's end in 5-minute slots since the
@@ -72,6 +72,22 @@ hsm-recall <hold|release>
 To script the same actions with `json`, use `{"cmd":"operation","op":{...}}`. For example,
 `{"cmd":"operation","op":{"kind":"HOLD_HSM_RECALL","held":true}}` holds recalls. The `Operation`
 payload uses zero-based days and `null` for gateway off.
+
+### Change Desk draft
+
+```sh
+npm run -s play -- runs/a.json plan '{"cmd":"change","req":{"label":"DEVT weight","commands":[{"kind":"SET_WEIGHT","lparId":"DEVT","pool":"CP","weight":250}]}}'
+npm run -s play -- runs/a.json plan show
+npm run -s play -- runs/a.json plan discard
+npm run -s play -- runs/a.json plan submit
+```
+
+`plan` stages one request in the run file. A new draft replaces the whole request, which can contain several
+commands. Staging and `plan show` print the draft and a before/after HMC estimate for edits to CP weights or logical
+counts. The draft expires at the next briefing. Staging, showing and discarding it cost no engineer-hours or trust.
+`plan submit` sends it through the normal Change Desk with the usual costs and clears it on success. A failed or
+refused submission leaves the draft available to edit, retry or discard. Unlike the browser's basket, the draft
+is not part of `whatif`'s forks.
 
 ### Command shapes (quick reference)
 
@@ -127,7 +143,8 @@ npm run -s play -- runs/p.json whatif "no extra changes"        # the what-if, i
 
 Tab ids are `inbox`, `console`, `reports`, `analytics`, `monitor`, `changes`, `finance` and `codex`. Steps with a
 Change Desk action complete from the action itself (a WLM edit and `activate`, an undo, a recycle, an RCA), not from
-the tab note. `advance` prints the new step's text when a beat opens. The browser can also start at any chapter
+the tab note. At Wednesday's polarity step, stage the DEVT weight edit from the example above, read the preview and
+use `plan discard`. `advance` prints the new step's text when a beat opens. The browser can also start at any chapter
 (Prologue → chapters); the CLI always starts on Monday, which is what a full-week playtest wants.
 
 ## Watching an agent play (spectator mode)

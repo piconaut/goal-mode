@@ -3,7 +3,7 @@
 // command log, so seed + log replays the same run.
 
 import { PACKS, PROLOGUE_SCENARIOS, packOf } from '../src/content/packs';
-import { tutorNote, tutorText } from '../src/game/tutor/engine';
+import { currentStep, tutorNote, tutorText } from '../src/game/tutor/engine';
 import type { DifficultyId } from '../src/content/difficulty';
 import type { DayTrace } from '../src/game/dayTrace';
 import { scenarioFor } from '../src/game/difficulty';
@@ -45,6 +45,8 @@ import type { ClassificationRule, ServiceDefinition } from '../src/sim/wlm/types
 import { goalText } from '../src/sim/wlm/goals';
 import { renderReport, REPORT_KINDS, type ReportKind } from '../src/sim/measure/reports';
 import { TICK_SEC } from '../src/sim/core/units';
+import { applyCommand } from '../src/sim/core/commands';
+import { entitlements, polarity } from '../src/sim/hw/prsm';
 import { buildMon3, type Mon3Cpc, type Mon3CpcPhysical, type Mon3Row } from '../src/game/mon3';
 import { emptyMon3PinHistory, mon3PinRange, mon3PinsAt, recordMon3Pins, type Mon3PinHistory } from '../src/game/mon3PinHistory';
 import type { SmfKind } from '../src/worker/protocol';
@@ -56,6 +58,8 @@ export type PlayCommand =
   | { cmd: 'tutor'; action?: 'ack' | 'hint' | 'note'; kind?: string; ref?: string }
   | { cmd: 'advance'; hours: number }
   | { cmd: 'change'; req: ChangeRequest }
+  | { cmd: 'plan-stage'; req: ChangeRequest }
+  | { cmd: 'plan-discard' | 'plan-submit' }
   | { cmd: 'operation'; op: Operation }
   | { cmd: 'reply'; eventUid: string }
   /** Withdraw a planned change (ids in status); capex back, hours back on the day they were spent. */
@@ -97,6 +101,8 @@ export interface PlayFile {
   version: typeof SAVE_VERSION;
   run: RunState;
   pendingPolicy: ServiceDefinition | null;
+  /** The CLI change basket is saved separately from planned changes. */
+  changeDraft?: { day: number; req: ChangeRequest };
   log: PlayCommand[];
   /** Monitor III history for pins (play.ts keeps it in a file beside the run file, not in it). */
   mon3?: Mon3PinHistory;
@@ -145,7 +151,9 @@ export function applyPlayCommand(file: PlayFile, c: PlayCommand): PlayResult {
   const out = apply(file, c);
   // An emergency change can fail after spending resources and recording the attempt.
   if (!out.ok && out.file.run === file.run) return { ...out, file };
-  return { ...out, file: { ...out.file, log: [...file.log, c] } };
+  const next = { ...out.file, log: [...file.log, c] };
+  if (next.changeDraft && next.changeDraft.day !== next.run.day) delete next.changeDraft;
+  return { ...out, file: next };
 }
 
 /** A logged failed change is replayable; an unchanged refusal was never logged. */
@@ -172,6 +180,68 @@ function validOperation(op: Operation): boolean {
     case 'HOLD_HSM_RECALL': return typeof op.held === 'boolean';
     default: return false;
   }
+}
+
+function validDraft(req: ChangeRequest): boolean {
+  if (!req || typeof req.label !== 'string') return false;
+  if (req.hardwareId !== undefined && typeof req.hardwareId !== 'string') return false;
+  if (req.cpcId !== undefined && typeof req.cpcId !== 'string') return false;
+  if (req.commands !== undefined) {
+    if (!Array.isArray(req.commands)) return false;
+    for (const cmd of req.commands) {
+      if (typeof cmd?.kind !== 'string') return false;
+      if (cmd.kind === 'SET_WEIGHT' && !Number.isFinite(cmd.weight)) return false;
+      if (cmd.kind === 'SET_LOGICAL' && !Number.isInteger(cmd.logical)) return false;
+    }
+  }
+  return !!req.hardwareId || !!req.commands?.length;
+}
+
+function draftRequest(file: PlayFile): ChangeRequest | undefined {
+  return file.changeDraft?.day === file.run.day ? file.changeDraft.req : undefined;
+}
+
+/** The same weight-based HMC estimate as the browser, before and after the staged CP edits. */
+function describeDraft(run: RunState, req: ChangeRequest): { text: string; devtWeightChanged: boolean } {
+  const text = `Change basket: ${req.label}\n${JSON.stringify({ cmd: 'change', req })}`;
+  let projected = run.sim;
+  const touched = new Set<string>();
+  for (const cmd of req.hardwareId ? [] : req.commands ?? []) {
+    if ((cmd.kind !== 'SET_WEIGHT' && cmd.kind !== 'SET_LOGICAL') || cmd.pool !== 'CP') continue;
+    const result = applyCommand(projected, cmd);
+    if (!result.ok) return { text: `${text}\nPolarity preview unavailable: ${result.message}.`, devtWeightChanged: false };
+    projected = result.state;
+    touched.add(cmd.lparId);
+  }
+  const lines: string[] = [];
+  let devtWeightChanged = false;
+  for (const cpc of run.sim.config.cpcs) {
+    const lpars = run.sim.config.lpars.filter((lpar) => lpar.cpcId === cpc.id && lpar.kind === 'ZOS');
+    if (!lpars.some((lpar) => touched.has(lpar.id))) continue;
+    const claims = (config: RunState['sim']['config']) => lpars.map(({ id }) => {
+      const cp = config.lpars.find((lpar) => lpar.id === id)?.pools.find((pool) => pool.pool === 'CP');
+      return { weight: cp?.weight ?? 0, logical: cp?.logical ?? 0, demandEngines: 0, capEngines: Infinity };
+    });
+    const before = claims(run.sim.config);
+    const after = claims(projected.config);
+    const beforeCps = entitlements(before, cpc.engines.CP);
+    const afterCps = entitlements(after, cpc.engines.CP);
+    const reading = (cp: number, logical: number) => {
+      const { vh, vm, vl } = polarity(cp, logical);
+      return `${cp.toFixed(2)} entitled CPs (${vh}VH ${vm}VM ${vl}VL)`;
+    };
+    lines.push(`${cpc.id} CP entitlement and polarity preview (before → after)`);
+    for (const [i, { id }] of lpars.entries()) {
+      lines.push(`  ${id}: ${reading(beforeCps[i]!, before[i]!.logical)} → ${reading(afterCps[i]!, after[i]!.logical)}`);
+      if (id === 'DEVT' && before[i]!.weight !== after[i]!.weight) devtWeightChanged = true;
+    }
+  }
+  return { text: [text, ...lines].join('\n'), devtWeightChanged };
+}
+
+export function planText(file: PlayFile): string {
+  const req = draftRequest(file);
+  return req ? describeDraft(file.run, req).text : 'Change basket is empty.';
 }
 
 function apply(file: PlayFile, c: PlayCommand): PlayResult {
@@ -248,9 +318,29 @@ function apply(file: PlayFile, c: PlayCommand): PlayResult {
       const d = done(r, `${r.phase === 'LIVE' ? `Advanced to ${buildView(r, sc(r)).clock}.` : `Day over: ${r.phase}.`}${mail}${page}${beat}`);
       return mon3 ? { ...d, file: { ...d.file, mon3 } } : d;
     }
-    case 'change': {
-      const o = applyGameCommand(run, file.pendingPolicy, { kind: 'CHANGE', req: c.req }, content, sc(run));
-      return done(o.run, o.message, o.ok, o.pending);
+    case 'plan-stage': {
+      if (!validDraft(c.req)) return fail('Invalid change draft. Check the label, commands or hardware item, and numeric fields.');
+      const preview = describeDraft(run, c.req);
+      const rules = content.prologue;
+      const next = rules && preview.devtWeightChanged && currentStep(run, rules)?.step?.id === 'W2.polarity'
+        ? tutorNote(run, rules, 'polarity', 'DEVT') : run;
+      const staged = done(next, preview.text);
+      return { ...staged, file: { ...staged.file, changeDraft: { day: run.day, req: c.req } } };
+    }
+    case 'plan-discard': {
+      if (!draftRequest(file)) return fail('Change basket is empty.');
+      const discarded = done(run, 'Change basket discarded.');
+      delete discarded.file.changeDraft;
+      return discarded;
+    }
+    case 'change':
+    case 'plan-submit': {
+      const req = c.cmd === 'change' ? c.req : draftRequest(file);
+      if (!req) return fail('Change basket is empty.');
+      const o = applyGameCommand(run, file.pendingPolicy, { kind: 'CHANGE', req }, content, sc(run));
+      const result = done(o.run, o.message, o.ok, o.pending);
+      if (c.cmd === 'plan-submit' && o.ok) delete result.file.changeDraft;
+      return result;
     }
     case 'operation': {
       if (!validOperation(c.op)) return fail('Invalid operation. See the operator verbs in the play usage.');

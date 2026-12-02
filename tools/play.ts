@@ -24,6 +24,7 @@
 //   npm run play -- runs/a.json note "why I'm doing this"   (shown in the spectator banner)
 //   npm run play -- runs/a.json advance 3 --pace 2s   (one hour at a time, saving and pausing between, for spectators)
 //   npm run play -- runs/a.json json '{"cmd":"change","req":{...}}'   (any PlayCommand, e.g. wlm edits)
+//   npm run play -- runs/a.json plan '{"cmd":"change","req":{...}}' | plan show | plan discard | plan submit
 // Monitor III history (for --at) is kept in runs/a.mon3.json beside the run file.
 
 import { parseIdText } from '../src/game/ids';
@@ -41,7 +42,7 @@ import { decodeRunJson } from '../src/game/runFile';
 import type { Mon3PinHistory } from '../src/game/mon3PinHistory';
 import { SAVE_VERSION } from '../src/game/runFile';
 import type { CicsTarget, Operation } from '../src/sim/core/operations';
-import { applyPlayCommand, batchStreamsText, capacityText, catalogText, financeText, mon3Text, openPlayFile, opsText, policyText, problemsText, statusText, tickOfClock, wlmLogText, type PlayCommand, type PlayFile } from './playCore';
+import { applyPlayCommand, batchStreamsText, capacityText, catalogText, financeText, mon3Text, openPlayFile, opsText, planText, policyText, problemsText, statusText, tickOfClock, wlmLogText, type PlayCommand, type PlayFile } from './playCore';
 
 // Piping into head closes stdout early; that is not an error.
 process.stdout.on('error', (e: NodeJS.ErrnoException) => { if (e.code === 'EPIPE') process.exit(0); throw e; });
@@ -123,7 +124,7 @@ function wlmLogOpts(a: string[]): { system?: string; grep?: string } {
   return { ...(system ? { system } : {}), ...(grep ? { grep } : {}) };
 }
 
-type ReadOnly = 'status' | 'catalog' | 'mon3' | 'policy' | 'wlmlog' | 'finance' | 'capacity' | 'batch' | 'problem' | 'ops';
+type ReadOnly = 'status' | 'catalog' | 'mon3' | 'policy' | 'wlmlog' | 'finance' | 'capacity' | 'batch' | 'problem' | 'ops' | 'plan-show';
 
 function flagValue(a: string[], name: string): string | undefined {
   const i = a.indexOf(name);
@@ -269,6 +270,19 @@ function parse(): PlayCommand | ReadOnly {
     case 'tfp': return { cmd: 'tfp', accept: rest[0] === 'yes' };
     case 'report': return { cmd: 'report', kind: (rest[0] ?? 'WLM_SUMMARY') as ReportKind, id: rest[1] !== undefined ? Number(rest[1]) : undefined, scKey: rest[2], system: rest[3] };
     case 'whatif': return { cmd: 'whatif', label: rest.join(' ').trim() || 'no extra changes' };
+    case 'plan': {
+      if (rest.length === 1) {
+        if (rest[0] === 'show') return 'plan-show';
+        if (rest[0] === 'discard') return { cmd: 'plan-discard' };
+        if (rest[0] === 'submit') return { cmd: 'plan-submit' };
+      }
+      const payload = rest.join(' ').trim();
+      if (payload.startsWith('{')) {
+        const change = JSON.parse(payload) as PlayCommand;
+        if (change.cmd === 'change') return { cmd: 'plan-stage', req: change.req };
+      }
+      throw new Error(`usage: plan '{"cmd":"change","req":{...}}' | plan show | plan discard | plan submit`);
+    }
     case 'json': return JSON.parse(rest.join(' ')) as PlayCommand;
     default: throw new Error(`Unknown verb ${verb}`);
   }
@@ -304,6 +318,7 @@ if (typeof c === 'string') {
     capacity: () => capacityText(file!),
     batch: () => batchStreamsText(file!),
     ops: () => opsText(file!, json),
+    'plan-show': () => planText(file!),
     problem: () => rest[0] === 'show' && rest[1] === undefined ? 'usage: problem show REC1' : problemsText(file!, rest[0] === 'show' ? parseIdText('record', rest[1]!) : undefined),
   };
   console.log(c === 'mon3' ? mon3Text(file!, { system: rest[0], json, at }) : readOnly[c]());
@@ -327,6 +342,6 @@ if (typeof c === 'string') {
   }
   file = res.file;
   if (steps.length === 1) console.log(res.ok ? res.text : `REFUSED: ${res.text}`);
-  if (res.ok && c.cmd !== 'report' && c.cmd !== 'smf' && c.cmd !== 'note' && c.cmd !== 'pin' && c.cmd !== 'unpin') console.log('\n' + statusText(file));
+  if (res.ok && c.cmd !== 'report' && c.cmd !== 'smf' && c.cmd !== 'note' && c.cmd !== 'pin' && c.cmd !== 'unpin' && c.cmd !== 'plan-stage' && c.cmd !== 'plan-discard') console.log('\n' + statusText(file));
   process.exitCode = res.ok ? 0 : 2;
 }

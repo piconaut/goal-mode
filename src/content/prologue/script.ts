@@ -274,7 +274,10 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             {
               id: 'W2.polarity', say: 'Change Desk, LPARs and hardware, the HMC. Change DEVT\'s weight in the draft and watch the polarity preview. Vertical highs are engines that are really yours; lows are borrowed. Then discard the draft.', target: 'changes.hmc',
               done: { id: 'noted', args: { kind: 'polarity' } },
-              hints: ['Open the HMC, then edit DEVT\'s CP weight.', 'Watch the VH/VM/VL column change in the preview.'],
+              hints: [
+                'Open the HMC, then edit DEVT\'s CP weight. In the CLI, use `plan` to stage the edit and see the preview.',
+                `Watch the VH/VM/VL counts. In the CLI, try \`plan '{"cmd":"change","req":{"label":"DEVT weight","commands":[{"kind":"SET_WEIGHT","lparId":"DEVT","pool":"CP","weight":250}]}}'\`, then use \`plan discard\`.`,
+              ],
             },
             { id: 'W2.cpc', say: 'Monitor III CPC: logical and physical utilisation per partition, and its PR/SM delay reading. That delay is the share the machine gave you, before z/OS decides who runs. On a real system there is no such field: you infer it when average MVS utilisation sits above average CPU utilisation in SYSINFO.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, the CPC view.'] },
             { id: 'W2.ziip', say: 'One line on the zIIP pool: Java and DDF can run on zIIPs, which are cheaper. When zIIP work has to run on a CP, PROCU shows it.', done: { id: 'ack' }, hints: [] },
