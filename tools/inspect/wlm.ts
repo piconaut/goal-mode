@@ -1,4 +1,4 @@
-import { applyPlayCommand, decodePlayFile, clockText, newPlayFile, type PlayFile } from '../playCore';
+import { replayPlayCommand, decodePlayFile, clockText, newPlayFile, type PlayFile } from '../playCore';
 import { replayDayTrace, traceCovers } from '../../src/game/dayTrace';
 import { formatClock, tickOfClock } from '../../src/sim/core/clock';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/sim/core/units';
@@ -67,9 +67,7 @@ function runTo(file: PlayFile, target: number): { run: RunState; mode: string } 
     let f = newPlayFile(first.seed, first.difficulty, first.scenario);
     for (const c of file.log.slice(1)) {
       if (c.cmd === 'advance' && f.run.phase === 'LIVE' && f.run.sim.tick + Math.floor(c.hours) * TICKS_PER_HOUR > target) break;
-      const out = applyPlayCommand(f, c);
-      if (!out.ok) throw new Error(`replay failed at ${JSON.stringify(c)}: ${out.text}`);
-      f = out.file;
+      f = replayPlayCommand(f, c);
       if (f.run.sim.tick > target) throw new Error(`${clockText(target)} is not inside a live day of this run`);
     }
     return { run: f.run, mode: 'replayed from seed + log' };

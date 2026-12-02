@@ -314,13 +314,13 @@ if (typeof c === 'string') {
   for (const [i, step] of steps.entries()) {
     if (i > 0 && (res.file.run.phase !== 'LIVE' || !res.ok || res.text.includes('\nSTOPPED:'))) break;
     if (i > 0) await new Promise((r) => setTimeout(r, paceMs));
-    const prev = res.file.mon3;
-    res = applyPlayCommand(res.file, step);
-    if (res.ok) {
+    const prev = res.file;
+    res = applyPlayCommand(prev, step);
+    if (res.file !== prev) {
       // The run file stays small for the spectator's poll; the history goes beside it, only when it changed.
       const { mon3, ...runFile } = res.file;
       writeSpectateFile(path, runFile);
-      if (mon3 && mon3 !== prev) writeSpectateFile(mon3Path, mon3);
+      if (mon3 && mon3 !== prev.mon3) writeSpectateFile(mon3Path, mon3);
       else if (!mon3 && step.cmd === 'new') rmSync(mon3Path, { force: true });
     }
     if (steps.length > 1) console.log(res.ok ? res.text : `REFUSED: ${res.text}`);

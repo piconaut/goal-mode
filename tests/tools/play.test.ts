@@ -7,7 +7,8 @@ import { quoteTfp } from '../../src/game/tfp';
 import { scenarioFor } from '../../src/game/difficulty';
 import { packOf } from '../../src/content/packs';
 import { estimateMonth } from '../../src/sim/cost/mlc';
-import { dpText, wlmText } from '../../tools/inspect';
+import { dpText, replayTraces, wlmText } from '../../tools/inspect';
+import { referencePass } from '../helpers/prologueReplay';
 
 function run(file: PlayFile, cmds: PlayCommand[]): PlayFile {
   for (const c of cmds) {
@@ -39,6 +40,61 @@ function withMon3(base: PlayFile): PlayFile {
   const buy = applyPlayCommand(f, { cmd: 'buy', toolId: 'RMF_MON3' });
   return buy.ok ? buy.file : f;
 }
+
+describe('failed change persistence (PT-58)', () => {
+  it('retains a failed emergency change, charges its costs, and replays the retry', () => {
+    const base = run(newPlayFile(3), [{ cmd: 'start' }]);
+    const change: PlayCommand = { cmd: 'change', req: { label: 'RMF 15', commands: [{ kind: 'SET_RMF_INTERVAL', minutes: 15 }] } };
+    const failed = applyPlayCommand(base, change);
+    expect(failed.ok).toBe(false);
+    expect(failed.file.run.changes.at(-1)).toMatchObject({ label: 'RMF 15', status: 'FAILED', emergency: true });
+    expect(failed.file.run.hoursLeft).toBeLessThan(base.run.hoursLeft);
+    for (const facet of Object.keys(base.run.trust) as (keyof typeof base.run.trust)[]) {
+      expect(failed.file.run.trust[facet]).toBeLessThan(base.run.trust[facet]!);
+    }
+    expect(failed.file.log).toEqual([...base.log, change]);
+    const retry = applyPlayCommand(failed.file, change);
+    expect(retry.ok, retry.text).toBe(true);
+    expect(retry.file.run.changes.slice(-2).map((c) => c.status)).toEqual(['FAILED', 'APPLIED']);
+    const replay = retry.file.log.slice(1).reduce((file, cmd) => applyPlayCommand(file, cmd).file, newPlayFile(3));
+    expect(encodePlayFile(replay)).toBe(encodePlayFile(retry.file));
+  });
+
+  it('keeps W4’s scripted failure and permits the same change on retry', () => {
+    const before = referencePass().beforeFail!;
+    const base = { ...newPlayFile(12, 'NORMAL', 'midwest-prologue'), run: before.run, pendingPolicy: before.pending };
+    const change: PlayCommand = { cmd: 'change', req: { label: 'DEVT weight', commands: [{ kind: 'SET_WEIGHT', lparId: 'DEVT', pool: 'CP', weight: 40 }] } };
+    const failed = applyPlayCommand(base, change);
+    expect(failed.ok).toBe(false);
+    expect(failed.file.run.changes.at(-1)).toMatchObject({ status: 'FAILED', failure: 'HMC: image profile update rejected; retry' });
+    expect(failed.file.log.at(-1)).toEqual(change);
+    const retry = applyPlayCommand(failed.file, change);
+    expect(retry.ok, retry.text).toBe(true);
+    expect(retry.file.run.changes.slice(-2).map((c) => c.status)).toEqual(['FAILED', 'APPLIED']);
+  }, 180_000);
+
+  it('inspect replays a failed change before tracing later activity', () => {
+    const base = run(newPlayFile(3), [{ cmd: 'start' }]);
+    const failed = applyPlayCommand(base, { cmd: 'change', req: { label: 'RMF 15', commands: [{ kind: 'SET_RMF_INTERVAL', minutes: 15 }] } });
+    expect(failed.ok).toBe(false);
+    const played = run(failed.file, [{ cmd: 'advance', hours: 1 }]);
+    const text = encodePlayFile(played);
+    const replayed = wlmText(text, 'PROD1', { at: 'D1 07:00', ticks: 1 });
+    const saved = wlmText(encodePlayFile({ ...played, log: [] }), 'PROD1', { at: 'D1 07:00', ticks: 1 });
+    expect(replayed.split('\n').slice(1)).toEqual(saved.split('\n').slice(1));
+    const traces: unknown[] = [];
+    expect(replayTraces(played, 0, played.run.sim.tick, (trace) => traces.push(trace))).toBe(played.run.sim.tick);
+    expect(traces.length).toBeGreaterThan(0);
+  });
+
+  it('does not log a change refused before it incurs costs', () => {
+    const base = run(newPlayFile(3), [{ cmd: 'start' }]);
+    const refused = applyPlayCommand(base, { cmd: 'change', req: { label: 'bad target', commands: [{ kind: 'SET_WEIGHT', lparId: 'NO_SUCH_LPAR', pool: 'CP', weight: 40 }] } });
+    expect(refused.ok).toBe(false);
+    expect(refused.file).toBe(base);
+    expect(refused.file.log).toEqual(base.log);
+  });
+});
 
 describe('On/Off CoD deactivation', () => {
   it('moves an active lease to tomorrow', () => {
