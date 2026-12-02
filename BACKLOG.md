@@ -71,52 +71,6 @@ for RT-13: recipe scoring raises RCA scores, which feed the grade.
 PT-25…PT-34: the headless intern playtest of the prologue, 2026-11-29 (docs/playtests/prologue-headless.md). The
 step ids below are the script's own (`src/content/prologue/script.ts`), so the fix can find the text.
 
-### PT-28 · The scripted week opens incidents Ruth never mentions
-`list: playtest-fixes · status: ready · priority: high · size: M · area: content`
-
-Source: the headless prologue playtest's finding 3, re-diagnosed on review (2026-11-30). The intern's Thursday RCA
-scored 0 with "primary CPU_PRIORITY / policy". The CICS leak's truth is `THREAD_LIMIT / APPLICATION_ERROR`, with
-STORAGE accepted, so the intern most likely filed against a different, unscripted incident, not the leak. The
-design's "one scripted incident per day" (docs/prologue-design.md §4) doesn't hold.
-
-The reference week (seed 12, Normal; every incident on the reference route) produces:
-- **Tue:** five incidents, all `CAMPAIGN@1` and grouped as one RCA. MOBILE alone has the CAPPING verdict Ruth teaches.
-  CARDAUTH, RBANK, TELLER and PAYMQ (down to 19.5 %) are DEPENDENCY, which points at Db2 below its clients: F1, the
-  flaw the day-1 corner tutorial owns.
-- **Wed:** five `POWER_CAP@2` incidents, every service's worst hour at 0.0 %.
-- **Thu:** besides `CICS_SOS@3` (RBANK, PAYMQ), an unscripted CPU_PRIORITY/POLICY group on PROD2 (CARDAUTH from
-  10:00, before the leak, then MOBILE and CARDAUTH again), and the Thursday-night batch misses its deadline
-  (`none:CPU:PROD1`). That is month-end traffic on the untouched Midwest flaws.
-- **Fri:** besides `RUNAWAY@4`, two more unscripted PROD2 CPU incidents. The batch still misses after the reference
-  restart (`JOB_ABEND@4`).
-
-The tests filter incidents by the scripted card's cause (`tests/game/prologue*.test.ts`), so none of this shows up.
-
-Change (a design call already made on review: teach triage rather than tune the month-end away, since tuning it away
-would need flaw fixes the main game still needs):
-- **Thursday and Friday:**
-  - A short triage beat: "not every red ticker gets an RCA; month-end on PROD2 is always tight".
-  - Ruth tells the scripted incident apart from the background ones, and H5 (and F3) point the player at the
-    scripted incident by its service and start time.
-  - Thursday night's batch miss is acknowledged before Friday's batch lesson, as month-end volume.
-- **Tuesday:** Ruth names the DEPENDENCY victims as the same cause (one RCA covers the group) without naming F1, so
-  the reply's "primary DEPENDENCY" lines aren't a surprise.
-- **Wednesday:** soften the scheduled `POWER_CAP` (a `// FICTIONAL:` value in `src/content/prologue/tuning.ts`) so
-  that services degrade rather than all drop to 0 %, keeping RCA #2's expected truth (`CPU_CAPACITY /
-  HARDWARE_FAULT`). `ScheduledCard.severity` can't do it: it scales only a card's `begin` commands
-  (`src/game/run.ts`, the scheduled-card start), and `POWER_CAP` has none; its footprint is `capacityDrop: 1`, one
-  capacity setting, applied unscaled. The knob has to reach that drop or the fault's window (e.g. a shorter
-  `durationHours`, or a per-schedule drop override).
-- Keep H2.why's storage teaching. STORAGE stays an accepted mechanism for the leak.
-
-Done when:
-- a test lists every incident per day on the reference route against an expected set per chapter (scripted cause,
-  plus the allowed background causes);
-- every background group is named by a step;
-- the reference route's Thursday and Friday RCAs are filed against the scripted incidents;
-- Wednesday's worst hour is above 0 % with the expected truth unchanged;
-- the design doc's §4 and §5 say what the week now does.
-
 ### PT-29 · Browser-only views make four steps pass on Next alone
 `list: playtest-fixes · status: ready · priority: high · size: M · area: tooling`
 

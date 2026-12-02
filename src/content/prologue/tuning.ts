@@ -29,8 +29,9 @@ export const DDF_LIMIT: ResourceGroupDef = { id: 'DDFLIMIT', type: 2, min: null,
 
 /** Tuesday's forewarned campaign (the existing `CAMPAIGN` card, §5.2 T3): 11:00 for two hours. */
 export const CAMPAIGN_AT = { day: 1, at: '11:00', durationHours: 2 } as const;
-/** Wednesday's cooling fault (§5.3 W4): the card's own six-hour duration, from 12:00. */
-export const POWER_CAP_AT = { day: 2, at: '12:00' } as const;
+// FICTIONAL: a brief fault across the 12:30 report boundary. The live lesson and the closed report both see the
+// capacity loss while the reference services have time to recover before the next hour.
+export const POWER_CAP_AT = { day: 2, at: '12:27', durationHours: 4 / 60 } as const;
 /** Thursday's CICS storage leak (§5.4 H2): the card's own four hours on the PROD2 AORs, from 10:00. */
 export const CICS_SOS_AT = { day: 3, at: '10:00' } as const;
 /** Friday's runaway (§5.5 F2): the card's own five hours, from 09:30; the beat opens at 10:15, when it is visible. */

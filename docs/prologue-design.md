@@ -176,8 +176,10 @@ It was chosen over the alternatives because:
 | **Thu 29** "Inside the subsystems" | SMF detail, thread and storage limits, Ask around, what "normal" looks like for CF and DASD | CICS short on storage on PROD2 (`CICS_SOS`) | prompted | SMF analytics (CICS 110, Db2 101/statistics), CF and DASD Activity, Change Desk › Systems, CF & I/O, Inbox › Ask around | CICS, Db2, MQ, CF, DASD |
 | **Fri 30** "Nights and the long game" | A solo RCA, emergency vs planned, batch and the critical path, planning tools, the month's bill, handover | runaway ad-hoc query (`RUNAWAY`) by day; a critical job abend (`JOB_ABEND`) at month-end night | solo | Change Desk › Batch & operations, › Projects, Analytics tier 3–4, SMF 30 batch, Finance › Bills | Batch/JES2, initiators, TSO, automation |
 
-One scripted incident per day keeps each day about one idea. Tours of the other views happen in the quiet hours
-around it.
+Each review from Tuesday through Friday has one RCA lesson. A card can affect several services in one cause group.
+The reference week also has month-end CPU pressure on PROD2 on Thursday and Friday, a Thursday-night batch miss
+under heavier volume, and a separate Friday-night batch miss after the scripted abend. Ruth names these cases so
+the player can choose which incident to investigate.
 
 ### 4.1 Pacing
 
@@ -319,6 +321,8 @@ DDFPRD hits DDFLIMIT's maximum; MOBILE's response time grows, its SLA ticker tur
 
 **Beat T6, review: RCA #1, fully guided.** This is the scoring lesson. Steps:
 1. Open the 11:00 CARDAUTH group, which lists MOBILE under the same cause. One filing covers the campaign group.
+   Cards, Retail Banking, Teller and Payments show DEPENDENCY because they waited on downstream Db2 work.
+   MOBILE's own CAPPING verdict is the one this lesson follows.
 2. **Mechanism**: the resource × the way it failed. Ruth gives it and says why. **Trigger**: what started it. Ruth
    gives it and says why.
    - The expected answers are whatever the truth engine produces for the scripted incident (§11.5). The likely
@@ -378,11 +382,14 @@ change can fail, and that a temporary fix comes back out.
 3. DEVT is uncapped, so its busy hours add to the peak. Ruth: "Dev is everyone's favourite thing to cap. It's also
    the developers' whole day."
 
-**Beat W4, ~12:20, the cooling fault.** The scripted `POWER_CAP` card starts at 12:00. The CPC runs one capacity
-setting lower for about six hours, and Facilities' announcement arrives as in the main game. Ruth: "Same machine,
-less of it. Now what?" Steps (assisted: Ruth names the report and asks):
-1. "Same engines. What changed?" The player finds it in SYSINFO or Partition Data (less MSU per image; a capacity
-   adjustment). Either is accepted.
+**Beat W4, 12:28, the cooling fault.** The scripted `POWER_CAP` card lowers the CPC by one capacity setting from
+12:27 to 12:31. The fault spans the 12:30 report boundary and leaves time for work to recover before the hour closes.
+Retail Banking, Cards, Mobile and Payments all miss their SLA on the reference route, with worst-hour attainment
+between 18% and 90%. Retail Banking leads the group's CPU_CAPACITY / HARDWARE_FAULT RCA. Other choices can change
+the primary mechanisms. Keeping Tuesday's cap, for example, leaves the Mobile case primarily CAPPING and still
+accepts CPU_CAPACITY. Steps (assisted: Ruth names the report and asks):
+1. "Same engines. What changed?" The player checks live Monitor III during the beat. The 12:30 Partition Data
+   interval also captures the capacity adjustment.
 2. "Is the box full, or is someone in the way?" Ruth explains CPU_CAPACITY vs CPU_PRIORITY:
    - if the processor is saturated and nothing displaceable is running, it's capacity;
    - if a less important class is using CPU the hurt work could have had, it's priority.
@@ -397,8 +404,8 @@ less of it. Now what?" Steps (assisted: Ruth names the report and asks):
    - lower TSO's importance;
    - protect importance-1 work.
 
-   Ruth notes what On/Off CoD is and that it's billed daily, and points out that buying capacity for a six-hour fault
-   is expensive.
+   Ruth notes that On/Off CoD is billed on a 24-hour basis and asks the player to weigh a day's charges against a
+   brief fault.
 4. **The change fails.** The first change the player submits in this beat fails on purpose (the scripted failure, §14
    decision 5): the Requests results say so, with the reason ("HMC: image profile update rejected; retry"), and
    the hours are spent. The reason is content on the beat (`TutorBeat.failReason`), so the refusal reads as a cause
@@ -406,7 +413,7 @@ less of it. Now what?" Steps (assisted: Ruth names the report and asks):
    change has succeeded. If the player's response needs no change (riding it out), the failure moves to Thursday's
    first change.
 
-**Beat W5, ~18:10, the chiller is fixed (undo).** The card ends and capacity is back. Ruth: "Take your cap off.
+**Beat W5, 12:50, the chiller is fixed (undo).** Capacity is back. Ruth: "Take your cap off.
 Remember Tuesday." Step done when every LPAR profile and the WLM policy are back to their start-of-day values for the
 parts the player changed in W4 (DEVT weight, caps, TSO importance, held batch released). Two ways, both accepted:
 undo it now, which is an emergency change with no incident open (trust ×3; Ruth says so), or leave it overnight and
@@ -422,7 +429,7 @@ DDFLIMIT".
    cost for the trigger proof.
 3. File. If the answer is not accepted, Ruth explains with the reply's own lines and offers **one refile** (a
    prologue-only rule, §14 decision 6), so the player sees a correct reply too.
-4. Ruth points at the trust line: an RCA's trust reward counts once per incident in its group.
+4. Ruth points at the trust reward for the group, which includes extra credit for each affected service.
 
 ### 5.4 Thu 29: "Inside the subsystems" (month-end begins)
 
@@ -442,10 +449,11 @@ subsystem's own records; meets each subsystem's view once; learns that a pin has
 **Beat H2, ~10:40, CICS short on storage.** The scripted `CICS_SOS` card starts at 10:00 on the PROD2 AORs. Retail
 service slows on PROD2 only. **(As built, PRO-05: the card's SLA breach appears at 11:00, so the beat opens at 11:05;
 and the services affected depend on the route. The current reference filing covers Retail Banking and Payments.)** Steps (prompted: Ruth asks, points only on request):
-1. "Retail is slow, but only some of it. Where?" Monitor III SYSWKM or WFEX: CICS work queued for a task slot on
-   PROD2.
-2. "CPU's fine. So what are the tasks waiting for?" SMF › CICS monitoring: MXT wait up on PROD2 only, CPU and QR
-   wait normal. The region storage view: EDSA peak at EDSALIM, SOS minutes.
+1. Ruth asks the player to check a red ticker before filing. Cards and Mobile can see month-end CPU pressure on
+   PROD2. For the Retail Banking and Payments case, look for CICS work queued for a task slot on PROD2 in Monitor
+   III SYSWKM or WFEX.
+2. SMF › CICS monitoring: MXT wait is up on PROD2 and CPU and QR wait are near normal for the affected CICS work.
+   The region storage view shows EDSA at EDSALIM and SOS minutes.
 3. Ruth explains in two sentences: a region has a storage limit; when tasks no longer fit, CICS stops starting new
    ones, so they queue for a slot even though MXT would allow more.
 4. Fixes, all accepted:
@@ -475,10 +483,11 @@ abnormal".
 5. SMF › CPU MF (113): one sentence on cache misses and why low-polarity engines lose cache. Ruth turns it on for
    the afternoon if the player hasn't bought it.
 
-**Beat H5, review: RCA #3, prompted.** Before filing, the player compares LCU 10's response time before the leak
-and later that day. The planted DASD reading goes on the board. Its response time stays near normal, so the
-player leaves it off the filing. Ruth prompts the player to diagnose the delay and supplies the exact readings
-in optional hints.
+**Beat H5, review: RCA #3, prompted.** Ruth points to the 11:00 RBANK incident on PROD2, the CICS group that also
+includes Payments. She calls out the Cards and Mobile CPU cases and the overnight batch miss as separate follow-up.
+Before filing, the player compares LCU 10's response time before the leak and later that day. The planted DASD
+reading goes on the board. Its response time stays near normal, so the player leaves it off the filing. Ruth prompts
+the player to diagnose the delay and supplies the exact readings in optional hints.
 
 The reference files the primary THREAD_LIMIT / APPLICATION_ERROR diagnosis for the group covering Retail Banking
 and Payments. All four attachments come from Thursday's 11:00–12:00 CICS interval. CICSAOR2 SOS time supports
@@ -509,8 +518,8 @@ month's bill; is handed over.
 
 **Beat F2, ~10:15, the runaway (solo).** The scripted `RUNAWAY` card starts at 09:30: one ad-hoc DDF query burns CPU
 for hours. Its zIIP-eligible time runs on PROD2's general CPs, because PROD2 has no zIIP online (F7, shown but not
-named): PROCU shows it as IIPCP. With DDFLIMIT gone, it can take more; Ruth doesn't point that out unless asked ("caps are a fine
-tool; that one was in the wrong place"). Ruth: "This one's yours. I'm getting coffee."
+named): PROCU shows it as IIPCP. With DDFLIMIT gone, it can take more. Ruth points to the 09:00 Cards case and flags
+the continuing month-end CPU pressure on PROD2. "This one's yours. I'm getting coffee."
 - The hint ladder is available (§6.3).
 - AIOps shows its top hypothesis on the incident card, with its confidence. Ruth: "It's right more often than it's
   wrong. That isn't the same as right."
@@ -521,16 +530,17 @@ tool; that one was in the wrong place"). Ruth: "This one's yours. I'm getting co
     day." It is accepted, and it falls under the handover back-out.
 - No step tells the player which. The beat completes when the incident closes or the player says they're done.
 
-**Beat F3, Saturday review after the night.** RCA #4, solo, before F6 and F7. Ruth identifies the incident and
-leaves the diagnosis and evidence to the player. The post-filing debrief works through Friday's 09:30–10:00
+**Beat F3, Saturday review after the night.** RCA #4, solo, before F6 and F7. Ruth points to the 09:00 CARDAUTH
+incident on PROD2 investigated that morning. Later Cards and Mobile CPU misses belong to separate month-end cases.
+She leaves the diagnosis and evidence to the player. The post-filing debrief works through Friday's 09:30–10:00
 Workload Activity interval on PROD2. STCHI period 1 CPU delay shows the wait and DDFPRD period 2 APPL shows
 competing work for the mechanism. APPL above normal and the same DDFPRD row's steady ended/s show the runaway
 trigger.
 
 **Beat F4, 18:00, the month-end night.** Steps:
-1. SMF 30 batch (on Ruth's licence): last night's critical path as a Gantt, initiator queue time vs elapsed. "Batch is
-   a chain. The chain is as fast as its slowest link and its longest wait for an initiator. And tonight's chain is
-   longer: month-end."
+1. Ruth acknowledges that last night's batch may have missed 06:00 under month-end volume. In SMF 30 batch,
+   compare initiator queue time with elapsed time on that night's critical path. Tonight's longer chain leaves
+   less slack.
 2. Change Desk › Batch & operations: job classes and initiators; Routing. Look, don't change.
 3. TSO and the team's own goal: "If TSO gets slow, everything we do takes longer." (PT-50.)
 
@@ -540,9 +550,8 @@ exist when the player reads them.)** Steps:
 1. Operations log and batch window: which job, how much slack is left.
 2. Operations › restart the job. Ruth: "Find out why it abended before it abends again. Tonight, just restart it."
 3. Let the night run.
-   - If the critical path still misses 06:00, a BATCH incident opens and the final review includes a fifth RCA
-     (optional; Ruth shows the SMF 30 pins).
-   - If it makes it, Ruth: "No incident is the best RCA."
+   - If the critical path still misses 06:00 after restart, follow up on the resulting BATCH incident and the
+     abend separately from the online RCA lesson.
 4. Automation: Ruth shows the rule "if job X abends, restart once" and its cost: it can misfire. **(As built, PRO-06:
    the rules book starts empty, so the step presents what a rule can do; the player is not made to define one.)**
 
@@ -1017,8 +1026,8 @@ Tuning order:
 
 ### 11.10 As built (PRO-05)
 
-- **Content.** `cost.ts` (the seeded 1st–25th, §8.4), `schedule.ts` (the scheduled `POWER_CAP` at Wednesday 12:00 and
-  `CICS_SOS` at Thursday 10:00, both with no forewarning; the cards' own six and four hours) and `script.ts`
+- **Content.** `cost.ts` (the seeded 1st–25th, §8.4), `schedule.ts` (the Wednesday `POWER_CAP` with the PT-28 window
+  in §5.3, and the four-hour `CICS_SOS` at Thursday 10:00, both with no forewarning) and `script.ts`
   (W1–W6, H1–H5), plus `rcaExpect` for Wednesday (CPU_CAPACITY / HARDWARE_FAULT, accepting DEPENDENCY) and Thursday
   (THREAD_LIMIT / APPLICATION_ERROR, accepting STORAGE).
 - **Seeded bill.** `prologueCost` writes an hourly sample per product for the 1st–25th and a peak on the 12th at
