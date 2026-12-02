@@ -233,8 +233,8 @@ The Change Desk can't submit today ("Monday we watch"); every other tab is open.
 5. The operations log and the incidents panel (empty for now).
 
 **Beat M3, 10:45, the morning peak.** Retail banking and tellers peak around 10:30. Steps:
-1. "Something on the heat map is warmer than it was at seven. Click it." Any period with a PI above 0.9 is accepted;
-   if none is, Ruth uses the warmest row and says "green isn't the same as comfortable".
+1. "Something on the heat map is warmer than it was at seven." Click a cell with a PI reading in the console or
+   run `heatmap` in the CLI. Both show the sysplex PI by service-class period.
 2. "Is anyone outside this room unhappy?" The player checks the SLA tickers: all green. Lesson: **a class missing its
    goal is not yet an incident; an SLA breach is.**
 
@@ -297,8 +297,8 @@ DDFPRD hits DDFLIMIT's maximum; MOBILE's response time grows, its SLA ticker tur
 
 **Beat T4, right after T3, the change.** Still paused.
 1. While in the WLM section: **classification rules** decide which class work lands in. The **test bench**: "where
-   does a TELLER transaction go?" Step done when the test bench has been run once. (A neutral example, so no
-   main-game flaw is shown.)
+   does a TELLER transaction go?" Run the CICS test bench with transaction name `TL10`, or use `bench CICS TN=TL10`.
+   The result includes the service class and the rule path from the editor's policy.
 2. The fix. Remove DDFPRD from DDFLIMIT, or delete the group (both the real fix); or raise the maximum (a stopgap).
    All accepted. Ruth: "Raising it gets you through lunch. Taking it out is the fix."
 3. **When it happens, and what it costs.** Ruth explains the two ways in:
@@ -541,13 +541,15 @@ trigger.
 1. Ruth acknowledges that last night's batch may have missed 06:00 under month-end volume. In SMF 30 batch,
    compare initiator queue time with elapsed time on that night's critical path. Tonight's longer chain leaves
    less slack.
-2. Change Desk › Batch & operations: job classes and initiators; Routing. Look, don't change.
+2. Change Desk › Batch & operations: review Routing and batch initiators, then select **Checked initiators**.
+   Headlessly, `batch-end` includes the job classes and per-system initiator counts.
 3. TSO and the team's own goal: "If TSO gets slow, everything we do takes longer." (PT-50.)
 
 **Beat F5, ~01:40, the abend.** The scripted `JOB_ABEND` card: a critical job abends. Ruth's alert pages; the pause is
 the page. **(As built, PRO-06: the card starts at 01:40 and the beat opens at 01:50, so the page and the abended job
 exist when the player reads them.)** Steps:
-1. Operations log and batch window: which job, how much slack is left.
+1. The console Batch window shows the abended job, the projected critical end, and the slack relative to the
+   deadline. Select **Checked batch window** or run `batch-end` again for the current projection.
 2. Operations › restart the job. Ruth: "Find out why it abended before it abends again. Tonight, just restart it."
 3. Let the night run.
    - If the critical path still misses 06:00 after restart, follow up on the resulting BATCH incident and the
@@ -556,8 +558,8 @@ exist when the player reads them.)** Steps:
    the rules book starts empty, so the step presents what a rule can do; the player is not made to define one.)**
 
 **Beat F6, the month closes.** In the final review (Saturday 06:00, after the month closed at midnight):
-1. Finance › Bills: the month's bill. It shows the peak R4HA, the hour that set it, the products, the total against
-   the opex budget, and the SCRT-style report.
+1. Finance › Bills: expand the closed month's bill or run `scrt`. The SCRT-style report shows each product's peak
+   R4HA, peak hour and charges, and the total.
 2. Ruth reads it with the player, from the bill's own data:
    - if the week set the peak: "Tuesday's campaign set this month's bill. Ninety minutes of lunch."
    - if the seeded peak held: "The 12th still holds the peak. Your week didn't move it. That's a good week."
@@ -923,10 +925,12 @@ Tuning order:
 
 ### 11.6 Headless
 
-- `npm run play -- runs/p.json new --scenario midwest-prologue` starts the prologue.
+- `npm run play -- runs/p.json new 12 normal midwest-prologue` starts the prologue.
 - `play tutor` prints the current step and its target; `play tutor ack | note <kind> <ref> | hint` drive it. So the
   existing persona agents can playtest it, and a new persona brief ("intern: knows JCL and SDSF, never owned a WLM
   policy") can report confusion step by step.
+- `heatmap`, `bench`, `batch-end` and `scrt` record the corresponding view only at the active lesson. The two batch
+  lessons require separate reads. Using `tutor ack` on a view lesson records it as skipped.
 - The reference command log (`src/game/tutor/reference.ts` as built, PRO-03: the browser replays it too, so it ships with the game) is what produces the chapter start states.
 
 ### 11.7 As built (PRO-02)

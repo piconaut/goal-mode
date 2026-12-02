@@ -10,6 +10,7 @@ Size rule (under 450 lines, one line per status item): CLAUDE.md. Design: [SPEC.
 ## Current status
 
 Recent work, one line each (details in the PRs and Git history):
+- 2026-12-02: PT-29 makes five prologue steps wait for their view. The CLI adds heatmap, bench, batch-end and scrt, with separate reads for initiators and overnight batch slack.
 - 2026-12-02: PT-28 teaches triage for the shadow week’s month-end CPU and batch incidents. Wednesday’s prologue-only cooling fault runs 12:27–12:31, keeping the 12:30 evidence and the hardware-fault diagnosis while all affected services retain some SLA attainment.
 - 2026-12-01: PT-25 adds a per-day Change Desk draft to the play CLI. Wednesday's prologue uses its before/after HMC preview and discards the draft without spending hours or trust.
 - 2026-12-01: PT-58 saves and logs failed play CLI changes that spend resources, preserves the failure exit code, and replays those attempts in the inspectors.

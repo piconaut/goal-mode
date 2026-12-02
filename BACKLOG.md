@@ -71,20 +71,6 @@ for RT-13: recipe scoring raises RCA scores, which feed the grade.
 PT-25…PT-34: the headless intern playtest of the prologue, 2026-11-29 (docs/playtests/prologue-headless.md). The
 step ids below are the script's own (`src/content/prologue/script.ts`), so the fix can find the text.
 
-### PT-29 · Browser-only views make four steps pass on Next alone
-`list: playtest-fixes · status: ready · priority: high · size: M · area: tooling`
-
-M3.warm (heat map), T4.rules (classification test bench), F6.bill (SCRT report) and F4.classes/F5.diag (projected batch end/slack) point
-at views the CLI cannot render, so `tutor ack` completes them without any check. T3.group's cap removal also has no hint
-naming `{"group":null}`.
-
-- Give each step a done predicate the CLI can satisfy (a `note` of the right kind: `heat`, `bench`, `scrt`,
-  `batch-end`), and a CLI verb that renders the equivalent (a `heatmap` table from `piHeat`, the classifier from
-  `policy`, the SCRT totals from `finance`, the batch projection from the report).
-- T3.group's hint should name the edit shape.
-
-Done when each of the four steps can only complete after the player has seen the view, headlessly, with a test.
-
 ### PT-31 · H4 asks for data it does not provide
 `list: playtest-fixes · status: ready · priority: low · size: S · area: content`
 

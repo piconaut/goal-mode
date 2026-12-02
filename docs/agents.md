@@ -135,10 +135,14 @@ CLI plays it like any run, with the step commands below:
 ```
 npm run -s play -- runs/p.json new 12 normal midwest-prologue   # the prologue's reference seed
 npm run -s play -- runs/p.json tutor                            # Ruth's current step and its hint
-npm run -s play -- runs/p.json tutor ack                        # the Next button: read or done
+npm run -s play -- runs/p.json tutor ack                        # Next for a read step, Skip for an action step
 npm run -s play -- runs/p.json tutor hint                       # ask Ruth for the hint
 npm run -s play -- runs/p.json tutor note tab inbox             # "I opened this tab" (the CLI cannot see a browser)
 npm run -s play -- runs/p.json whatif "no extra changes"        # the what-if, in the briefing: the day with and without the plan
+npm run -s play -- runs/p.json heatmap                          # sysplex PI by service-class period, from the console
+npm run -s play -- runs/p.json bench CICS TN=TL10                 # test the Branch Teller transaction against the editor's policy
+npm run -s play -- runs/p.json batch-end                        # live projection, deadline, slack, abends and job class initiators
+npm run -s play -- runs/p.json scrt                             # latest closed month, or month to date before the first bill
 ```
 
 Tab ids are `inbox`, `console`, `reports`, `analytics`, `monitor`, `changes`, `finance` and `codex`. Steps with a
@@ -146,6 +150,10 @@ Change Desk action complete from the action itself (a WLM edit and `activate`, a
 the tab note. At Wednesday's polarity step, stage the DEVT weight edit from the example above, read the preview and
 use `plan discard`. `advance` prints the new step's text when a beat opens. The browser can also start at any chapter
 (Prologue → chapters); the CLI always starts on Monday, which is what a full-week playtest wants.
+
+At the matching lesson, `heatmap`, `bench`, `batch-end` and `scrt` complete the step when they display its view.
+Run `batch-end` again at the overnight abend to read the new projection. In the classification bench, optional
+qualifiers use `NAME=VALUE` and the current pending editor takes precedence over the policy in force.
 
 ## Watching an agent play (spectator mode)
 

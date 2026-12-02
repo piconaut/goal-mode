@@ -163,7 +163,8 @@ textarea { font-family: var(--mono); font-size: 12px; width: 100%; }
 .tag.warn { color: var(--warn); border-color: var(--warn); }
 .heat { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
 .cell { border-radius: 6px; padding: 6px 8px; font-size: 12px; border: 1px solid var(--border); }
-.cell .pi { font-family: var(--mono); font-size: 16px; font-weight: 700; }
+button.cell { text-align: left; }
+.cell .pi { display: block; font-family: var(--mono); font-size: 16px; font-weight: 700; }
 .green { font-family: var(--mono); font-size: 12px; line-height: 1.35; background: var(--green-bg); color: var(--green-screen); padding: 12px; border-radius: 8px; overflow: auto; white-space: pre; max-height: 70vh; }
 .log { font-family: var(--mono); font-size: 12px; max-height: 260px; overflow: auto; }
 .overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow: auto; z-index: 10; }

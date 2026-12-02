@@ -20,6 +20,7 @@
 //   npm run play -- runs/a.json pin BATCH <D2|2> JOB_CPU|JOB_IO|JOB_LOCK|JOB_DB2|JOB_SWAP|JOB_INIT|JOB_ABEND   (night of day D2 as labelled in smf BATCH; SMF 30)
 //   npm run play -- runs/a.json activate | discard | policy-activate <name> | policy-load <name> | tfp yes|no | rcadvice [workloadId]
 //   npm run play -- runs/p.json new 42 normal midwest-prologue; tutor [ack | hint | note <kind> <ref>]   (the guided prologue, PRO-02)
+//   npm run play -- runs/p.json heatmap | bench CICS TN=TL10 | batch-end | scrt
 //   npm run play -- runs/p.json whatif [label]   (tool WHAT_IF, in the briefing: today as planned, then with no extra changes)
 //   npm run play -- runs/a.json note "why I'm doing this"   (shown in the spectator banner)
 //   npm run play -- runs/a.json advance 3 --pace 2s   (one hour at a time, saving and pausing between, for spectators)
@@ -42,6 +43,7 @@ import { decodeRunJson } from '../src/game/runFile';
 import type { Mon3PinHistory } from '../src/game/mon3PinHistory';
 import { SAVE_VERSION } from '../src/game/runFile';
 import type { CicsTarget, Operation } from '../src/sim/core/operations';
+import type { WorkAttributes } from '../src/sim/wlm/types';
 import { applyPlayCommand, batchStreamsText, capacityText, catalogText, financeText, mon3Text, openPlayFile, opsText, planText, policyText, problemsText, statusText, tickOfClock, wlmLogText, type PlayCommand, type PlayFile } from './playCore';
 
 // Piping into head closes stdout early; that is not an error.
@@ -219,6 +221,16 @@ function parse(): PlayCommand | ReadOnly {
     case 'finance': return 'finance';
     case 'capacity': return 'capacity';
     case 'batch': return 'batch';
+    case 'heatmap': case 'scrt': case 'batch-end': return { cmd: verb };
+    case 'bench': {
+      const [subsystem = '', ...attrs] = rest;
+      const qualifiers = attrs.map((field) => {
+        const equals = field.indexOf('=');
+        if (equals < 1) throw new Error('Bench qualifiers use name=value, for example TN=TL10.');
+        return [field.slice(0, equals).toUpperCase(), field.slice(equals + 1)];
+      });
+      return { cmd: 'bench', work: { subsystem: subsystem.toUpperCase(), ...Object.fromEntries(qualifiers) } as WorkAttributes };
+    }
     case 'ops': return 'ops';
     case 'problem': return rest.length === 0 || rest[0] === 'list' || rest[0] === 'show' ? 'problem' : problemCommand(rest);
     case 'smf': return { cmd: 'smf', kind: (rest[0] ?? 'DB2').toUpperCase() as SmfKind, ...(rest.length > 1 ? { hour: rest.slice(1).join(' ') } : {}), ...(json ? { json } : {}) };
@@ -342,6 +354,7 @@ if (typeof c === 'string') {
   }
   file = res.file;
   if (steps.length === 1) console.log(res.ok ? res.text : `REFUSED: ${res.text}`);
-  if (res.ok && c.cmd !== 'report' && c.cmd !== 'smf' && c.cmd !== 'note' && c.cmd !== 'pin' && c.cmd !== 'unpin' && c.cmd !== 'plan-stage' && c.cmd !== 'plan-discard') console.log('\n' + statusText(file));
+  if (res.ok && c.cmd !== 'report' && c.cmd !== 'smf' && c.cmd !== 'note' && c.cmd !== 'pin' && c.cmd !== 'unpin' && c.cmd !== 'plan-stage' && c.cmd !== 'plan-discard'
+    && c.cmd !== 'heatmap' && c.cmd !== 'bench' && c.cmd !== 'scrt' && c.cmd !== 'batch-end') console.log('\n' + statusText(file));
   process.exitCode = res.ok ? 0 : 2;
 }

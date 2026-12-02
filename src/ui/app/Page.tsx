@@ -33,7 +33,7 @@ export function TabButtons({ v, tab, setTab }: { v: ViewModel; tab: Tab; setTab:
 export function Page({ v, game, tab, setTab }: { v: ViewModel; game: GameHandle; tab: Tab; setTab: (t: Tab) => void }) {
   return (
     <div className="page">
-      {tab === 'console' && <Console v={v} history={game.history} />}
+      {tab === 'console' && <Console v={v} game={game} />}
       {tab === 'monitor' && <Monitor v={v} game={game} openAnalytics={() => setTab('analytics')} />}
       {tab === 'reports' && (
         <>

@@ -9,7 +9,7 @@ import { pad2 } from '../../sim/core/clock';
 import { ACTIVATE_PREVIEW, costText, preview } from './shared';
 
 /** "Where does this work go?" against the pending (or active) policy. */
-function ClassifyBench({ game }: { game: GameHandle }) {
+function ClassifyBench({ game, tutorExercise }: { game: GameHandle; tutorExercise: boolean }) {
   const [ss, setSs] = useState<SubsystemType>('DDF');
   const [attrs, setAttrs] = useState<Record<string, string>>({ UI: 'MOBAPI' });
   const quals: Qualifier[] = ['TN', 'UI', 'TC', 'PK', 'CI', 'SY'];
@@ -18,6 +18,7 @@ function ClassifyBench({ game }: { game: GameHandle }) {
     const work: WorkAttributes = { subsystem: ss };
     for (const q of quals) if (attrs[q]) work[q] = attrs[q]!.toUpperCase();
     game.send({ type: 'CLASSIFY', work });
+    if (tutorExercise) game.send({ type: 'TUTOR_NOTE', kind: 'bench', ref: 'T4.rules' });
   };
   const c = game.classified;
   return (
@@ -84,7 +85,7 @@ export function Wlm({ v, game, rulesOpen, toggleRules }: { v: ViewModel; game: G
         </span>
       </div>
       <div className="help">Where work goes: rules per subsystem, first match wins. Test a piece of work below to see which rule catches it.</div>
-      <ClassifyBench game={game} />
+      <ClassifyBench game={game} tutorExercise={!game.spectate && v.tutor?.step?.id === 'T4.rules'} />
       <h4>Install</h4>
       <div className="help">All edits go to a pending policy until you install and activate it.</div>
       <div className="form">

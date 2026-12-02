@@ -88,6 +88,7 @@ export interface BatchView {
   total: number;
   projectedCriticalEnd: string | null;
   deadline: string;
+  slackSec: number | null;
   atRisk: boolean;
 }
 
@@ -298,6 +299,7 @@ export function buildView(run: RunState, scenario: Scenario): ViewModel {
     total: jobs.length,
     projectedCriticalEnd: proj !== null ? instanceClock(proj) : null,
     deadline: instanceClock(run.batchDeadlineSec),
+    slackSec: proj === null ? null : run.batchDeadlineSec - proj,
     atRisk: proj !== null && proj > run.batchDeadlineSec - 1800,
   };
 
