@@ -214,7 +214,7 @@ export function submitRca(run: RunState, incidentId: number, mechanism: Mechanis
   const explain = mechanismExplanation(explainInc, group.length > 1 ? explainInc.workloadId : undefined);
   // The hour-base note is recorded now, from the filed pins, so a later unpin or a rolled-off pin cannot change the
   // reply (RT-30). A group's victims have their own hours, so the note is only for a single incident.
-  const hourNote = judged && group.length === 1 ? hourBaseNote(judged, pins, group[0]!.basis) : null;
+  const hourNote = judged && group.length === 1 ? hourBaseNote(judged, pins, inc) : null;
   const rca = { mechanism, trigger, points: total, evidence: verdicts, evidencePoints: awarded ? evidencePoints : 0, ...(awarded && strong ? { strong } : {}), ...(proof ? { proof } : {}), ...(explain ? { explain } : {}), ...(hourNote ? { hourNote } : {}), ...(duplicate ? { duplicateOf } : {}) };
   return {
     ...run,
