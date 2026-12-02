@@ -22,7 +22,7 @@ import { msuPerCp } from '../src/sim/hw/cpc';
 import { HARDWARE } from '../src/content/hardware-catalog';
 import { MON3_HISTORY } from '../src/content/tools';
 
-import { clockAt, hhmm, pad2, tickOfClock } from '../src/sim/core/clock';
+import { clockAt, formatClock, hhmm, pad2, tickOfClock } from '../src/sim/core/clock';
 import { allWorkloads } from '../src/game/workloads';
 import { migrateDayTrace, migrateRunState } from '../src/game/run/migrate';
 import { SAVE_VERSION, assertSaveVersion, decodeRunFileText, encodeRunJson } from '../src/game/runFile';
@@ -377,9 +377,16 @@ function apply(file: PlayFile, c: PlayCommand): PlayResult {
         },
       });
       const mail = r.inbox.slice(run.inbox.length).map((m) => `\n  mail: ${m.from}: ${m.subject}`).join('');
-      const beat = r.tutor && r.tutor.beat !== run.tutor?.beat && content.prologue ? `\nBEAT: ${tutorText(r, content.prologue)}` : '';
+      const beat = r.tutor && r.tutor.beat !== run.tutor?.beat && content.prologue ? tutorText(r, content.prologue) : null;
       const page = fresh.length ? `\nSTOPPED: ${fresh.join(' ')} ABENDED. restart ${fresh[0]} (0.5h) or let it miss the window.` : '';
-      const d = done(r, `${r.phase === 'LIVE' ? `Advanced to ${buildView(r, sc(r)).clock}.` : `Day over: ${r.phase}.`}${mail}${page}${beat}`);
+      let status = `Day over: ${r.phase}.`;
+      if (r.phase === 'LIVE') {
+        const clock = formatClock(r.sim.tick);
+        status = beat && r.sim.tick === run.sim.tick
+          ? `Stopped at a beat: ${clock} (clock unchanged).`
+          : `Advanced to ${clock}.`;
+      }
+      const d = done(r, `${status}${mail}${page}${beat ? `\nBEAT: ${beat}` : ''}`);
       return mon3 ? { ...d, file: { ...d.file, mon3 } } : d;
     }
     case 'plan-stage': {

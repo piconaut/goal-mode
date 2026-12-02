@@ -10,6 +10,7 @@ Size rule (under 450 lines, one line per status item): CLAUDE.md. Design: [SPEC.
 ## Current status
 
 Recent work, one line each (details in the PRs and Git history):
+- 2026-12-02: PT-34 makes the play CLI report when a tutorial beat opens before the clock advances.
 - 2026-12-02: PT-33 names the first breached clock hour in the RCA capacity reply and identifies the pin that met the evidence line for the same resource.
 - 2026-12-02: PT-32 labels the Console heat map and the play CLI’s PI readings as live WLM samples. The CLI also identifies PI from the closed RMF interval by its own time range.
 - 2026-12-02: PT-31 names and lends the tools for Thursday’s subsystem tour, leaves the CICS storage evidence in its review, and cites the latest measured CF02 synchronous service time in Ruth’s handover.

@@ -68,19 +68,6 @@ class and program; inbox answers per stream; the batch analysis unlock shows the
 The player doubted it. Check the grade's inputs and caps against sweep results; the call is the main agent's. Wait
 for RT-13: recipe scoring raises RCA scores, which feed the grade.
 
-PT-25…PT-34: the headless intern playtest of the prologue, 2026-11-29 (docs/playtests/prologue-headless.md). The
-step ids below are the script's own (`src/content/prologue/script.ts`), so the fix can find the text.
-
-### PT-34 · `advance N` can return the same clock time and read as a lost action
-`list: playtest-fixes · status: ready · priority: low · size: S · area: tooling`
-
-At D2 12:00 `advance 1` printed "Advanced to D2 12:00:00" and applied nothing, because it opened a beat that stops
-the clock at the same tick. A queued policy then waited another hour.
-
-- When the clock does not move because a beat opened, say so ("Stopped at a beat: …") and do not report an advance.
-
-Done when `advance` at a beat tick says why the clock did not move, tested on a beat tick.
-
 ## rca-truth
 
 RCA judging and incident truth: the work that makes RCA verdicts fair and evidence discriminating. Source for every entry: the RCA audit of 2026-11-09, [docs/rca-design.md](docs/rca-design.md) (finding

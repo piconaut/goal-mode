@@ -453,6 +453,30 @@ describe('headless play interface', () => {
     expect(pending.file.pendingPolicy).toBeNull();
   });
 
+  it('reports a beat opening at the current clock without claiming time advanced', () => {
+    const start = run(newPlayFile(12, 'NORMAL', 'midwest-prologue'), [{ cmd: 'start' }]);
+    const command: PlayCommand = { cmd: 'advance', hours: 1 };
+    const opened = applyPlayCommand(start, command);
+    expect(opened.ok, opened.text).toBe(true);
+    expect(opened.file.run.sim.tick).toBe(start.run.sim.tick);
+    expect(opened.file.run.tutor!.beat).not.toBe(start.run.tutor!.beat);
+    expect(opened.file.run.tutor!.step).toBe(0);
+    expect(opened.text).toContain('Stopped at a beat: D1 06:00:00 (clock unchanged).');
+    expect(opened.text).toContain('BEAT:');
+    expect(opened.text).toContain('Ruth: Morning.');
+    expect(opened.text).not.toContain('Advanced to');
+    expect(decodePlayFile(encodePlayFile(opened.file)).log.at(-1)).toEqual(command);
+  });
+
+  it('reports the destination when advance moves the clock', () => {
+    const start = run(newPlayFile(7), [{ cmd: 'start' }]);
+    const advanced = applyPlayCommand(start, { cmd: 'advance', hours: 1 });
+    expect(advanced.ok, advanced.text).toBe(true);
+    expect(advanced.file.run.sim.tick).toBeGreaterThan(start.run.sim.tick);
+    expect(advanced.text).toContain('Advanced to D1 07:00:00.');
+    expect(advanced.text).not.toContain('clock unchanged');
+  });
+
   it('tutor says ack continues a read step and skips an action step', () => {
     // Monday's first beat opens when the clock first runs (the reference log's START, ADVANCE).
     let f = run(newPlayFile(12, 'NORMAL', 'midwest-prologue'), [{ cmd: 'start' }, { cmd: 'advance', hours: 1 }]);
