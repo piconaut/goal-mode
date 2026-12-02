@@ -143,8 +143,8 @@ export interface TutorBeat {
   /** Take the undo lesson's start-of-beat values when this beat opens (§5.3 W5, §5.4 H3): the hardware lesson captures
    *  before its changes (W2), the subsystem lesson before its own (H2). */
   captureUndo?: 'hardware' | 'cics';
-  /** Tools Ruth turns on for this beat on her cost centre, as the draft's TOOL_TRIAL does (§8.2; ignored if owned). */
-  grantTools?: string[];
+  /** Trials on Ruth's cost centre (§8.2; ignored if owned). Extra days count after the current live day. */
+  grantTools?: (string | { id: string; extraDays: number })[];
   /** The handover (§3.2, §5.5 F7): entering this beat writes Ruth's note, with the back-out list, to the inbox. */
   handover?: true;
   /** The prologue ends when this beat's last step completes (§5.5 F7): VICTORY, with the content's own end text. */

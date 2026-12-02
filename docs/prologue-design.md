@@ -452,8 +452,8 @@ and the services affected depend on the route. The current reference filing cove
 1. Ruth asks the player to check a red ticker before filing. Cards and Mobile can see month-end CPU pressure on
    PROD2. For the Retail Banking and Payments case, look for CICS work queued for a task slot on PROD2 in Monitor
    III SYSWKM or WFEX.
-2. SMF › CICS monitoring: MXT wait is up on PROD2 and CPU and QR wait are near normal for the affected CICS work.
-   The region storage view shows EDSA at EDSALIM and SOS minutes.
+2. SMF › CICS monitoring (110): MXT wait is up on PROD2 and CPU and QR wait are near normal for the affected CICS
+   work. The player uses the transaction rows here and returns to the region SOS-time evidence in H5.
 3. Ruth explains in two sentences: a region has a storage limit; when tasks no longer fit, CICS stops starting new
    ones, so they queue for a slot even though MXT would allow more.
 4. Fixes, all accepted:
@@ -472,16 +472,19 @@ routing that nobody remembers is how PROD1 ends up doing PROD2's job for a year.
 and routing are back to their start-of-day values: now, as an emergency change with no incident open (trust ×3), or
 in Friday's briefing as a normal change, in which case F1 carries the step. Nothing to do after a recycle.
 
-**Beat H4, ~14:40, the subsystem tour.** No incident. One or two steps each: "learn normal, so you can see
-abnormal".
-1. SMF › Db2 accounting (101): class 1 elapsed, CPU per transaction against its baseline, class 3 suspensions.
-   Db2 statistics: DBAT waits at MAXDBAT.
-2. Change Desk › Systems › MQ: the queue managers and queue depth; where MQ's address spaces are classified.
-3. RMF › CF Activity: two coupling facilities, sync and async requests. "When a CF is slow, z/OS spins waiting for it,
-   so a CF problem can look like a CPU problem." (F8 is visible here; Ruth doesn't name it.)
-4. RMF › DASD Activity: response, IOSQ, DISC per LCU; Change Desk › Systems › DASD: HyperPAV aliases per LCU.
-5. SMF › CPU MF (113): one sentence on cache misses and why low-polarity engines lose cache. Ruth turns it on for
-   the afternoon if the player hasn't bought it.
+**Beat H4, ~14:40, the subsystem tour.** Ruth lends the three tour tools on her cost centre as the beat opens.
+Players who already have a licence keep it, and short Insight never blocks a report. The Db2 loan and its usual
+measurement overhead end when Thursday's live day closes.
+1. Db2 accounting (`DB2_ACCT`) opens SMF 101 for elapsed time, CPU and class 3 suspensions, and Db2 statistics
+   for the count of DBAT requests that waited. In the CLI, use `smf DB2` and `smf DB2_STATS`.
+2. Change Desk › Systems › MQ shows the Payments queue depth and its limit with the basic tools. The CLI's
+   `status` shows the PAYMQ service level.
+3. The CF Activity and DASD reports tool (`CF_DASD`) opens RMF CF Activity. Compare synchronous service times
+   on CF01 and CF02. In the CLI, use `report CF`.
+4. The same tool opens RMF DASD Activity for response, IOSQ and DISC per LCU. HyperPAV aliases are in Change Desk
+   › Systems › DASD. In the CLI, use `report DASD`.
+5. CPU Measurement Facility counters (`SMF113`) open the SMF 113 view. Compare L1 cache miss percentages by
+   image and discuss cache locality. In the CLI, use `smf SMF113`.
 
 **Beat H5, review: RCA #3, prompted.** Ruth points to the 11:00 RBANK incident on PROD2, the CICS group that also
 includes Payments. She calls out the Cards and Mobile CPU cases and the overnight batch miss as separate follow-up.
@@ -574,7 +577,8 @@ exist when the player reads them.)** Steps:
      left in. Good." when there is none;
    - a short, deliberately vague list of "things I never got round to" ("the reporting granularity is poor": F6;
      "development has more processors than it needs": F9), clearer on Story. It never names F7, F8 or F11, which
-     Story fixes at the start (§3.2).
+     Story fixes at the start (§3.2). Ruth separately gives the last observed CF02 synchronous service time and
+     asks the player to compare it with CF01 when they take over.
 3. The Codex gains **Ruth's notebook**: one page per lesson, in her voice, linking the Codex entries it used. It
    persists across runs.
 4. The unlocks (§8.3) are announced: Ruth's terminal theme and Ruth's pager sound.
@@ -1059,7 +1063,9 @@ Tuning order:
 - **Ruth's cost centre.** A step's `choice` may name a `trialTool`: the choice installs it like the draft's
   TOOL_TRIAL (`toolTrials` with an expiry, no Insight, and the same measurement overhead a bought tool carries, so
   H1's "note their CPU overhead" is true); `expireToolTrials` resets that overhead with the tool. H1 uses it for CICS monitoring (SMF 110) and the CF/DASD reports, W1 for
-  Partition Data, and H4's beat grants SMF 113 for the tour (`grantTools`); the trials end after the handover.
+  Partition Data, and H4's beat lends Db2 accounting, the CF/DASD reports and SMF 113 for the tour (`grantTools`,
+  ignored for a tool already owned). The Db2 loan (`extraDays: 0`) ends with Thursday's live day; the other trials
+  end after the handover.
 - **The CICS question.** `INQUIRY_TOPICS` gains the prologue-only `CICS_CHANGES` (three-hour, scripted answer: a new
   release on the PROD2 AORs "using more storage in test"), shown only when the content has a prologue; H1's step
   records the question in `InquiryState.asked`.

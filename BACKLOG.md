@@ -71,19 +71,6 @@ for RT-13: recipe scoring raises RCA scores, which feed the grade.
 PT-25…PT-34: the headless intern playtest of the prologue, 2026-11-29 (docs/playtests/prologue-headless.md). The
 step ids below are the script's own (`src/content/prologue/script.ts`), so the fix can find the text.
 
-### PT-31 · H4 asks for data it does not provide
-`list: playtest-fixes · status: ready · priority: low · size: S · area: content`
-
-Thursday's tools chapter: `SMF113` came on trial with no step explaining it; Db2 accounting (SMF 101) needs
-`DB2_ACCT` at 14 Insight, against the 9.5 the intern had left; "EDSA at EDSALIM" never appears in `smf CICS`; and CF02's
-1,367.7 µs sync service (75× CF01, 75 % busy all week) is never mentioned again.
-
-- Say which tool each view needs before the step asks for it, and what to do when Insight is short.
-- Either add the region-storage row to `smf CICS` or drop the "EDSA at EDSALIM" ask.
-- Return to CF02 at the handover (a flaw the week leaves in, with its number).
-
-Done when every H4.* step names a view the player can open at that point, tested on the H4 reference state.
-
 ### PT-32 · The UI's "PI > 1 now" is the last reported interval
 `list: playtest-fixes · status: ready · priority: low · size: S · area: ui`
 

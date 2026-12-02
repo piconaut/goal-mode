@@ -146,6 +146,26 @@ describe('the reference week ends at the handover (PRO-06, §5.5 F6–F7)', () =
     expect(backoutList(changed, MIDWEST)).toHaveLength(1);
   }, 300_000);
 
+  it('reports the most recent nonzero CF02 sync time from RMF, and makes no numeric claim without a sample', () => {
+    const run = endRun();
+    const intervals = run.sim.rmf.intervals;
+    const reading = [...intervals].reverse().flatMap((iv) => iv.cf.filter((row) => row.lparId === 'CF02' && row.syncUs > 0))[0];
+    expect(reading).toBeDefined();
+    const body = handoverNote(run);
+    expect(body).toContain(reading!.syncUs.toFixed(1));
+    expect(body).toMatch(/CF02[\s\S]*?\d+\.\d\s*µs/i);
+    expect(run.inbox.find((m) => m.from === 'Ruth' && m.subject === 'Handover notes')!.body).toBe(body);
+
+    // Add a later zero: it must not mask the latest actual measurement.
+    const last = intervals.at(-1)!;
+    const sample = { ...last, cf: last.cf.map((row) => row.lparId === 'CF02' ? { ...row, syncUs: 123.46 } : row) };
+    const zero = { ...last, cf: last.cf.map((row) => row.lparId === 'CF02' ? { ...row, syncUs: 0 } : row) };
+    const withZero = { ...run, sim: { ...run.sim, rmf: { ...run.sim.rmf, intervals: [...intervals, sample, zero] } } };
+    expect(handoverNote(withZero)).toContain('123.5 µs');
+    const empty = { ...run, sim: { ...run.sim, rmf: { ...run.sim.rmf, intervals: intervals.map((iv) => ({ ...iv, cf: iv.cf.filter((row) => row.lparId !== 'CF02') })) } } };
+    expect(handoverNote(empty)).not.toMatch(/\d+(?:\.\d+)?\s*µs/);
+  }, 300_000);
+
   it('the month\'s bill exists, is under the budget, and its peak is the week\'s', () => {
     const r = endRun();
     const bill = r.sim.cost.bills.at(-1)!;

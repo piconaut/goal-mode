@@ -56,14 +56,15 @@ export function trialTool(run: RunState): ToolDef | null {
 /** Ruth's cost centre lends a tool as the draft's TOOL_TRIAL does (§8.2): owned with an expiry, no Insight, and the
  *  same measurement overhead a bought tool carries (SMF 110's per-transaction CPU is real data collection, not a
  *  gatherer address space), so the lesson "note their CPU overhead" is true. */
-export function grantToolTrial(run: RunState, toolId: string, days = DRAFT_TUNING.toolTrialDays): RunState {
+export function grantToolTrial(run: RunState, toolId: string, days: number = DRAFT_TUNING.toolTrialDays): RunState {
   const t = toolDef(toolId);
   if (!t || run.tools.includes(toolId)) return run;
+  const term = days === 0 ? 'on trial until the day ends' : `on a ${days}-day trial`;
   const r = {
     ...run,
     tools: [...run.tools, toolId],
     toolTrials: [...(run.toolTrials ?? []), { id: toolId, untilDay: run.day + 1 + days }],
-    log: [...run.log, `Analytics: ${t.name} on a ${days}-day trial (Ruth's cost centre)`],
+    log: [...run.log, `Analytics: ${t.name} ${term} (Ruth's cost centre)`],
   };
   return withMeasurement(r, packOf(run.scenarioId).scenario);
 }
