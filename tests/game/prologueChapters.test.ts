@@ -113,11 +113,10 @@ function reference(alt: 'fix' | 'raise' | 'ride' = 'fix'): RunState {
     // endDay resets hoursLeft to the base, so the day's low point is sampled while the day runs.
     if (r.phase === 'LIVE') lowestHours[r.day] = Math.min(lowestHours[r.day] ?? Infinity, r.hoursLeft);
   };
-  const pin = (source: 'WLMGL' | 'CPC', metric: 'DELAY_CAP' | 'CPC_BUSY'): void => {
+  const pin = (metric: 'DELAY_CAP' | 'CPU_PER_TXN'): void => {
     const inc = r.incidents.find((i) => i.workloadId === 'MOBILE')!;
     const index = r.sim.rmf.intervals.findIndex((iv) => iv.startTick <= inc.startTick && iv.endTick > inc.startTick);
-    if (source === 'WLMGL') send({ kind: 'PIN', req: { source: 'WLMGL', index, system: 'PROD2', scKey: 'DDFPRD#1', metric: 'DELAY_CAP' } });
-    else send({ kind: 'PIN', req: { source: 'CPC', lparId: 'PROD2', metric: 'CPC_BUSY', index } });
+    send({ kind: 'PIN', req: { source: 'WLMGL', index, system: 'PROD2', scKey: 'DDFPRD#1', metric } });
   };
   for (let guard = 0; guard < 400; guard++) {
     // Tuesday's review is the last beat: its draft moves the run to Wednesday's briefing, which is the end state.
@@ -160,7 +159,7 @@ function reference(alt: 'fix' | 'raise' | 'ride' = 'fix'): RunState {
         }
         break;
       case 'pinned':
-        pin(step.done.args!.source as 'WLMGL' | 'CPC', step.done.args!.metric as 'DELAY_CAP' | 'CPC_BUSY');
+        pin(step.done.args!.metric as 'DELAY_CAP' | 'CPU_PER_TXN');
         break;
       case 'rcaFiled': {
         const inc = r.incidents.find((i) => i.workloadId === 'MOBILE')!;

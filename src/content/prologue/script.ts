@@ -178,8 +178,9 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
               done: { id: 'noted', args: { kind: 'tab', ref: 'changes' } },
               hints: ['The Change Desk is a tab; WLM is an area in it.', 'Open Change Desk, then WLM, then Resource groups.'],
             },
+            // WLMGL CAP delay and END/S are in RMF Report Analysis SC34-2665-60 PDF pp.530, 540 (printed 490, 500).
             {
-              id: 'T3.pin1', say: 'In RMF Reports, Workload Activity shows CAP delay directly. Pin CAP delay for DDFPRD period 1 on PROD2. A pin is a reading, at a time, on a row; you attach these to the RCA.', target: 'tab.reports',
+              id: 'T3.pin1', say: 'In RMF Reports, Workload Activity, pin CAP delay for DDFPRD period 1 on PROD2 in the 11:00–11:30 interval. That one pin proves the capping mechanism. A pin is a reading on a row at a specific time.', target: 'tab.reports',
               done: { id: 'pinned', args: { source: 'WLMGL', metric: 'DELAY_CAP' } },
               hints: [
                 'Select Tuesday 11:00–11:30 and PROD2. In Pin from this interval, select DDFPRD#1 and CAP delay %, then click Pin DDFPRD#1.',
@@ -187,9 +188,9 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
               ],
             },
             {
-              id: 'T3.pin2', say: 'And pin PROD2\'s busy: the machine was not full. Two readings, one story.', target: 'tab.reports',
-              done: { id: 'pinned', args: { source: 'CPC', metric: 'CPC_BUSY' } },
-              hints: ['Partition Data under RMF Reports has the busy percentage.', 'Pin PROD2\'s row.'],
+              id: 'T3.pin2', say: 'On the same row, pin CP ms/txn. The pin carries ended/s too: more work at about the same CPU cost per transaction proves the campaign surge.', target: 'tab.reports',
+              done: { id: 'pinned', args: { source: 'WLMGL', metric: 'CPU_PER_TXN' } },
+              hints: ['Workload Activity, PROD2, DDFPRD period 1.', 'Choose CP ms/txn in the pin menu.'],
             },
           ],
         },
@@ -220,10 +221,10 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 2, time: '06:00' },
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
-            { id: 'T6.form', say: 'Tuesday\'s review, and your first RCA. The affected service and the window are prefilled. An incident is an SLA breach episode, not a busy hour.', done: { id: 'ack' }, hints: [] },
-            { id: 'T6.mechanism', say: 'Mechanism: the resource and the way it failed. DDFPRD was delayed with the cap as its reason, so the mechanism is CAPPING. If you had accepted ROUTING, that is defensible too: the work was held on one image.', done: { id: 'ack' }, hints: [] },
+            { id: 'T6.form', say: 'Tuesday\'s review, and your first RCA. Choose the 11:00 CARDAUTH incident that lists MOBILE under Same cause. One filing covers the campaign\'s affected services.', done: { id: 'ack' }, hints: [] },
+            { id: 'T6.mechanism', say: 'Mechanism: the resource and the way it failed. The CAP delay pin shows that the resource-group limit held DDFPRD, so the mechanism is CAPPING. ROUTING is also defensible: the work was held on one image.', done: { id: 'ack' }, hints: [] },
             { id: 'T6.trigger', say: 'Trigger: what started it. The campaign multiplied mobile traffic by two and a half onto a class that was already capped, so the trigger is DEMAND_SURGE.', done: { id: 'ack' }, hints: [] },
-            { id: 'T6.evidence', say: 'Attach your two pins. The recipe is the symptom on the right subject, then the reading that rules out the look-alike: the machine had room, so this was not capacity. A complete recipe earns full evidence points.', done: { id: 'ack' }, hints: [] },
+            { id: 'T6.evidence', say: 'Attach both DDFPRD pins. CAP delay shows what held the work. The CP ms/txn pin shows ended/s rose while CPU cost per transaction stayed near normal. That proves what set it off. A complete mechanism recipe earns full evidence points, and proving the trigger too makes the evidence strong.', done: { id: 'ack' }, hints: [] },
             { id: 'T6.file', say: 'File it. Read the reply line by line: accepted or not, proven or not, and each pin counted or explained.', done: { id: 'rcaFiled', args: { workload: 'MOBILE' } }, hints: ['Use the RCA form in the review.'] },
             { id: 'T6.draft', say: 'Last, the draft: pick one of three opportunities. Every evening you get to choose one.', done: { id: 'drafted' }, hints: ['The draft is at the bottom of the review.'] },
           ],
@@ -331,15 +332,16 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 3, time: '06:00' },
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
-            { id: 'W6.form', say: 'Wednesday\'s review, RCA #2. Cards broke at noon, and so did mobile and retail: one machine, less of it. I have prefilled the affected service and the window.', done: { id: 'ack' }, hints: [] },
+            { id: 'W6.form', say: 'Wednesday\'s review, RCA #2. Choose the noon RBANK incident. The same fault also affected cards and mobile, so the cases share one RCA.', done: { id: 'ack' }, hints: [] },
             { id: 'W6.which', say: 'Which resource? Was the machine full, or did something take the CPU? What started it?', done: { id: 'ack' }, hints: ['CPU Activity: the change reason is MACHINE.', 'Partition Data: same engines, less MSU per image.'] },
+            // The game's CPC pin derives from SMF70CAI (z/OS 3.1 MVS SMF SA38-0667-60 PDF p.589, printed 561).
             {
-              id: 'W6.pin', say: 'Pin the reading that shows the machine got smaller. Monitor III, CPC: the capacity-adjusted line under the CPC header. Partition Data shows the same arithmetic if you have it.', target: 'tab.monitor',
+              id: 'W6.pin', say: 'In Monitor III CPC, use Go to D3 12:30 and pin the game\'s capacity-adjusted reading. It supports both reduced capacity and the hardware fault.', target: 'tab.monitor',
               done: { id: 'pinned', args: { source: 'CPC', metric: 'CAPACITY_ADJ' } },
-              hints: ['Monitor III, the CPC view.', 'Use the pin control beside the capacity-adjusted line.'],
+              hints: ['Monitor III, the CPC view. Type D3 12:30 in Go to and press Go.', 'Use the pin control on the "capacity adjusted" line.', 'In the CLI reference week, use pin CPC PROD2 CAPACITY_ADJ 654 for the 12:00–12:30 interval.'],
             },
             {
-              id: 'W6.file', say: 'File it. If it is not accepted, read the reply\'s own lines and file once more: one refile is allowed here.',
+              id: 'W6.file', say: 'In Workload Activity for Wednesday 12:00–12:30, pin CPU delay and CP ms/txn for PROD1 DDFPRD period 2. The delay shows the mechanism\'s impact, and steady CPU cost supports the hardware trigger. Attach these and the CPC pin. If the answer is rejected, read the reply and try once more.',
               done: { id: 'rcaFiledToday' },
               hints: ['Use the RCA form in the review.'],
             },
@@ -432,18 +434,25 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 4, time: '06:00' },
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
-            { id: 'H5.form', say: 'Thursday\'s review, RCA #3. This one is yours: the CICS incident on PROD2, this morning\'s window. Fill it in alone, and I will comment after the reply.', done: { id: 'ack' }, hints: [] },
+            { id: 'H5.form', say: 'Thursday\'s review, RCA #3. Choose the 11:00 RBANK incident on PROD2.', done: { id: 'ack' }, hints: [] },
+            // RMF Report Analysis SC34-2665-60 PDF p.422 (printed 382) defines average device response time.
             {
-              id: 'H5.pin', say: 'Before you file: add a DASD pin from the tour. It was a busy LCU, was it not?', target: 'tab.reports',
+              id: 'H5.pin', say: 'Before you file, check the disk lead from our tour. Compare LCU 10\'s response time before the leak and later that day. Pin the later reading. It barely changed, so keep it on the board for comparison and leave it off the RCA. A pin counts only when it is about the hurt work, its server or its host, inside the incident window, and notable against its own normal.', target: 'tab.reports',
               done: { id: 'pinnedFrom', args: { source: 'DASD' } },
-              hints: ['RMF Reports, DASD Activity, the busiest LCU.'],
+              hints: ['In DASD Activity, compare LCU 10 at D4 09:30–10:00 and D4 13:00–13:30. In the later interval choose LCU 10 and device response time, then click Pin 10.'],
             },
+            // CICS TS 6 CICS Statistics Reference PDF p.310 (printed 300) defines total SOS time.
+            // CICS TS 6 Monitoring CICS PDF p.295 (printed 287) defines QR redispatch wait, and PDF p.253 (printed 245) defines transaction CPU time.
             {
-              id: 'H5.file', say: 'File it. Read the reply line by line, including the evidence verdicts.',
+              id: 'H5.file', say: 'Fill this one in yourself. What held the tasks up, and what started it?',
               done: { id: 'rcaFiledToday' },
-              hints: ['Use the RCA form in the review.'],
+              hints: [
+                'In SMF analytics, open CICS monitoring (110) for D4 11:00–12:00. Check the region storage and transaction rows.',
+                'For the task-slot mechanism, pin SOS time for CICSAOR2 and QR wait for both RBANK and PAYMQ. Each QR wait is under 5 ms per transaction.',
+                'For the application error, reuse the SOS pin and pin RBANK\'s CPU vs baseline from that same hour. Attach all four CICS pins in the review.',
+              ],
             },
-            { id: 'H5.reply', say: 'That DASD pin was not counted: the reply calls the value unremarkable. A pin counts only if it is about the hurt work, its server or its host, in the incident window, and notable. I set you up: everybody pins the scary number once. A normal LCU was not why the work queued for a task slot.', done: { id: 'ack' }, hints: [] },
+            { id: 'H5.reply', say: 'The storage leak made the region run short on storage, so tasks queued for a slot. The SOS pin supports both the mechanism and the application error. Low QR redispatch wait on both services points away from a QR bottleneck and completes the slot-limit proof. Retail Banking\'s near-normal CPU per transaction completes the application-error proof.', done: { id: 'ack' }, hints: [] },
             { id: 'H5.draft', say: 'The draft: pick one opportunity, or skip it. Every evening you get to choose one.', done: { id: 'drafted' }, hints: ['The draft is at the bottom of the review.'] },
           ],
         },
@@ -525,9 +534,10 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 5, time: '06:00' },
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
-            { id: 'F3.form', say: 'Friday\'s review, RCA #4. The runaway is this one: the ad-hoc work on PROD2, this morning\'s window. Fill it in alone, and I will comment after the reply.', done: { id: 'ack' }, hints: [] },
+            { id: 'F3.form', say: 'Friday\'s review, RCA #4. Choose Friday\'s 09:00 CARDAUTH incident. This one is yours.', done: { id: 'ack' }, hints: [] },
             { id: 'F3.file', say: 'File it.', done: { id: 'rcaFiledToday' }, hints: [] },
-            { id: 'F3.reply', say: 'Read the reply\'s own lines. A runaway is a priority problem, not a capacity one: one query took the CPs the rest of the work could have had. The fix is the query or the policy, never the machine.', done: { id: 'ack' }, hints: [] },
+            // WLMGL END/S, APPL and CPU delay are in RMF Report Analysis SC34-2665-60 PDF pp.530, 534, 540 (printed 490, 494, 500).
+            { id: 'F3.reply', say: 'Read the reply, then check Workload Activity for D5 09:30–10:00 on PROD2. STCHI period 1 CPU delay shows the wait. DDFPRD period 2 APPL shows the competing work. Together they prove the priority mechanism. The same APPL spike and that row\'s steady ended/s prove the runaway trigger. The fix is the query or the policy.', done: { id: 'ack' }, hints: [] },
           ],
         },
         {

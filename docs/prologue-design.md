@@ -289,9 +289,9 @@ DDFPRD hits DDFLIMIT's maximum; MOBILE's response time grows, its SLA ticker tur
    [PDF p.540 (printed 500)](https://www.ibm.com/docs/en/SSLTBW_3.1.0/pdf/erbb500_v3r1.pdf#page=540).
 5. Change Desk › WLM › Resource groups: DDFLIMIT, its maximum, and DDFPRD as its member. Ruth tells the story of the
    migration cap. "Every temporary change is permanent unless somebody takes it out."
-6. Pin two pieces of evidence, each spotlighted: DDFPRD period 1's CAP delay on PROD2 in Workload Activity, and
-   PROD2's busy in Partition Data. Ruth explains a pin: "a reading, at a time, on a row. You'll attach these to the
-   RCA." The Evidence board shows them.
+6. In Workload Activity, pin CAP delay and CP ms/txn on PROD2 DDFPRD period 1, 11:00–11:30. The CAP pin proves
+   the mechanism. The CP ms/txn pin carries ended/s as well, so it shows a surge at the same CPU cost. The Evidence
+   board shows both pins.
 
 **Beat T4, right after T3, the change.** Still paused.
 1. While in the WLM section: **classification rules** decide which class work lands in. The **test bench**: "where
@@ -318,16 +318,16 @@ DDFPRD hits DDFLIMIT's maximum; MOBILE's response time grows, its SLA ticker tur
   briefing, and the morning after you check it worked. Always check."
 
 **Beat T6, review: RCA #1, fully guided.** This is the scoring lesson. Steps:
-1. The RCA form: the affected service and window (prefilled), and what an incident is (an SLA breach episode).
+1. Open the 11:00 CARDAUTH group, which lists MOBILE under the same cause. One filing covers the campaign group.
 2. **Mechanism**: the resource × the way it failed. Ruth gives it and says why. **Trigger**: what started it. Ruth
    gives it and says why.
    - The expected answers are whatever the truth engine produces for the scripted incident (§11.5). The likely
      answer is CAPPING (a period of the hurt work showed CAP delay), with the campaign or the policy as the trigger.
    - Ruth's dialogue is written against that truth and its full accepted set. When the player picks an accepted
      alternative, Ruth says "that's also defensible, because …", using the accepted-answer reason line.
-3. **Evidence**: attach the two pins. Ruth explains the proof:
-   - it is a recipe of two predicates: the symptom on the right subject, then the reading that rules out the
-     look-alike (here: the machine had room, so it wasn't capacity);
+3. **Evidence**: attach the two DDFPRD pins. CAP delay shows both the symptom and the cap that caused it. The CP
+   ms/txn pin shows rising ended/s at a steady CPU cost, proving the trigger.
+   - Each recipe checks two predicates. One pin can meet both, as the two pins here demonstrate.
    - a complete recipe for the mechanism earns full evidence points, and half a recipe earns a little;
    - a complete recipe for the trigger as well makes the evidence **strong** (+5 Insight).
 4. **Remediation**: link the resource group change.
@@ -414,10 +414,11 @@ in past Thursday's briefing gets the handover back-out line (§3.2) and Ruth's "
 DDFLIMIT".
 
 **Beat W6, review: RCA #2, assisted.** Ruth asks the questions, the player answers:
-1. "Which resource?" The player picks. "What started it?" The player picks.
-2. "Which reading shows the machine got smaller?" The player pins from Partition Data or SYSINFO. **(As built,
-   PRO-05: the only pin control for CPC `CAPACITY_ADJ` is Monitor III CPC's capacity-adjusted line, so the step
-   targets `tab.monitor` and names that line; Partition Data still shows the same arithmetic.)**
+1. Open the noon RBANK group. The player picks the resource and the trigger.
+2. The player uses Monitor III CPC's Go to D3 12:30 and pins Capacity adjusted for both claims. The CLI can pin
+   the same metric from Wednesday's 12:00–12:30 Postprocessor interval. On PROD1 DDFPRD period 2 in that
+   Workload Activity interval, CPU delay shows the impact of the mechanism and CP ms/txn shows a steady CPU
+   cost for the trigger proof.
 3. File. If the answer is not accepted, Ruth explains with the reply's own lines and offers **one refile** (a
    prologue-only rule, §14 decision 6), so the player sees a correct reply too.
 4. Ruth points at the trust line: an RCA's trust reward counts once per incident in its group.
@@ -439,8 +440,7 @@ subsystem's own records; meets each subsystem's view once; learns that a pin has
 
 **Beat H2, ~10:40, CICS short on storage.** The scripted `CICS_SOS` card starts at 10:00 on the PROD2 AORs. Retail
 service slows on PROD2 only. **(As built, PRO-05: the card's SLA breach appears at 11:00, so the beat opens at 11:05;
-and the service that breaches depends on the week — the reference route's is Cards, the do-nothing run's is several
-PROD2 services — so the script names "the CICS incident", not Retail.)** Steps (prompted: Ruth asks, points only on request):
+and the services affected depend on the route. The current reference filing covers Retail Banking and Payments.)** Steps (prompted: Ruth asks, points only on request):
 1. "Retail is slow, but only some of it. Where?" Monitor III SYSWKM or WFEX: CICS work queued for a task slot on
    PROD2.
 2. "CPU's fine. So what are the tasks waiting for?" SMF › CICS monitoring: MXT wait up on PROD2 only, CPU and QR
@@ -474,13 +474,16 @@ abnormal".
 5. SMF › CPU MF (113): one sentence on cache misses and why low-polarity engines lose cache. Ruth turns it on for
    the afternoon if the player hasn't bought it.
 
-**Beat H5, review: RCA #3, prompted.** The player fills the form alone.
-- Before filing, Ruth suggests adding a DASD pin from H4 ("it was a busy LCU, wasn't it?").
-- After filing, the reply shows that pin as **not counted: not about the work**. Ruth explains relevance: a pin counts
-  only if it is about the hurt work, its server or its host, in the incident window, and notable. "I set you up.
-  Sorry. Everybody pins the scary number once." **(As built, PRO-05: the reply's own verdict for a live LCU inside the
-  window and about the host is "value is unremarkable" (relevance 0); "not about <workload>" is the game's separate
-  wrong-subject verdict, which the planted pin does not get. Ruth's line quotes the reply.)**
+**Beat H5, review: RCA #3, prompted.** Before filing, the player compares LCU 10's response time before the leak
+and later that day. The planted DASD reading goes on the board. Its response time stays near normal, so the
+player leaves it off the filing. Ruth prompts the player to diagnose the delay and supplies the exact readings
+in optional hints.
+
+The reference files the primary THREAD_LIMIT / APPLICATION_ERROR diagnosis for the group covering Retail Banking
+and Payments. All four attachments come from Thursday's 11:00–12:00 CICS interval. CICSAOR2 SOS time supports
+both halves. QR wait below 5 ms per transaction on each service completes the game's slot-limit recipe, and
+Retail Banking's near-normal CPU per transaction completes the application-error recipe. The reply debriefs
+the two halves.
 
 ### 5.5 Fri 30: "Nights and the long game" (month-end)
 
@@ -517,9 +520,11 @@ tool; that one was in the wrong place"). Ruth: "This one's yours. I'm getting co
     day." It is accepted, and it falls under the handover back-out.
 - No step tells the player which. The beat completes when the incident closes or the player says they're done.
 
-**Beat F3, review of the day (before the night).** RCA #4, solo. Ruth comments only after the reply. **(As built,
-PRO-06: the game's RCA form exists only in the review, so F3 is the first of Saturday's review beats, after Friday's
-night; it still runs before F6 and F7 and Ruth still says nothing before the reply.)**
+**Beat F3, Saturday review after the night.** RCA #4, solo, before F6 and F7. Ruth identifies the incident and
+leaves the diagnosis and evidence to the player. The post-filing debrief works through Friday's 09:30–10:00
+Workload Activity interval on PROD2. STCHI period 1 CPU delay shows the wait and DDFPRD period 2 APPL shows
+competing work for the mechanism. APPL above normal and the same DDFPRD row's steady ended/s show the runaway
+trigger.
 
 **Beat F4, 18:00, the month-end night.** Steps:
 1. SMF 30 batch (on Ruth's licence): last night's critical path as a Gantt, initiator queue time vs elapsed. "Batch is
@@ -646,10 +651,10 @@ The RCA is where diagnosis is scored, so it gets four passes with less help each
 
 | RCA | Incident | What Ruth does | What it teaches |
 |---|---|---|---|
-| #1 Tue | MOBILE during the campaign, held by DDFLIMIT | Gives each answer and why; walks the reply | The form; mechanism vs trigger; pins; proof recipes (symptom + ruling out capacity); points; accepted alternatives |
+| #1 Tue | MOBILE during the campaign, held by DDFLIMIT | Gives each answer and why; walks the reply | The form; mechanism vs trigger; pins; proof recipes (CAP delay and rising volume at steady CPU cost); points; accepted alternatives |
 | #2 Wed | CPU incident during the cooling fault | Asks the question per field; one refile | Capacity vs priority; that the accepted set can hold both; trust per incident in a group |
-| #3 Thu | Retail on PROD2 during CICS SOS | Comments after filing; plants an irrelevant pin | Subsystem records as evidence; the ruling-out predicate (QR wait low); pin relevance |
-| #4 Fri | The runaway query | Nothing until the reply | Doing it alone |
+| #3 Thu | Retail and Payments on PROD2 during CICS SOS | Checks the DASD lead before filing and offers optional CICS hints | Pin relevance, slot-limit proof across both services, and steady CPU cost |
+| #4 Fri | The runaway query | Gives the worked evidence after the solo filing | Distinguishing competing CPU use from increased volume |
 | (#5 Fri night) | Batch miss, if it happens | Optional; shows SMF 30 pins | Batch incidents exist and have their own evidence |
 
 Two scoring rules are explained explicitly, because players otherwise discover them by surprise:
@@ -1053,16 +1058,16 @@ Tuning order:
   is registered by a sibling's effect).
 - **Reference log.** `PROLOGUE_REFERENCE` plays Monday to Thursday: the campaign fix, the cooling-fault change (its
   scripted failure is the log's first `EXPECT_FAIL` entry, so a replay that succeeds is as stale as a refused one),
-  its undo, the recycle of the PROD2 AORs and both new RCAs; the live DASD pin is taken from the 13:00 interval so it
-  is inside RCA #3's window and is judged "value is unremarkable" (relevance 0: the design's "not about the work").
+  its undo, the recycle of the PROD2 AORs and both new RCAs. At PRO-05, the live DASD pin was attached to RCA #3 and
+  judged "value is unremarkable". PT-27 uses it for the pre-filing comparison in §5.4.
 - **Measured on seed 12 (do nothing).** The cooling fault opens Cards, Mobile, Teller and Payments incidents at
-  Wednesday 12:00; Thursday's leak opens its first CICS incident at 11:00 (in the reference route, Cards). The script
-  names the mechanism, not the victim.
+  Wednesday 12:00. Thursday's leak opens its first CICS incident at 11:00. PRO-05's reference identified Cards.
+  The current reference files the grouped CICS incident under Retail Banking (see §5.4).
 - **Review response (pr-fixer hold).** The Finance chart's seeded labels use `seededHours` (§8.4 above); the
   spotlight's area request is once per step; W6's pin targets Monitor III CPC, where the control is; `expireToolTrials`
   clears a lent tool's measurement overhead; W2 names its PR/SM delay as the game's reading (real RMF has no such
-  field; the view's footnote says so); H5 quotes the reply's "value is unremarkable"; and MXT and routing join the
-  alternative playthroughs.
+  field; the view's footnote says so); PRO-05's H5 quoted the reply's "value is unremarkable" before PT-27 moved
+  the comparison to the pre-filing check; and MXT and routing join the alternative playthroughs.
 - **Not yet:** PRO-06 adds Friday (F1's carried undos, the handover, rewards) and finishes the reference log.
 
 ### 11.11 As built (PRO-06)

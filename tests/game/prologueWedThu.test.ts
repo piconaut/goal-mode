@@ -7,9 +7,13 @@ import { MIDWEST_PROLOGUE, MIDWEST_PROLOGUE_GAME } from '../../src/content/prolo
 import { PROLOGUE_CARDS } from '../../src/content/prologue/schedule';
 import { prologueCost } from '../../src/content/prologue/cost';
 import { BASEPOL } from '../../src/content/wlm/basepol';
+import { PROOF } from '../../src/content/evidence';
 import { MIDWEST } from '../../src/content/scenarios';
 import type { GameContent } from '../../src/content/types';
 import { applyGameCommand } from '../../src/game/commands';
+import { addPin, judgeEvidence } from '../../src/game/evidence';
+import { buildMon3 } from '../../src/game/mon3';
+import { judgeProof } from '../../src/game/proof';
 import { advance, newRun, startDay } from '../../src/game/run';
 import { currentStep } from '../../src/game/tutor/engine';
 import { holds } from '../../src/game/tutor/predicates';
@@ -140,18 +144,98 @@ describe('the reference route through Wednesday and Thursday (PRO-05)', () => {
     expect(Object.values(r.sim.mods.measureCpu ?? {}).some((v) => Math.abs(v - 1.04) < 1e-9)).toBe(true);
   }, 240_000);
 
-  it('RCA #2 is the cooling fault and RCA #3 the storage leak, and the planted DASD pin is not counted', () => {
-    const r = endRun();
-    const day2 = r.incidents.find((i) => i.day === 2 && i.truth.cause === 'POWER_CAP@2')!;
-    expect(day2.rca!.mechanism).toBe(expectOf('WED').mechanism);
-    expect(day2.rca!.trigger).toBe(expectOf('WED').trigger);
-    const day3 = r.incidents.find((i) => i.day === 3 && i.truth.cause === 'CICS_SOS@3')!;
-    expect(day3.rca!.mechanism).toBe(expectOf('THU').mechanism);
-    expect(day3.rca!.trigger).toBe(expectOf('THU').trigger);
-    const dashed = day3.rca!.evidence!.find((v) => r.pins.find((p) => p.id === v.pinId)?.source === 'DASD')!;
-    expect(dashed.relevance).toBe(0);
-    expect(day3.rca!.evidencePoints).toBe(0);
+  it('all four reference RCAs earn full evidence with both recipes proven (PT-27)', () => {
+    const pass = referencePass();
+    // Read the board at filing time because later pins can evict the oldest readings.
+    const steps = { TUE: 'T6.draft', WED: 'W6.trust', THU: 'H5.reply', FRI: 'F3.reply' } as const;
+    for (const [day, chapter, id, mechanism] of [[1, 'TUE', 1, 'CAPPING'], [2, 'WED', 11, 'CPU_CAPACITY'], [3, 'THU', 22, 'THREAD_LIMIT'], [4, 'FRI', 32, 'CPU_PRIORITY']] as const) {
+      const r = pass.steps.get(steps[chapter])!;
+      const filed = r.incidents.find((i) => i.id === id && i.day === day);
+      expect(filed, chapter).toBeDefined();
+      expect(filed!.rcaGroup, chapter).toBeUndefined();
+      const rca = filed!.rca!;
+      expect(rca.mechanism, chapter).toBe(mechanism);
+      expect(rca.trigger, chapter).toBe(expectOf(chapter).trigger);
+      expect(rca.evidencePoints, chapter).toBe(PROOF.recipePoints);
+      expect(rca.strong, chapter).toBe(true);
+      for (const recipe of [rca.proof!.mechanism, rca.proof!.trigger]) {
+        expect(recipe.accepted, chapter).toBe(true);
+        expect(recipe.complete, chapter).toBe(true);
+        expect(recipe.predicates.map((p) => p.met), chapter).toEqual([true, true]);
+      }
+      const named = {
+        TUE: { mechanism: [[3, 'DELAY_CAP'], [3, 'DELAY_CAP']], trigger: [[4, 'CPU_PER_TXN'], [4, 'CPU_PER_TXN']] },
+        WED: { mechanism: [[18, 'DELAY_CPU'], [17, 'CAPACITY_ADJ']], trigger: [[17, 'CAPACITY_ADJ'], [19, 'CPU_PER_TXN']] },
+        THU: { mechanism: [[28, 'SOS_MIN'], [29, 'QR_WAIT']], trigger: [[28, 'SOS_MIN'], [31, 'CPU_VS_BASE']] },
+        FRI: { mechanism: [[37, 'DELAY_CPU'], [38, 'APPL']], trigger: [[38, 'APPL'], [39, 'ENDED_RATE']] },
+      } as const;
+      for (const half of ['mechanism', 'trigger'] as const) {
+        for (const [index, predicate] of rca.proof![half].predicates.entries()) {
+          const [id, metric] = named[chapter][half][index]!;
+          expect(predicate.pinIds, `${chapter} ${half} predicate ${index + 1}`).toContain(id);
+          expect(r.pins.find((p) => p.id === id)?.metric).toBe(metric);
+        }
+      }
+      if (chapter === 'THU') {
+        expect(rca.trigger).toBe('APPLICATION_ERROR');
+        expect(rca.evidence!.map((v) => v.pinId).sort((a, b) => a - b)).toEqual([28, 29, 30, 31]);
+        expect(rca.proof!.mechanism.predicates[1]!.pinIds).toEqual([29, 30]);
+        const hourEnd = 3 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
+        for (const [pinId, metric, subject] of [[28, 'SOS_MIN', 'CICSAOR2'], [29, 'QR_WAIT', 'RBANK'], [30, 'QR_WAIT', 'PAYMQ'], [31, 'CPU_VS_BASE', 'RBANK']] as const) {
+          expect(r.pins.find((p) => p.id === pinId)).toMatchObject({ metric, subject, tick: hourEnd });
+        }
+        for (const pinId of [29, 30]) expect(r.pins.find((p) => p.id === pinId)!.value).toBeLessThan(5);
+      }
+    }
   }, 240_000);
+
+  it('the planted DASD pin is irrelevant to the storage leak', () => {
+    const r = referencePass().steps.get('H5.reply')!;
+    const day3 = r.incidents.find((i) => i.id === 22 && i.day === 3 && i.truth.cause === 'CICS_SOS@3')!;
+    expect(day3.truth.mechanism).toBe('THREAD_LIMIT');
+    const dasd = r.pins.find((p) => p.id === 27)!;
+    expect(dasd).toBeDefined();
+    const dayStart = 3 * TICKS_PER_DAY;
+    expect(dasd).toMatchObject({ source: 'DASD', metric: 'DASD_RESP', subject: '10', tick: dayStart + 7.5 * TICKS_PER_HOUR });
+    const response = (startHour: number, endHour: number) => {
+      const interval = r.sim.rmf.intervals.find((iv) => iv.startTick === dayStart + startHour * TICKS_PER_HOUR && iv.endTick === dayStart + endHour * TICKS_PER_HOUR);
+      expect(interval).toBeDefined();
+      return interval!.lcus.find((lcu) => lcu.id === '10')!.rtMs!;
+    };
+    const before = response(3.5, 4); // 09:30–10:00
+    const after = response(7, 7.5); // 13:00–13:30
+    expect(dasd.value).toBe(after);
+    // The two readings agree within 0.02 ms, allowing ordinary interval variation.
+    expect(Math.abs(after - before)).toBeLessThan(0.02);
+    expect(judgeEvidence(r, MIDWEST_PROLOGUE, day3, [dasd])[0]).toMatchObject({ relevance: 0, why: 'value is unremarkable' });
+    expect(day3.rca!.evidence!.map((v) => v.pinId)).not.toContain(dasd.id);
+  }, 240_000);
+
+  it('the browser can pin the historical Monitor III CPC reading for Wednesday’s proof', () => {
+    const before = referencePass().steps.get('W4.onoff')!;
+    const ack = applyGameCommand(before, null, { kind: 'TUTOR_ACK' }, game, MIDWEST_PROLOGUE);
+    expect(ack.ok, ack.message).toBe(true);
+    const tick = 2 * TICKS_PER_DAY + 6.5 * TICKS_PER_HOUR;
+    const at = advance({ ...ack.run, tutor: undefined }, MIDWEST_PROLOGUE, game, tick - ack.run.sim.tick);
+    expect(at.sim.tick).toBe(tick);
+    const view = buildMon3(at, MIDWEST_PROLOGUE);
+    const row = view.cpc.find((c) => c.cpcId === 'CPCA')!;
+    const review = referencePass().steps.get('W6.trust')!;
+    const out = addPin({ ...review, pins: review.pins.filter((p) => p.id !== 17) }, MIDWEST_PROLOGUE,
+      { source: 'CPC', lparId: row.lparId, metric: 'CAPACITY_ADJ', tick },
+      (requested) => requested === tick ? { tick, view } : null);
+    expect(out.ok, out.message).toBe(true);
+    const pin = out.run.pins.at(-1)!;
+    expect(pin).toMatchObject({ subject: 'CPCA', tick, metric: 'CAPACITY_ADJ' });
+    expect(pin.value).toBeGreaterThanOrEqual(1);
+    const group = review.incidents.filter((i) => i.day === 2 && i.truth.cause === 'POWER_CAP@2');
+    const pins = [pin, ...review.pins.filter((p) => p.id === 18 || p.id === 19)];
+    const proof = judgeProof(out.run, MIDWEST_PROLOGUE, group, 'CPU_CAPACITY', 'HARDWARE_FAULT', pins);
+    expect(proof.mechanism.predicates[1]!.pinIds).toContain(pin.id);
+    expect(proof.trigger.predicates[0]!.pinIds).toContain(pin.id);
+    expect(proof.mechanism.complete).toBe(true);
+    expect(proof.trigger.complete).toBe(true);
+  }, 180_000);
 });
 
 describe('the undo beats (PRO-05)', () => {
