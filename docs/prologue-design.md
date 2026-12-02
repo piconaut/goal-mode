@@ -364,7 +364,8 @@ change can fail, and that a temporary fix comes back out.
 2. Change Desk › LPARs & hardware › HMC: the live **HiperDispatch polarity preview** (VH/VM/VL). Change a weight in
    the draft and watch the polarity change, then discard the draft. "Vertical highs are engines that are really yours.
    Lows are borrowed." Step done when the preview has shown a change. (F9 and F10 are visible here; Ruth doesn't
-   name them.)
+   name them.) Headlessly, stage the DEVT CP weight edit with `plan` to show the before/after preview and record
+   the step, then use `plan discard`.
 3. Monitor III CPC: logical and physical utilisation per partition, PR/SM delay.
 4. The zIIP pool: one line in Partition Data and PROCU's IIP column. "Java and DDF can run on zIIPs, which are cheaper.
    When zIIP work runs on a CP, PROCU shows it." (Introduces the idea; F7 stays undiscovered.)
@@ -1109,7 +1110,7 @@ Tuning order:
   SDSF known, WLM never owned. It plays headlessly and logs every step where the guidance loses it;
   `docs/playtests/prologue-headless.md` is the first round.
 - **The what-if.** `tools/play.ts` gains `whatif [label]`: the worker's two forks (the day as planned, and with no
-  extra changes; the CLI has no proposal-basket shape), advanced with its chunk size, printing the comparison and
+  extra changes), advanced with its chunk size, printing the comparison and
   recording the tutor note. It runs in the briefing, like the browser, and F1 asks for the empty-basket comparison.
 - **The reference's start.** F1, W1 and H1 are briefing beats, and the reference log starts each day before their
   steps. For W1 and H1 that is harmless (their decisive steps are read-only or skipped on this route), but it left

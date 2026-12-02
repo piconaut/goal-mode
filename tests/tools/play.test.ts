@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPlayCommand, batchStreamsText, capacityText, financeText, catalogText, clockText, decodePlayFile, openPlayFile, tickOfClock, intervalId, mon3Text, encodePlayFile, newPlayFile, policyText, problemsText, statusText, wlmLogText, type PlayCommand, type PlayFile } from '../../tools/playCore';
+import { applyPlayCommand, batchStreamsText, capacityText, financeText, catalogText, clockText, decodePlayFile, openPlayFile, tickOfClock, intervalId, mon3Text, encodePlayFile, newPlayFile, planText, policyText, problemsText, statusText, wlmLogText, type PlayCommand, type PlayFile } from '../../tools/playCore';
 import { OLD_SAVE_MESSAGE, SAVE_VERSION } from '../../src/game/runFile';
 import { TICKS_PER_HOUR } from '../../src/sim/core/units';
 import { startTfp } from '../../src/sim/cost/mlc';
@@ -40,6 +40,108 @@ function withMon3(base: PlayFile): PlayFile {
   const buy = applyPlayCommand(f, { cmd: 'buy', toolId: 'RMF_MON3' });
   return buy.ok ? buy.file : f;
 }
+
+describe('change draft (PT-25)', () => {
+  const weight = { label: 'DEVT weight', commands: [{ kind: 'SET_WEIGHT' as const, lparId: 'DEVT', pool: 'CP' as const, weight: 40 }] };
+  const logical = { label: 'DEVT logical', commands: [{ kind: 'SET_LOGICAL' as const, lparId: 'DEVT', pool: 'CP' as const, logical: 2 }] };
+
+  it('stages and replaces one free draft, previews it, and discards it', () => {
+    const base = newPlayFile(7);
+    const staged = applyPlayCommand(base, { cmd: 'plan-stage', req: weight });
+    expect(staged.ok, staged.text).toBe(true);
+    expect(staged.file.changeDraft).toEqual({ day: base.run.day, req: weight });
+    expect(staged.file.run).toEqual(base.run);
+    const preview = planText(staged.file);
+    expect(staged.text).toBe(preview);
+    expect(preview).toContain('SET_WEIGHT');
+    expect(preview).toMatch(/entitlement/i);
+    expect(preview).toMatch(/VH/);
+    expect(preview).toMatch(/VM/);
+    expect(preview).toMatch(/VL/);
+    expect(preview).toMatch(/before/i);
+    expect(preview).toMatch(/after/i);
+    const replaced = applyPlayCommand(staged.file, { cmd: 'plan-stage', req: logical });
+    expect(replaced.ok, replaced.text).toBe(true);
+    expect(replaced.file.changeDraft?.req).toEqual(logical);
+    expect(planText(replaced.file)).toContain('SET_LOGICAL');
+    expect(planText(replaced.file)).toMatch(/entitlement/i);
+    const discarded = applyPlayCommand(replaced.file, { cmd: 'plan-discard' });
+    expect(discarded.ok, discarded.text).toBe(true);
+    expect(discarded.file.changeDraft).toBeFalsy();
+    expect(discarded.file.run).toEqual(base.run);
+    expect(planText(discarded.file)).toMatch(/empty|no .*draft|no .*change|nothing/i);
+  });
+
+  it('survives a file round trip, submits through the normal change engine and replays', () => {
+    const base = newPlayFile(7);
+    const staged = run(base, [{ cmd: 'plan-stage', req: weight }]);
+    const loaded = decodePlayFile(encodePlayFile(staged));
+    expect(loaded.changeDraft).toEqual(staged.changeDraft);
+    expect(planText(loaded)).toBe(planText(staged));
+    const direct = applyPlayCommand(base, { cmd: 'change', req: weight });
+    const submitted = applyPlayCommand(loaded, { cmd: 'plan-submit' });
+    expect(submitted.ok, submitted.text).toBe(true);
+    expect(submitted.file.changeDraft).toBeFalsy();
+    expect(submitted.file.run).toEqual(direct.file.run);
+    const replay = submitted.file.log.slice(1).reduce((file, cmd) => applyPlayCommand(file, cmd).file, newPlayFile(7));
+    expect(encodePlayFile(replay)).toBe(encodePlayFile(submitted.file));
+  });
+
+  it('keeps a refused draft and records a charged failure before a successful retry', () => {
+    const base = run(newPlayFile(3), [{ cmd: 'start' }]);
+    const bad = { label: 'bad target', commands: [{ kind: 'SET_WEIGHT' as const, lparId: 'NO_SUCH_LPAR', pool: 'CP' as const, weight: 40 }] };
+    const invalid = run(base, [{ cmd: 'plan-stage', req: bad }]);
+    const refused = applyPlayCommand(invalid, { cmd: 'plan-submit' });
+    expect(refused.ok).toBe(false);
+    expect(refused.file.changeDraft).toEqual(invalid.changeDraft);
+    expect(refused.file.run).toEqual(base.run);
+    const req = { label: 'RMF 15', commands: [{ kind: 'SET_RMF_INTERVAL' as const, minutes: 15 }] };
+    const staged = run(base, [{ cmd: 'plan-stage', req }]);
+    const failed = applyPlayCommand(staged, { cmd: 'plan-submit' });
+    expect(failed.ok).toBe(false);
+    expect(failed.file.changeDraft).toEqual(staged.changeDraft);
+    expect(failed.file.run.changes.at(-1)).toMatchObject({ label: 'RMF 15', status: 'FAILED', emergency: true });
+    expect(failed.file.run.hoursLeft).toBeLessThan(base.run.hoursLeft);
+    expect(failed.file.log.at(-1)).toEqual({ cmd: 'plan-submit' });
+    const retry = applyPlayCommand(failed.file, { cmd: 'plan-submit' });
+    expect(retry.ok, retry.text).toBe(true);
+    expect(retry.file.changeDraft).toBeFalsy();
+    const replay = retry.file.log.slice(1).reduce((file, cmd) => applyPlayCommand(file, cmd).file, newPlayFile(3));
+    expect(encodePlayFile(replay)).toBe(encodePlayFile(retry.file));
+  });
+
+  it('does not submit or display a draft from a previous day', () => {
+    const staged = run(newPlayFile(7), [{ cmd: 'plan-stage', req: weight }]);
+    const nextDay = { ...staged, run: { ...staged.run, day: staged.run.day + 1 } };
+    expect(planText(nextDay)).toMatch(/empty|no .*draft|no .*change|nothing/i);
+    const submitted = applyPlayCommand(nextDay, { cmd: 'plan-submit' });
+    expect(submitted.ok).toBe(false);
+    expect(submitted.file.run.changes).toEqual(nextDay.run.changes);
+  });
+
+  it('notes the prologue polarity step when a valid DEVT CP weight preview is shown', () => {
+    const point = referencePass().steps.get('W2.polarity')!;
+    expect(point).toBeDefined();
+    const base = { ...newPlayFile(12, 'NORMAL', 'midwest-prologue'), run: point };
+    const expected = applyPlayCommand(base, { cmd: 'tutor', action: 'note', kind: 'polarity', ref: 'DEVT' });
+    expect(expected.ok, expected.text).toBe(true);
+    const hintedWeight = { ...weight, commands: [{ ...weight.commands[0]!, weight: 250 }] };
+    const staged = applyPlayCommand(base, { cmd: 'plan-stage', req: hintedWeight });
+    expect(staged.ok, staged.text).toBe(true);
+    expect(staged.file.run).toEqual(expected.file.run);
+    expect(staged.text).toContain('DEVT: 0.80 entitled CPs (0VH 1VM 3VL) → 1.74 entitled CPs (1VH 1VM 2VL)');
+    const discarded = applyPlayCommand(staged.file, { cmd: 'plan-discard' });
+    expect(discarded.ok, discarded.text).toBe(true);
+    for (const file of [staged.file, discarded.file]) {
+      expect(file.run.hoursLeft).toBe(point.hoursLeft);
+      expect(file.run.capexRemaining).toBe(point.capexRemaining);
+      expect(file.run.opexSpentThisMonth).toBe(point.opexSpentThisMonth);
+      expect(file.run.trust).toEqual(point.trust);
+      expect(file.run.changes).toEqual(point.changes);
+    }
+    expect(discarded.file.changeDraft).toBeFalsy();
+  }, 180_000);
+});
 
 describe('failed change persistence (PT-58)', () => {
   it('retains a failed emergency change, charges its costs, and replays the retry', () => {

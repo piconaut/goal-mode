@@ -71,20 +71,6 @@ for RT-13: recipe scoring raises RCA scores, which feed the grade.
 PT-25…PT-34: the headless intern playtest of the prologue, 2026-11-29 (docs/playtests/prologue-headless.md). The
 step ids below are the script's own (`src/content/prologue/script.ts`), so the fix can find the text.
 
-### PT-25 · The CLI has no Change Desk draft
-`list: playtest-fixes · status: ready · priority: high · size: M · area: tooling`
-
-W2.polarity says "change DEVT's weight in the draft and watch the polarity preview, then discard". The browser has a
-change basket; the CLI's `json change` submits immediately, so the lesson cost the intern 0.5 h and 1.5 trust, changed
-the weight an hour later, and restoring it cost another 0.5 h and 1.5 trust.
-
-- Add a play-file basket: `plan <json change>` stages a ChangeRequest without spending hours or trust, `plan show`
-  prints it, and `plan discard` empties it; `plan submit` sends it as the existing `change` command.
-- Keep the browser's semantics: a basket is per-day and is not a planned change.
-
-Done when `plan` stages and discards a change with no hours or trust spent and W2.polarity's step can be done through
-the basket rather than only by reporting the tab, tested in `tests/tools/play.test.ts`.
-
 ### PT-28 · The scripted week opens incidents Ruth never mentions
 `list: playtest-fixes · status: ready · priority: high · size: M · area: content`
 
