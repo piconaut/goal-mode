@@ -2,18 +2,19 @@
 // Split from `App.tsx` (CL-38).
 
 import { idText } from '../../game/ids';
-import type { HistoryPoint } from '../../game/history';
 import type { ViewModel } from '../../game/view';
 import { CodexHints } from '../CodexHint';
 import { Empty } from '../Empty';
 import { piColor } from '../colors';
+import type { GameHandle } from '../useGame';
 import { Capacity } from './Capacity';
 import { OpsLog } from './OpsLog';
 
-export function Console({ v, history }: { v: ViewModel; history: HistoryPoint[] }) {
+export function Console({ v, game }: { v: ViewModel; game: GameHandle }) {
+  const step = game.spectate ? null : v.tutor?.step?.id;
   return (
     <div className="grid console-grid">
-      <Capacity v={v} history={history} />
+      <Capacity v={v} history={game.history} />
       <div className="panel">
         <h3>
           Processor (CPC busy {v.cpcBusyPct.toFixed(0)}%)
@@ -109,15 +110,19 @@ export function Console({ v, history }: { v: ViewModel; history: HistoryPoint[] 
           <CodexHints ids={['perf-index', 'policy-adjustment']} />
         </h3>
         <div className="heat">
-          {v.piHeat.map((c) => (
-            <div className="cell" key={c.scKey} style={{ background: piColor(c.pi) }} title={c.goal}>
-              <div className="row">
+          {v.piHeat.map((c) => {
+            const props = { className: 'cell', style: { background: piColor(c.pi) }, title: c.goal };
+            const reading = <>
+              <span className="row">
                 <span>{c.scKey}</span>
                 <span className="muted">{c.importance !== null ? `imp ${c.importance}` : 'disc'}</span>
-              </div>
-              <div className="pi">{c.pi === null ? '—' : c.pi.toFixed(2)}</div>
-            </div>
-          ))}
+              </span>
+              <span className="pi">{c.pi === null ? '—' : c.pi.toFixed(2)}</span>
+            </>;
+            return step === 'M3.warm' && c.pi !== null
+              ? <button {...props} key={c.scKey} type="button" onClick={() => game.send({ type: 'TUTOR_NOTE', kind: 'heat', ref: step })}>{reading}</button>
+              : <div {...props} key={c.scKey}>{reading}</div>;
+          })}
         </div>
       </div>
 
@@ -142,7 +147,7 @@ export function Console({ v, history }: { v: ViewModel; history: HistoryPoint[] 
             </div>
           ))}
         </div>
-        <div className="panel">
+        <div className="panel" data-tour="console.batch">
           <h3>Batch window</h3>
           <div className="row">
             <span>Critical path projected end</span>
@@ -151,6 +156,10 @@ export function Console({ v, history }: { v: ViewModel; history: HistoryPoint[] 
           <div className="row">
             <span>Deadline</span>
             <b className="num">{v.batch.deadline}</b>
+          </div>
+          <div className="row">
+            <span>Slack</span>
+            <b className="num">{v.batch.slackSec === null ? '—' : `${(v.batch.slackSec / 60).toFixed(1)} min`}</b>
           </div>
           <div className="row muted">
             <span>
@@ -167,6 +176,7 @@ export function Console({ v, history }: { v: ViewModel; history: HistoryPoint[] 
               <span className="muted">restart from the Change Desk</span>
             </div>
           ))}
+          {step === 'F5.diag' && <button type="button" onClick={() => game.send({ type: 'TUTOR_NOTE', kind: 'batch-end', ref: step })}>Checked batch window</button>}
         </div>
         <OpsLog v={v} className="console-log-wide" />
       </div>

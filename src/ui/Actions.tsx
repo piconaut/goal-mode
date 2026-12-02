@@ -146,6 +146,7 @@ export function Actions({ v, game }: { v: ViewModel; game: GameHandle }) {
             <Section id="routing" title="Routing and batch initiators" summary={summary.routing} codex={['sd-wlm-weights', 'cpsm-routing', 'storm-drain', 'arrival-bursts']}>
               <Routing desk={desk} />
               <JobClasses desk={desk} />
+              {!game.spectate && v.tutor?.step?.id === 'F4.classes' && <button type="button" onClick={() => desk.note?.('batch-end', 'F4.classes')}>Checked initiators</button>}
             </Section>
           </>
         )}

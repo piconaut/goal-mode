@@ -189,7 +189,11 @@ export function Finance({ v, game }: { v: ViewModel; game: GameHandle }) {
           <Empty>No bill yet: the first arrives at the end of month 1.</Empty>
         ) : (
           f.bills.map((b) => (
-            <details key={b.month}>
+            <details key={b.month} onToggle={(e) => {
+              if (!game.spectate && e.currentTarget.open && v.tutor?.step?.id === 'F6.bill' && b === f.bills.at(-1)) {
+                game.send({ type: 'TUTOR_NOTE', kind: 'scrt', ref: 'F6.bill' });
+              }
+            }}>
               <summary>
                 Month {b.month + 1}: <span style={{ fontFamily: 'var(--mono)' }}>{k$(b.total)}</span> <span className="muted">(SCRT-style report)</span>
               </summary>

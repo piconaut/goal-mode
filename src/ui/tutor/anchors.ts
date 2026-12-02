@@ -37,6 +37,7 @@ export const ANCHORS: Record<string, Anchor> = {
   ...Object.fromEntries(TABS.map((t) => [`tab.${t}`, { tab: t, label: TAB_LABELS[t] }])),
   ...Object.fromEntries(Object.entries(SECTIONS).map(([id, label]) => [`changes.${id}`, { tab: 'changes' as Tab, section: id, label, ...(SECTION_AREA[id] ? { area: SECTION_AREA[id] } : {}) }])),
   'console.pi-heatmap': { tab: 'console', label: 'PI heat map' },
+  'console.batch': { tab: 'console', label: 'Batch window' },
 };
 
 /** The anchor a target names. A parameterised target (`reports.wlmgl.row:ONLHI#1`) falls back to its prefix's. */

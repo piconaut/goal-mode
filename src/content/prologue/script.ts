@@ -91,7 +91,8 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           id: 'M3',
           at: { day: 0, time: '10:45' },
           steps: [
-            { id: 'M3.warm', say: 'Something on the heat map is warmer than it was at seven. Click it and tell me what you see.', done: { id: 'ack' }, hints: ['Look for a PI closer to 1 than the rest.', 'The teller row is the one to watch this morning.'] },
+            { id: 'M3.warm', say: 'Something on the heat map is warmer than it was at seven. Read a cell and tell me what you see.', target: 'console.pi-heatmap',
+              done: { id: 'noted', args: { kind: 'heat', ref: 'M3.warm' } }, hints: ['Click a cell, or run heatmap in the CLI.', 'The teller row is the one to watch this morning.'] },
             { id: 'M3.sla', say: 'Is anyone outside this room unhappy? Check the tickers. A class missing its goal is not yet an incident; an SLA breach is.', done: { id: 'ack' }, hints: ['Green on every ticker.', 'Nothing is red: the bank has not noticed.'] },
           ],
         },
@@ -176,7 +177,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             {
               id: 'T3.group', say: 'Change Desk, WLM, Resource groups: DDFLIMIT, its maximum, and DDFPRD as its member. Last quarter somebody capped DDF during a Db2 migration and never took it out.', target: 'changes.wlm',
               done: { id: 'noted', args: { kind: 'tab', ref: 'changes' } },
-              hints: ['The Change Desk is a tab; WLM is an area in it.', 'Open Change Desk, then WLM, then Resource groups.'],
+              hints: ['The Change Desk is a tab; WLM is an area in it.', 'Open Change Desk, then WLM, then Resource groups.', 'When it is time to remove the cap, run json \'{"cmd":"wlm","edit":{"op":"SET_RESOURCE_GROUP","classId":"DDFPRD","group":null}}\' in the CLI. Then activate the policy.'],
             },
             // WLMGL CAP delay and END/S are in RMF Report Analysis SC34-2665-60 PDF pp.530, 540 (printed 490, 500).
             {
@@ -198,12 +199,13 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           id: 'T4',
           at: { day: 1, time: '12:00' },
           steps: [
-            { id: 'T4.rules', say: 'While you are in WLM: classification rules decide which class work lands in. Run the test bench once: where does a TELLER transaction go?', done: { id: 'ack' }, hints: ['The test bench is beside the classification rules.'] },
+            { id: 'T4.rules', say: 'While you are in WLM: classification rules decide which class work lands in. Run the test bench once. Where does a TELLER transaction go?', target: 'changes.wlm',
+              done: { id: 'noted', args: { kind: 'bench', ref: 'T4.rules' } }, hints: ['Choose CICS, enter TL10 under TN and select Classify. In the CLI, run bench CICS TN=TL10.'] },
             {
               id: 'T4.fix', say: 'Now the fix. Take DDFPRD out of DDFLIMIT, or delete the group: that is the real fix. Raising the maximum gets you through lunch and is a stopgap. Install and activate it now, as an emergency, or ride it out and take it to tomorrow\'s board meeting.', target: 'changes.wlm',
               done: CAP_RELIEVED_OR_RIDE,
               choice: { label: 'Ride it out', noteKind: 'choice', ref: 'ride' },
-              hints: ['Remove DDFPRD from DDFLIMIT in the WLM editor.', 'Submit the change and install it, or ride it out.'],
+              hints: ['Remove DDFPRD from DDFLIMIT in the WLM editor. In the CLI, use SET_RESOURCE_GROUP with "classId":"DDFPRD" and "group":null.', 'Submit the change and install it, or ride it out.'],
             },
             { id: 'T4.cost', say: 'An emergency change costs trust, and this one is checked, so nothing rolls the dice today. A normal change waits for the briefing at six and costs nothing but the wait. In my day we rode it out and took it to the board. You decide.', done: { id: 'ack' }, hints: [] },
           ],
@@ -511,7 +513,8 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 4, time: '18:00' },
           steps: [
             { id: 'F4.batch', say: 'If last night\'s batch missed six, start with month-end volume. In SMF 30 batch, read last night\'s critical path and compare initiator queue time with elapsed time. Tonight\'s chain is longer, so watch how much slack is left.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, batch (SMF 30).'] },
-            { id: 'F4.classes', say: 'Change Desk, Batch and operations: the job classes and their initiators, and Routing. Look, do not change. A night is won or lost by how many initiators the critical work can reach.', target: 'changes.ops', done: { id: 'ack' }, hints: ['Change Desk, Batch and operations.'] },
+            { id: 'F4.classes', say: 'Check where the critical work can run and how many initiators it can reach. The current settings are in Routing and batch initiators.', target: 'changes.routing',
+              done: { id: 'noted', args: { kind: 'batch-end', ref: 'F4.classes' } }, hints: ['Read the job classes in Batch & operations, then select Checked initiators. In the CLI, run batch-end.'] },
             { id: 'F4.tso', say: 'And TSO: the team\'s own goal. If TSO gets slow, everything we do takes longer, including the work that keeps the bank running.', done: { id: 'ack' }, hints: [] },
           ],
         },
@@ -520,9 +523,10 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 4, time: '01:50' },
           steps: [
             { id: 'F5.page', say: 'That is the page. A critical job abended at 01:40 and operations will not restart it without you.', target: 'tab.console', done: { id: 'ack' }, hints: ['The batch panel shows the abended job.'] },
-            { id: 'F5.diag', say: 'Which job, and how much slack is left before the six o\'clock deadline? Read the window before you touch it.', target: 'tab.console', done: { id: 'ack' }, hints: ['The batch Gantt and the projected critical end.'] },
+            { id: 'F5.diag', say: 'Which job, and how much slack is left before the six o\'clock deadline? Read the window before you touch it.', target: 'console.batch',
+              done: { id: 'noted', args: { kind: 'batch-end', ref: 'F5.diag' } }, hints: ['Check the projection in the console Batch window, then select Checked batch window. In the CLI, run batch-end again.'] },
             {
-              id: 'F5.restart', say: 'Find out why it abended before it abends again. Tonight, just restart it.',
+              id: 'F5.restart', say: 'Find out why it abended before it abends again. Tonight, just restart it.', target: 'changes.ops',
               precondition: { id: 'cardStarted', args: { card: 'JOB_ABEND' } },
               skipSay: 'The abend card never started in this week.',
               done: { id: 'jobRestarted' },
@@ -548,7 +552,8 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 5, time: '06:00' },
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
-            { id: 'F6.bill', say: 'The month closed at midnight. Finance, Bills: the peak R4HA, the hour that set it, the products, the total against the opex budget, and the SCRT report.', target: 'tab.finance', done: { id: 'ack' }, hints: ['Finance, Bills.'] },
+            { id: 'F6.bill', say: 'The month closed at midnight. Open its bill in Finance to see the peak R4HA, the hour that set it, the products, and the SCRT-style totals.', target: 'tab.finance',
+              done: { id: 'noted', args: { kind: 'scrt', ref: 'F6.bill' } }, hints: ['Expand the closed month in Finance, Bills. In the CLI, run scrt.'] },
             {
               id: 'F6.peak', say: 'Read the peak from the bill itself: the hour that set it, and the work that was running then. If your week set it, say which hour and own it. If the 12th still holds it, your week did not move it, and that is a good week.',
               done: { id: 'ack' }, hints: ['The bill names the hour that set the peak.'],

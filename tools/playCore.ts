@@ -34,14 +34,15 @@ import { EVIDENCE_METRICS } from '../src/content/evidence';
 import { HINT_SENDER } from '../src/content/hints';
 import type { InquiryKind } from '../src/content/inquiries';
 import type { WlmEdit } from '../src/game/wlmEdit';
-import { plannedPolicy } from '../src/game/policies';
+import { plannedPolicy, policyEditSource } from '../src/game/policies';
 import { buildView } from '../src/game/view';
 import { problemsView } from '../src/game/problems';
 import { operationsView } from '../src/game/operations';
 import type { Operation } from '../src/sim/core/operations';
 import { hourAttainment, MECHANISMS, TRIGGERS } from '../src/game/sla';
 import { rcaGroupOf } from '../src/game/run/rca';
-import type { ClassificationRule, ServiceDefinition } from '../src/sim/wlm/types';
+import { classify } from '../src/sim/wlm/classify';
+import type { ClassificationRule, Qualifier, ServiceDefinition, SubsystemType, WorkAttributes } from '../src/sim/wlm/types';
 import { goalText } from '../src/sim/wlm/goals';
 import { renderReport, REPORT_KINDS, type ReportKind } from '../src/sim/measure/reports';
 import { TICK_SEC } from '../src/sim/core/units';
@@ -56,6 +57,8 @@ export type PlayCommand =
   | { cmd: 'new'; seed: number; difficulty?: DifficultyId; scenario?: string }
   | { cmd: 'start' }
   | { cmd: 'tutor'; action?: 'ack' | 'hint' | 'note'; kind?: string; ref?: string }
+  | { cmd: 'heatmap' | 'scrt' | 'batch-end' }
+  | { cmd: 'bench'; work: WorkAttributes }
   | { cmd: 'advance'; hours: number }
   | { cmd: 'change'; req: ChangeRequest }
   | { cmd: 'plan-stage'; req: ChangeRequest }
@@ -150,6 +153,7 @@ export function newPlayFile(seed: number, difficulty: DifficultyId = 'NORMAL', s
 export function applyPlayCommand(file: PlayFile, c: PlayCommand): PlayResult {
   const out = apply(file, c);
   // An emergency change can fail after spending resources and recording the attempt.
+  if (out.file === file) return out;
   if (!out.ok && out.file.run === file.run) return { ...out, file };
   const next = { ...out.file, log: [...file.log, c] };
   if (next.changeDraft && next.changeDraft.day !== next.run.day) delete next.changeDraft;
@@ -244,11 +248,23 @@ export function planText(file: PlayFile): string {
   return req ? describeDraft(file.run, req).text : 'Change basket is empty.';
 }
 
+const tutorViewCommands = { heat: 'heatmap', bench: 'bench', scrt: 'scrt', 'batch-end': 'batch-end' } as const;
+type TutorViewNote = keyof typeof tutorViewCommands;
+const classifySubsystems: readonly SubsystemType[] = ['STC', 'JES', 'CICS', 'DDF', 'TSO', 'MQ', 'OMVS'];
+const classifyQualifiers: readonly Qualifier[] = ['TN', 'UI', 'TC', 'PK', 'CI', 'SY'];
+
+function validBenchWork(work: WorkAttributes): boolean {
+  return work != null && classifySubsystems.includes(work.subsystem)
+    && Object.entries(work).every(([key, value]) => key === 'subsystem'
+      || (classifyQualifiers.includes(key as Qualifier) && typeof value === 'string' && value.trim() !== ''));
+}
+
 function apply(file: PlayFile, c: PlayCommand): PlayResult {
   // `json` hands any parsed value through, including null and non-objects: refuse them before reading `c.cmd`.
   if (c === null || typeof c !== 'object' || Array.isArray(c)) return { file, ok: false, text: `Expected a command object, got ${JSON.stringify(c)}` };
   // A browser save's day trace describes what the browser did during its live day; once this CLI mutates the
   // file, the trace no longer describes that day, so drop it rather than replay a day the browser did not play.
+  const original = file;
   if (file.dayTrace && file.log[0]?.cmd !== 'new') file = { ...file, dayTrace: undefined };
   if (c.cmd === 'new' && c.scenario && !PACKS[c.scenario] && !PROLOGUE_SCENARIOS[c.scenario]) return { file, ok: false, text: `Unknown scenario ${c.scenario}; one of ${[...Object.keys(PACKS), ...Object.keys(PROLOGUE_SCENARIOS)].join(' ')}` };
   if (c.cmd === 'new') return { file: newPlayFile(c.seed, c.difficulty, c.scenario), ok: true, text: `New run, seed ${c.seed}${c.scenario ? `, ${packOf(c.scenario).name}` : ''}` };
@@ -256,6 +272,14 @@ function apply(file: PlayFile, c: PlayCommand): PlayResult {
   const content = packOf(run.scenarioId).game;
   const done = (r: RunState, text: string, ok = true, pendingPolicy = file.pendingPolicy): PlayResult => ({ file: { ...file, run: r, pendingPolicy }, ok, text });
   const fail = (text: string): PlayResult => ({ file, ok: false, text });
+  const view = (kind: TutorViewNote, text: string, ready = true): PlayResult => {
+    const rules = content.prologue;
+    const step = rules && currentStep(run, rules)?.step;
+    if (rules && ready && step?.done.id === 'noted' && step.done.args?.kind === kind && step.done.args?.ref === step.id) {
+      return done(tutorNote(run, rules, kind, step.id), text);
+    }
+    return { file: original, ok: true, text };
+  };
   switch (c.cmd) {
     case 'start': {
       const o = applyGameCommand(run, file.pendingPolicy, { kind: 'START' }, content, sc(run));
@@ -265,9 +289,49 @@ function apply(file: PlayFile, c: PlayCommand): PlayResult {
       const rules = content.prologue;
       if (!rules || !run.tutor) return fail('Not a prologue run (new <seed> normal midwest-prologue).');
       if (!c.action) return done(run, tutorText(run, rules));
+      if (c.action === 'note' && c.kind && Object.hasOwn(tutorViewCommands, c.kind)) {
+        return fail(`Use ${tutorViewCommands[c.kind as TutorViewNote]} to read that view.`);
+      }
       const cmd = c.action === 'ack' ? { kind: 'TUTOR_ACK' as const } : c.action === 'hint' ? { kind: 'TUTOR_HINT' as const } : { kind: 'TUTOR_NOTE' as const, noteKind: c.kind ?? '', ref: c.ref ?? '' };
       const o = applyGameCommand(run, file.pendingPolicy, cmd, content, sc(run));
       return o.ok ? done(o.run, `${o.message}\n${tutorText(o.run, rules)}`, true, o.pending) : fail(o.message);
+    }
+    case 'heatmap': {
+      const rows = buildView(run, sc(run)).piHeat;
+      return view('heat', [
+        'WLM performance index (sysplex, last reported interval)',
+        table(rows.map((r) => ({ period: r.scKey, goal: r.goal, importance: r.importance ?? 'disc', PI: r.pi?.toFixed(2) ?? '—' }))),
+      ].join('\n'), rows.some((r) => r.pi !== null));
+    }
+    case 'bench': {
+      if (!validBenchWork(c.work)) return fail('Use bench <STC|JES|CICS|DDF|TSO|MQ|OMVS> [TN=value UI=value TC=value PK=value CI=value SY=value].');
+      const work = { ...c.work };
+      for (const key of classifyQualifiers) if (work[key]) work[key] = work[key].trim().toUpperCase();
+      const def = file.pendingPolicy ?? policyEditSource(run);
+      const result = classify(def, work);
+      const pending = file.pendingPolicy !== null || def !== run.sim.wlm.definition;
+      return view('bench', [
+        `WLM classification [${pending ? 'pending' : 'active'} policy] · ${def.policyName}`,
+        [work.subsystem, ...classifyQualifiers.flatMap((q) => work[q] ? [`${q}=${work[q]}`] : [])].join(' '),
+        `Service class ${result.serviceClass}${result.reportClass ? ` · report class ${result.reportClass}` : ''}`,
+        `Rule path: ${result.path.join(' › ')}`,
+      ].join('\n'));
+    }
+    case 'scrt': {
+      const f = financeView(run, sc(run));
+      const bill = f.bills.at(-1);
+      return view('scrt', bill?.scrt ?? f.scrt, bill !== undefined);
+    }
+    case 'batch-end': {
+      const { batch, config } = buildView(run, sc(run));
+      const slack = batch.slackSec === null ? 'unavailable' : `${(batch.slackSec / 60).toFixed(1)} min`;
+      return view('batch-end', [
+        `Projected critical end: ${batch.projectedCriticalEnd ?? 'unavailable'}`,
+        `Deadline: ${batch.deadline} · Slack: ${slack}`,
+        ...batch.abended.map((j) => `ABEND ${j.name}${j.lparId ? ` on ${j.lparId}` : ''}${j.failCode ? ` (${j.failCode})` : ''}`),
+        'Job class initiators',
+        table(config.jobClasses.map((j) => ({ class: j.jobClass, mode: j.mode, initiators: Object.entries(j.initiators).map(([system, n]) => `${system} ${n}`).join(' · ') }))),
+      ].join('\n'));
     }
     case 'whatif': {
       if (!hasFeature(run, 'WHAT_IF')) return fail(needsText('WHAT_IF', 'The what-if'));

@@ -9,6 +9,9 @@ import { packOf } from '../../src/content/packs';
 import { estimateMonth } from '../../src/sim/cost/mlc';
 import { dpText, replayTraces, wlmText } from '../../tools/inspect';
 import { referencePass } from '../helpers/prologueReplay';
+import { buildView } from '../../src/game/view';
+import { financeView } from '../../src/game/finance';
+import { classify } from '../../src/sim/wlm/classify';
 
 function run(file: PlayFile, cmds: PlayCommand[]): PlayFile {
   for (const c of cmds) {
@@ -140,6 +143,121 @@ describe('change draft (PT-25)', () => {
       expect(file.run.changes).toEqual(point.changes);
     }
     expect(discarded.file.changeDraft).toBeFalsy();
+  }, 180_000);
+});
+
+describe('prologue views (PT-29)', () => {
+  const bench: PlayCommand = { cmd: 'bench', work: { subsystem: 'CICS', TN: 'TL10' } };
+  const cases: { id: string; kind: string; command: PlayCommand }[] = [
+    { id: 'M3.warm', kind: 'heat', command: { cmd: 'heatmap' } },
+    { id: 'T4.rules', kind: 'bench', command: bench },
+    { id: 'F4.classes', kind: 'batch-end', command: { cmd: 'batch-end' } },
+    { id: 'F5.diag', kind: 'batch-end', command: { cmd: 'batch-end' } },
+    { id: 'F6.bill', kind: 'scrt', command: { cmd: 'scrt' } },
+  ];
+  const at = (id: string): PlayFile => {
+    const point = referencePass().steps.get(id);
+    expect(point, id).toBeDefined();
+    return { ...newPlayFile(12, 'NORMAL', 'midwest-prologue'), run: point! };
+  };
+
+  it('requires the matching view and records evidence for each current step', () => {
+    for (const { id, kind, command } of cases) {
+      const base = at(id);
+      const skipped = applyPlayCommand(base, { cmd: 'tutor', action: 'ack' });
+      expect(skipped.ok, skipped.text).toBe(true);
+      expect(skipped.file.run.tutor!.done).toContain(`skipped:${id}`);
+      expect(skipped.file.run.tutor!.done).not.toContain(id);
+
+      const forged = applyPlayCommand(base, { cmd: 'tutor', action: 'note', kind, ref: id });
+      expect(forged.ok, id).toBe(false);
+      expect(forged.file.run.tutor!.done).not.toContain(id);
+
+      const viewed = applyPlayCommand(base, command);
+      expect(viewed.ok, viewed.text).toBe(true);
+      expect(viewed.file.run.tutor!.done, id).toContain(id);
+      expect(viewed.file.run.tutor!.notes).toContainEqual(expect.objectContaining({ kind, ref: id }));
+      expect(viewed.file.run.sim).toBe(base.run.sim);
+      expect(viewed.file.log.at(-1)).toEqual(command);
+      if (id === 'F5.diag') {
+        expect(encodePlayFile(decodePlayFile(encodePlayFile(viewed.file)))).toBe(encodePlayFile(viewed.file));
+        expect(encodePlayFile(applyPlayCommand(base, viewed.file.log.at(-1)!).file)).toBe(encodePlayFile(viewed.file));
+      }
+    }
+  }, 180_000);
+
+  it('does not complete another step or reuse an earlier batch view', () => {
+    const rules = at('T4.rules');
+    const unrelated = applyPlayCommand(rules, { cmd: 'heatmap' });
+    expect(unrelated.ok, unrelated.text).toBe(true);
+    expect(unrelated.file.run.tutor!.done).not.toContain('T4.rules');
+    expect(unrelated.file.log).toEqual(rules.log);
+
+    const early = applyPlayCommand(at('F4.classes'), { cmd: 'batch-end' });
+    expect(early.ok, early.text).toBe(true);
+    const later = at('F5.diag');
+    const priorNote = early.file.run.tutor!.notes.find((n) => n.kind === 'batch-end' && n.ref === 'F4.classes')!;
+    expect(priorNote).toBeDefined();
+    const withPrior = { ...later, run: { ...later.run, tutor: { ...later.run.tutor!, notes: [...later.run.tutor!.notes, priorNote] } } };
+    const otherView = applyPlayCommand(withPrior, { cmd: 'heatmap' });
+    expect(otherView.ok, otherView.text).toBe(true);
+    expect(otherView.file.run.tutor!.done).not.toContain('F5.diag');
+    expect(applyPlayCommand(otherView.file, { cmd: 'batch-end' }).file.run.tutor!.done).toContain('F5.diag');
+  }, 180_000);
+
+  it('renders the underlying heat, classification, batch and closed bill data', () => {
+    const heat = at('M3.warm');
+    const scenario = (f: PlayFile) => scenarioFor(packOf(f.run.scenarioId).scenario, f.run.difficulty);
+    const cells = buildView(heat.run, scenario(heat)).piHeat;
+    const heatText = applyPlayCommand(heat, { cmd: 'heatmap' }).text;
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) {
+      expect(heatText).toContain(cell.scKey);
+      expect(heatText).toContain(cell.goal);
+    }
+    const measured = cells.find((cell) => cell.pi !== null);
+    expect(measured).toBeDefined();
+    expect(heatText).toContain(measured!.pi!.toFixed(2));
+
+    const rules = at('T4.rules');
+    const result = classify(rules.run.sim.wlm.definition, { subsystem: 'CICS', TN: 'TL10' });
+    const benchText = applyPlayCommand(rules, bench).text;
+    expect(benchText).toContain(result.serviceClass);
+    for (const part of result.path) expect(benchText).toContain(part);
+    if (result.reportClass) expect(benchText).toContain(result.reportClass);
+    const def = rules.run.sim.wlm.definition;
+    const pendingPolicy = { ...def, subsystems: def.subsystems.map((s) => s.subsystem === 'CICS' ? { ...s, rules: [], defaultServiceClass: 'SYSOTHER' } : s) };
+    const pendingResult = classify(pendingPolicy, { subsystem: 'CICS', TN: 'TL10' });
+    expect(pendingResult.serviceClass).not.toBe(result.serviceClass);
+    const pendingText = applyPlayCommand({ ...rules, pendingPolicy }, bench).text;
+    expect(pendingText).toContain('[pending policy]');
+    expect(pendingText).toContain(pendingResult.serviceClass);
+    for (const part of pendingResult.path) expect(pendingText).toContain(part);
+
+    const batch = at('F5.diag');
+    const view = buildView(batch.run, scenario(batch)).batch;
+    const batchText = applyPlayCommand(batch, { cmd: 'batch-end' }).text;
+    expect(batchText).toContain(view.deadline);
+    if (view.projectedCriticalEnd) expect(batchText).toContain(view.projectedCriticalEnd);
+    expect(view.slackSec).not.toBeNull();
+    expect(batchText).toContain(`${(view.slackSec! / 60).toFixed(1)} min`);
+    for (const job of view.abended) expect(batchText).toContain(job.name);
+    const classes = at('F4.classes');
+    const jobClasses = buildView(classes.run, scenario(classes)).config.jobClasses;
+    const initiators = jobClasses.find((j) => Object.keys(j.initiators).length > 0)!;
+    expect(initiators).toBeDefined();
+    const classText = applyPlayCommand(classes, { cmd: 'batch-end' }).text;
+    expect(classText).toContain(initiators.jobClass);
+    for (const [system, count] of Object.entries(initiators.initiators)) expect(classText).toContain(`${system} ${count}`);
+
+    const bill = at('F6.bill');
+    const finance = financeView(bill.run, scenario(bill));
+    expect(finance.bills.length).toBeGreaterThan(0);
+    expect(applyPlayCommand(bill, { cmd: 'scrt' }).text).toContain(finance.bills.at(-1)!.scrt);
+    const noBill = { ...bill, run: { ...bill.run, sim: { ...bill.run.sim, cost: { ...bill.run.sim.cost, bills: [] } } } };
+    const current = applyPlayCommand(noBill, { cmd: 'scrt' });
+    expect(current.ok, current.text).toBe(true);
+    expect(current.file.run.tutor!.done).not.toContain('F6.bill');
   }, 180_000);
 });
 
