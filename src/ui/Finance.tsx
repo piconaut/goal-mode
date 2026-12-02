@@ -183,7 +183,7 @@ export function Finance({ v, game }: { v: ViewModel; game: GameHandle }) {
         <LineChart title="Hourly product MSU" unit="MSU" xLabels={f.hourly.labels} series={series} reference={zos && zos.peakMsu > 0 ? { value: zos.peakMsu, label: `${zos.name} peak ${zos.peakMsu.toFixed(0)}` } : undefined} emptyText="Collecting hourly samples…" />
         </div>
       </div>
-      <div className="panel" data-tour="finance.bills">
+      <div className="panel">
         <h3>Bills</h3>
         {f.bills.length === 0 ? (
           <Empty>No bill yet: the first arrives at the end of month 1.</Empty>

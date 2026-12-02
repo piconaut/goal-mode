@@ -552,7 +552,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 5, time: '06:00' },
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
-            { id: 'F6.bill', say: 'The month closed at midnight. Open its bill in Finance to see the peak R4HA, the hour that set it, the products, and the SCRT-style totals.', target: 'finance.bills',
+            { id: 'F6.bill', say: 'The month closed at midnight. Open its bill in Finance to see the peak R4HA, the hour that set it, the products, and the SCRT-style totals.', target: 'tab.finance',
               done: { id: 'noted', args: { kind: 'scrt', ref: 'F6.bill' } }, hints: ['Expand the closed month in Finance, Bills. In the CLI, run scrt.'] },
             {
               id: 'F6.peak', say: 'Read the peak from the bill itself: the hour that set it, and the work that was running then. If your week set it, say which hour and own it. If the 12th still holds it, your week did not move it, and that is a good week.',
