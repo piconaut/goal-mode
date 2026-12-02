@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyPlayCommand, batchStreamsText, capacityText, financeText, catalogText, clockText, decodePlayFile, openPlayFile, tickOfClock, intervalId, mon3Text, encodePlayFile, newPlayFile, planText, policyText, problemsText, statusText, wlmLogText, type PlayCommand, type PlayFile } from '../../tools/playCore';
 import { OLD_SAVE_MESSAGE, SAVE_VERSION } from '../../src/game/runFile';
 import { TICKS_PER_HOUR } from '../../src/sim/core/units';
+import { formatClock } from '../../src/sim/core/clock';
 import { startTfp } from '../../src/sim/cost/mlc';
 import { quoteTfp } from '../../src/game/tfp';
 import { scenarioFor } from '../../src/game/difficulty';
@@ -475,6 +476,22 @@ describe('headless play interface', () => {
     expect(advanced.file.run.sim.tick).toBeGreaterThan(start.run.sim.tick);
     expect(advanced.text).toContain('Advanced to D1 07:00:00.');
     expect(advanced.text).not.toContain('clock unchanged');
+  });
+
+  it('reports the destination when a beat opens after the clock moved', () => {
+    let f = run(newPlayFile(12, 'NORMAL', 'midwest-prologue'), [{ cmd: 'start' }, { cmd: 'advance', hours: 1 }]);
+    for (let i = 0; i < 10; i++) {
+      const ack = applyPlayCommand(f, { cmd: 'tutor', action: 'ack' });
+      if (!ack.ok) break;
+      f = ack.file;
+    }
+    const opened = applyPlayCommand(f, { cmd: 'advance', hours: 1 });
+    expect(opened.ok, opened.text).toBe(true);
+    expect(opened.file.run.sim.tick).toBeGreaterThan(f.run.sim.tick);
+    expect(opened.file.run.tutor!.beat).not.toBe(f.run.tutor!.beat);
+    expect(opened.text).toContain(`Advanced to ${formatClock(opened.file.run.sim.tick)}.`);
+    expect(opened.text).toContain('BEAT:');
+    expect(opened.text).not.toContain('clock unchanged');
   });
 
   it('tutor says ack continues a read step and skips an action step', () => {
