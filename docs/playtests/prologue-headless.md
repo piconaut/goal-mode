@@ -109,3 +109,8 @@ were tooling gaps and wrong words, not missing hints.
 - Finding 3 (H5) was most likely an RCA filed against an unscripted month-end CPU incident on PROD2, not the CICS
   leak, whose truth accepts STORAGE. PT-28 is rescoped to the week's unscripted incidents (a triage beat, a softer
   Wednesday, and a test of every incident per day).
+
+## PT-32 follow-up (2026-12-02)
+
+The Console and CLI heat map both read the current smoothed WLM samples. Both now label those readings as live
+WLM samples. The CLI’s separate closed RMF interval reading shows its own time range and can have a different PI.

@@ -299,7 +299,7 @@ function apply(file: PlayFile, c: PlayCommand): PlayResult {
     case 'heatmap': {
       const rows = buildView(run, sc(run)).piHeat;
       return view('heat', [
-        'WLM performance index (sysplex, last reported interval)',
+        'WLM performance index (sysplex, live WLM samples)',
         table(rows.map((r) => ({ period: r.scKey, goal: r.goal, importance: r.importance ?? 'disc', PI: r.pi?.toFixed(2) ?? '—' }))),
       ].join('\n'), rows.some((r) => r.pi !== null));
     }
@@ -645,7 +645,7 @@ export function statusText(file: PlayFile): string {
   out.push(`CPC busy ${v.cpcBusyPct.toFixed(0)}%  ` + v.lpars.map((l) => `${l.id} ${l.cpBusyPct.toFixed(0)}%`).join('  '));
   if (v.phase === 'LIVE') {
     const hot = v.piHeat.filter((p) => p.pi !== null && p.pi > 1).map((p) => `${p.scKey} ${p.pi!.toFixed(2)}`);
-    out.push(`PI > 1 (last reported interval): ${hot.join('  ') || 'none'}`);
+    out.push(`PI > 1 (live WLM samples): ${hot.join('  ') || 'none'}`);
     const now = v.sla.filter((s) => s.hourPct !== null);
     const prev = run.smfHours.at(-1);
     if (now.length) out.push('SLA this hour: ' + now.map((s) => `${s.workloadId} ${s.hourPct!.toFixed(1)}%${s.met === false ? '!' : ''}`).join('  '));
