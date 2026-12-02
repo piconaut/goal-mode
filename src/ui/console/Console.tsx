@@ -106,7 +106,7 @@ export function Console({ v, game }: { v: ViewModel; game: GameHandle }) {
 
       <div className="panel" data-tour="console.pi-heatmap">
         <h3>
-          WLM performance index (sysplex)
+          WLM performance index (sysplex, live WLM samples)
           <CodexHints ids={['perf-index', 'policy-adjustment']} />
         </h3>
         <div className="heat">

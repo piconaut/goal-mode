@@ -10,6 +10,7 @@ import { estimateMonth } from '../../src/sim/cost/mlc';
 import { dpText, replayTraces, wlmText } from '../../tools/inspect';
 import { referencePass } from '../helpers/prologueReplay';
 import { buildView } from '../../src/game/view';
+import { buildMon3 } from '../../src/game/mon3';
 import { financeView } from '../../src/game/finance';
 import { classify } from '../../src/sim/wlm/classify';
 
@@ -466,12 +467,20 @@ describe('headless play interface', () => {
     expect(action.text).not.toContain('(tutor ack to continue)');
   });
 
-  it('status labels the interval list and the PI heat as the last reported interval, not "now"', () => {
+  it('labels live PI separately from the closed RMF interval', () => {
     const f = withMon3(started(3));
     const t = statusText(f);
     expect(t).toContain('latest 4:');
-    expect(t).toContain('PI > 1 (last reported interval):');
-    expect(t).not.toContain('PI > 1 now:');
+    expect(t).toContain('PI > 1 (live WLM samples):');
+    expect(t).toContain(`PI > 1 in RMF interval ${intervalId(f.run.sim.rmf.intervals.at(-1)!)} (`);
+    const heatText = applyPlayCommand(f, { cmd: 'heatmap' }).text;
+    expect(heatText.split('\n')[0]).toContain('live WLM samples');
+    const scenario = scenarioFor(packOf(f.run.scenarioId).scenario, f.run.difficulty);
+    const cells = buildView(f.run, scenario).piHeat;
+    const plex = buildMon3(f.run, scenario).rows.filter((row) => row.system === '*PLEX');
+    for (const cell of cells) {
+      expect(plex.find((row) => row.scKey === cell.scKey)?.pi).toBe(cell.pi);
+    }
   });
 
   it('status shows the briefing but never the incident ground truth', () => {

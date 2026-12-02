@@ -71,17 +71,6 @@ for RT-13: recipe scoring raises RCA scores, which feed the grade.
 PT-25…PT-34: the headless intern playtest of the prologue, 2026-11-29 (docs/playtests/prologue-headless.md). The
 step ids below are the script's own (`src/content/prologue/script.ts`), so the fix can find the text.
 
-### PT-32 · The UI's "PI > 1 now" is the last reported interval
-`list: playtest-fixes · status: ready · priority: low · size: S · area: ui`
-
-`status` compared 4.00 with Monitor III's live 0.60 at the same clock: the heat accumulators are the last closed
-interval, up to 30 minutes stale. The CLI now labels it "last reported interval"; the UI's heat map has no interval
-label at all, so the same number reads as a live PI.
-
-- Give the UI's heat map the same label, or feed it Monitor III's live SYSSUM PI when the tool is on.
-
-Done when the UI and the CLI name the same interval (or both read live) for the same number, with a test on the label.
-
 ### PT-33 · A pin can be rejected for not matching the clock hour, inside the incident's window
 `list: playtest-fixes · status: ready · priority: low · size: S · area: game`
 

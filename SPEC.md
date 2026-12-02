@@ -2023,7 +2023,7 @@ Visual language: **two layers**. A modern, dark, data-dense dashboard for *opera
 editor, HMC image profile). Toggle "classic 3270 colours" for purists.
 
 1. **Ops Console (live day):** clock and speed; per-LPAR CP/zIIP busy strips (stacked by
-   importance); **PI heat map** (service classes × time, blue < 1 < red); SLA tickers per
+   importance); **PI heat map** (sysplex service-class periods from live WLM samples, blue < 1 < red); SLA tickers per
    business service; R4HA gauge vs DC and the month peak; batch critical-path Gantt with
    projected finish; alert feed; stakeholder mood strip; Engineer-Hours left.
 2. **Reports (RMF):** report browser by interval and type, Postprocessor-style text with

@@ -1136,8 +1136,9 @@ Tuning order:
   F1.whatif current in LIVE, where the what-if refuses. Friday's log now starts after F1; the other days' order is
   unchanged.
 - **CLI honesty.** An unknown `json` command is refused instead of crashing; `capacity` lists FAILED changes and
-  their refusal reason; `status` labels the heat line as the last reported interval and the interval list as
-  `latest 4:`; `tutor` says when `tutor ack` would skip an action step; `discard` says when nothing was pending.
+  their refusal reason; `status` labels the heat line as live WLM samples (PT-32) and the interval list as
+  `latest 4:`. The closed RMF interval PI has its own time range. `tutor` says when `tutor ack` would skip
+  an action step, and `discard` says when nothing was pending.
 
 ### 11.13 As built (PT-26)
 
