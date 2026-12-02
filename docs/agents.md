@@ -148,8 +148,9 @@ npm run -s play -- runs/p.json scrt                             # latest closed 
 Tab ids are `inbox`, `console`, `reports`, `analytics`, `monitor`, `changes`, `finance` and `codex`. Steps with a
 Change Desk action complete from the action itself (a WLM edit and `activate`, an undo, a recycle, an RCA), not from
 the tab note. At Wednesday's polarity step, stage the DEVT weight edit from the example above, read the preview and
-use `plan discard`. `advance` prints the new step's text when a beat opens. The browser can also start at any chapter
-(Prologue → chapters); the CLI always starts on Monday, which is what a full-week playtest wants.
+use `plan discard`. `advance` prints the new step's text when a beat opens. If the clock stays at the current tick,
+the command starts with `Stopped at a beat`. The browser can also start at any chapter (Prologue → chapters), and
+the CLI always starts on Monday for a full-week playtest.
 
 At the matching lesson, `heatmap`, `bench`, `batch-end` and `scrt` complete the step when they display its view.
 Run `batch-end` again at the overnight abend to read the new projection. In the classification bench, optional
