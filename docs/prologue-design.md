@@ -1063,7 +1063,9 @@ Tuning order:
 - **Ruth's cost centre.** A step's `choice` may name a `trialTool`: the choice installs it like the draft's
   TOOL_TRIAL (`toolTrials` with an expiry, no Insight, and the same measurement overhead a bought tool carries, so
   H1's "note their CPU overhead" is true); `expireToolTrials` resets that overhead with the tool. H1 uses it for CICS monitoring (SMF 110) and the CF/DASD reports, W1 for
-  Partition Data, and H4's beat grants SMF 113 for the tour (`grantTools`); the trials end after the handover.
+  Partition Data, and H4's beat lends Db2 accounting, the CF/DASD reports and SMF 113 for the tour (`grantTools`,
+  ignored for a tool already owned). The Db2 loan (`extraDays: 0`) ends with Thursday's live day; the other trials
+  end after the handover.
 - **The CICS question.** `INQUIRY_TOPICS` gains the prologue-only `CICS_CHANGES` (three-hour, scripted answer: a new
   release on the PROD2 AORs "using more storage in test"), shown only when the content has a prologue; H1's step
   records the question in `InquiryState.asked`.
