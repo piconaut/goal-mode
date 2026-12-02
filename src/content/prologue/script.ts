@@ -526,7 +526,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             { id: 'F5.diag', say: 'Which job, and how much slack is left before the six o\'clock deadline? Read the window before you touch it.', target: 'console.batch',
               done: { id: 'noted', args: { kind: 'batch-end', ref: 'F5.diag' } }, hints: ['Check the projection in the console Batch window, then select Checked batch window. In the CLI, run batch-end again.'] },
             {
-              id: 'F5.restart', say: 'Find out why it abended before it abends again. Tonight, just restart it.',
+              id: 'F5.restart', say: 'Find out why it abended before it abends again. Tonight, just restart it.', target: 'changes.ops',
               precondition: { id: 'cardStarted', args: { card: 'JOB_ABEND' } },
               skipSay: 'The abend card never started in this week.',
               done: { id: 'jobRestarted' },
