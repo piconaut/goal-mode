@@ -86,7 +86,8 @@ npm run -s play -- runs/a.json plan submit
 commands. Staging and `plan show` print the draft and a before/after HMC estimate for edits to CP weights or logical
 counts. The draft expires at the next briefing. Staging, showing and discarding it cost no engineer-hours or trust.
 `plan submit` sends it through the normal Change Desk with the usual costs and clears it on success. A failed or
-refused submission leaves the draft available to edit, retry or discard.
+refused submission leaves the draft available to edit, retry or discard. Unlike the browser's basket, the draft
+is not part of `whatif`'s forks.
 
 ### Command shapes (quick reference)
 

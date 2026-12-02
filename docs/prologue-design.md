@@ -1110,7 +1110,7 @@ Tuning order:
   SDSF known, WLM never owned. It plays headlessly and logs every step where the guidance loses it;
   `docs/playtests/prologue-headless.md` is the first round.
 - **The what-if.** `tools/play.ts` gains `whatif [label]`: the worker's two forks (the day as planned, and with no
-  extra changes), advanced with its chunk size, printing the comparison and
+  extra changes; the forks don't include a `plan` draft), advanced with its chunk size, printing the comparison and
   recording the tutor note. It runs in the briefing, like the browser, and F1 asks for the empty-basket comparison.
 - **The reference's start.** F1, W1 and H1 are briefing beats, and the reference log starts each day before their
   steps. For W1 and H1 that is harmless (their decisive steps are read-only or skipped on this route), but it left
