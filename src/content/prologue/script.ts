@@ -437,7 +437,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
             { id: 'H5.form', say: 'Thursday\'s review, RCA #3. Choose the 11:00 RBANK incident on PROD2.', done: { id: 'ack' }, hints: [] },
             // RMF Report Analysis SC34-2665-60 PDF p.422 (printed 382) defines average device response time.
             {
-              id: 'H5.pin', say: 'Before you file, check the disk lead from our tour. Compare LCU 10\'s response time before the leak and later that day. Pin the later reading. It barely changed, so keep it on the board for comparison and leave it off the RCA.', target: 'tab.reports',
+              id: 'H5.pin', say: 'Before you file, check the disk lead from our tour. Compare LCU 10\'s response time before the leak and later that day. Pin the later reading. It barely changed, so keep it on the board for comparison and leave it off the RCA. A pin counts only when it is about the hurt work, its server or its host, inside the incident window, and notable against its own normal.', target: 'tab.reports',
               done: { id: 'pinnedFrom', args: { source: 'DASD' } },
               hints: ['In DASD Activity, compare LCU 10 at D4 09:30–10:00 and D4 13:00–13:30. In the later interval choose LCU 10 and device response time, then click Pin 10.'],
             },
