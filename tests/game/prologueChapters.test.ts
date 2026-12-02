@@ -260,7 +260,7 @@ describe('the script covers Monday and Tuesday (§9)', () => {
     expect(r.sim.wlm.definition.resourceGroups).toEqual([DDF_LIMIT]);
     expect(game.scheduledCards).toEqual([
       expect.objectContaining({ card: 'CAMPAIGN', day: 1, at: '11:00' }),
-      expect.objectContaining({ card: 'POWER_CAP', day: 2, at: '12:00' }),
+      expect.objectContaining({ card: 'POWER_CAP', day: 2, at: '12:27', durationHours: 4 / 60 }),
       expect.objectContaining({ card: 'CICS_SOS', day: 3, at: '10:00' }),
       expect.objectContaining({ card: 'RUNAWAY', day: 4, at: '09:30' }),
       expect.objectContaining({ card: 'JOB_ABEND', day: 4, at: '01:40' }),

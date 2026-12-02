@@ -221,7 +221,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 2, time: '06:00' },
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
-            { id: 'T6.form', say: 'Tuesday\'s review, and your first RCA. Choose the 11:00 CARDAUTH incident that lists MOBILE under Same cause. One filing covers the campaign\'s affected services.', done: { id: 'ack' }, hints: [] },
+            { id: 'T6.form', say: 'Tuesday\'s review, and your first RCA. Choose the 11:00 CARDAUTH incident that lists MOBILE under Same cause. One filing covers the campaign\'s affected services. Cards, Retail Banking, Teller and Payments can show DEPENDENCY in the reply because they waited on the same downstream Db2 work. We will follow MOBILE, where the cap showed up.', done: { id: 'ack' }, hints: [] },
             { id: 'T6.mechanism', say: 'Mechanism: the resource and the way it failed. The CAP delay pin shows that the resource-group limit held DDFPRD, so the mechanism is CAPPING. ROUTING is also defensible: the work was held on one image.', done: { id: 'ack' }, hints: [] },
             { id: 'T6.trigger', say: 'Trigger: what started it. The campaign multiplied mobile traffic by two and a half onto a class that was already capped, so the trigger is DEMAND_SURGE.', done: { id: 'ack' }, hints: [] },
             { id: 'T6.evidence', say: 'Attach both DDFPRD pins. CAP delay shows what held the work. The CP ms/txn pin shows ended/s rose while CPU cost per transaction stayed near normal. That proves what set it off. A complete mechanism recipe earns full evidence points, and proving the trigger too makes the evidence strong.', done: { id: 'ack' }, hints: [] },
@@ -294,14 +294,14 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
         },
         {
           id: 'W4',
-          at: { day: 2, time: '12:20' },
+          at: { day: 2, time: '12:28' },
           failFirstChange: true,
           failReason: 'HMC: image profile update rejected; retry',
           steps: [
-            { id: 'W4.what', say: 'Same machine, less of it. Facilities says the CPC is running on reduced capacity; find it in SYSINFO or Partition Data. What changed?', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III SYSINFO, or RMF Partition Data.'] },
+            { id: 'W4.what', say: 'Same machine, less of it. Facilities says the CPC is running on reduced capacity. Check live Monitor III while the fault is active. The 12:30 Partition Data interval will capture it too.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Open Monitor III CPC or SYSINFO.'] },
             { id: 'W4.verdict', say: 'Is the box full, or is someone in the way? Capacity is when the processor is saturated and nothing displaceable is running. Priority is when less important work is using CPU the hurt work could have had. Look at CPC busy and at what is running at low importance.', done: { id: 'ack' }, hints: ['Monitor III CPC and the service-class rows.'] },
             {
-              id: 'W4.response', say: 'Pick a response. Lower DEVT\'s weight or cap it in the HMC, hold discretionary batch, lower TSO\'s importance, or protect importance-1 work. Or ride it out: the fault ends tonight.', target: 'changes.hmc',
+              id: 'W4.response', say: 'Pick a response. Lower DEVT\'s weight or cap it in the HMC, hold discretionary batch, lower TSO\'s importance, or protect importance-1 work. Or ride it out while Facilities restores capacity.', target: 'changes.hmc',
               done: { id: 'anyOf', args: { refs: JSON.stringify([{ id: 'undoPending', args: { scope: 'hardware' } }, { id: 'noted', args: { kind: 'choice', ref: 'ride-cooling' } }]) } },
               choice: { label: 'Ride it out', noteKind: 'choice', ref: 'ride-cooling' },
               hints: ['DEVT\'s weight is in the HMC.', 'A change made now, during the day, is an emergency: trust and failure risk are real.'],
@@ -312,16 +312,16 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
               hints: ['The Requests results say why.'],
             },
             {
-              id: 'W4.onoff', say: 'One more lever: On/Off CoD, temporary capacity you pay for by the day. It is not for a six-hour fault: buying capacity for an afternoon costs more than it saves.', done: { id: 'ack' }, hints: [],
+              id: 'W4.onoff', say: 'One more lever: On/Off CoD, temporary capacity billed for at least a day. For this brief fault, weigh a full day of charges against the time the fault will last.', done: { id: 'ack' }, hints: [],
             },
           ],
         },
         {
           id: 'W5',
-          at: { day: 2, time: '18:10' },
+          at: { day: 2, time: '12:50' },
           steps: [
             {
-              id: 'W5.undo', say: 'The chiller is fixed and the machine is back. Take your cap off. Remember Tuesday: a temporary fix is not a fix. Undo it now as an emergency change, and it costs trust; leave it overnight and do it in tomorrow\'s briefing, and it costs only the wait.', target: 'changes.hmc',
+              id: 'W5.undo', say: 'Check that the machine is back, then take your temporary cap or weight change out. A live undo costs trust. If you leave it overnight, put it back in tomorrow\'s briefing.', target: 'changes.hmc',
               precondition: { id: 'undoPending', args: { scope: 'hardware' } },
               skipSay: 'You changed nothing this afternoon, so there is nothing to put back.', done: { id: 'anyOf', args: { refs: JSON.stringify([{ id: 'undoDone', args: { scope: 'hardware' } }, { id: 'noted', args: { kind: 'choice', ref: 'leave-hardware' } }]) } },
               choice: { label: 'Leave it for tomorrow', noteKind: 'choice', ref: 'leave-hardware' },
@@ -335,7 +335,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 3, time: '06:00' },
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
-            { id: 'W6.form', say: 'Wednesday\'s review, RCA #2. Choose the noon RBANK incident. The same fault also affected cards and mobile, so the cases share one RCA.', done: { id: 'ack' }, hints: [] },
+            { id: 'W6.form', say: 'Wednesday\'s review, RCA #2. Choose the noon RBANK incident. The same fault also affected Cards, Mobile and Payments, so the cases share one RCA.', done: { id: 'ack' }, hints: [] },
             { id: 'W6.which', say: 'Which resource? Was the machine full, or did something take the CPU? What started it?', done: { id: 'ack' }, hints: ['CPU Activity: the change reason is MACHINE.', 'Partition Data: same engines, less MSU per image.'] },
             // The game's CPC pin derives from SMF70CAI (z/OS 3.1 MVS SMF SA38-0667-60 PDF p.589, printed 561).
             {
@@ -348,7 +348,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
               done: { id: 'rcaFiledToday' },
               hints: ['Use the RCA form in the review.'],
             },
-            { id: 'W6.trust', say: 'An RCA\'s trust reward counts once per incident in its group, so the four services hurt by one fault do not pay four times. That is also why the truth engine groups them.', done: { id: 'ack' }, hints: [] },
+            { id: 'W6.trust', say: 'One filing earns the group\'s trust reward, with some extra credit for each service that was affected.', done: { id: 'ack' }, hints: [] },
           ],
         },
       ],
@@ -395,8 +395,8 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           failFirstChange: true,
           failReason: 'Change board: a conflicting change is in flight; retry',
           steps: [
-            { id: 'H2.where', say: 'A service on PROD2 is slow, but only some of its work. Where? Monitor III SYSWKM or WFEX: CICS work queued for a task slot on PROD2.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, SYSWKM or WFEX, the PROD2 regions.'] },
-            { id: 'H2.wait', say: 'CPU is fine, so what are the tasks waiting for? SMF CICS monitoring: MXT wait is up on PROD2 only, CPU and QR wait are normal. Then the region storage view: EDSA at EDSALIM, and SOS minutes.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, CICS 110.', 'Then the CICS region storage view.'] },
+            { id: 'H2.where', say: 'Month-end puts CPU pressure on Cards and Mobile on PROD2. Check a red ticker before you decide whether to file an RCA. Our case is Retail Banking and Payments. Where are those CICS tasks waiting? Check SYSWKM or WFEX on PROD2.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, SYSWKM or WFEX, the PROD2 regions.'] },
+            { id: 'H2.wait', say: 'What are those CICS tasks waiting for? In SMF CICS monitoring, MXT wait is up on PROD2 and the affected transactions have near-normal CPU and QR wait. Then the region storage view: EDSA at EDSALIM, and SOS minutes.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, CICS 110.', 'Then the CICS region storage view.'] },
             { id: 'H2.why', say: 'A region has a storage limit. When in-flight tasks no longer fit, CICS stops starting new ones, so they queue for a slot even though MXT would allow more. More slots does not help when it is storage that is short.', done: { id: 'ack' }, hints: [] },
             {
               id: 'H2.fix', say: 'Pick a fix: recycle the PROD2 AORs, raise EDSALIM, lower MXT to what storage holds, or route the CICS work to PROD1. The recycle is immediate and leaves nothing behind. Routing that nobody remembers is how PROD1 ends up doing PROD2\'s job for a year.', target: 'changes.cics',
@@ -437,7 +437,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 4, time: '06:00' },
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
-            { id: 'H5.form', say: 'Thursday\'s review, RCA #3. Choose the 11:00 RBANK incident on PROD2.', done: { id: 'ack' }, hints: [] },
+            { id: 'H5.form', say: 'Thursday\'s review, RCA #3. Choose the 11:00 RBANK incident on PROD2, the CICS case that includes Payments. The Cards and Mobile CPU cases and the overnight batch miss each need their own follow-up.', done: { id: 'ack' }, hints: [] },
             // RMF Report Analysis SC34-2665-60 PDF p.422 (printed 382) defines average device response time.
             {
               id: 'H5.pin', say: 'Before you file, check the disk lead from our tour. Compare LCU 10\'s response time before the leak and later that day. Pin the later reading. It barely changed, so keep it on the board for comparison and leave it off the RCA. A pin counts only when it is about the hurt work, its server or its host, inside the incident window, and notable against its own normal.', target: 'tab.reports',
@@ -492,7 +492,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           id: 'F2',
           at: { day: 4, time: '10:15' },
           steps: [
-            { id: 'F2.card', say: 'This one is yours. I am getting coffee. An ad-hoc query on the BI thread is burning a CP and it will not stop by itself.', target: 'tab.console', done: { id: 'ack' }, hints: ['The incidents panel names the service.'] },
+            { id: 'F2.card', say: 'PROD2 is still tight at month-end. For this case, follow the 09:00 Cards incident. An ad-hoc query on the BI thread is burning a CP. This one is yours. I am getting coffee.', target: 'tab.console', done: { id: 'ack' }, hints: ['The incidents panel names the service.'] },
             { id: 'F2.aiops', say: 'AIOps puts its top hypothesis on the incident card, with a confidence. It is right more often than it is wrong. That is not the same as right.', target: 'tab.console', done: { id: 'ack' }, hints: ['Read the hypothesis and its confidence on the card.'] },
             { id: 'F2.diag', say: 'PROCU: the ad-hoc work\'s IIPCP time is on PROD2\'s general CPs. There is no zIIP there, so zIIP-eligible Db2 time pays general rates. The machine is not short: one thread is taking CPU the rest of the work could have had. That is a priority story, not a capacity one.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, PROCU.'] },
             {
@@ -510,7 +510,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           id: 'F4',
           at: { day: 4, time: '18:00' },
           steps: [
-            { id: 'F4.batch', say: 'SMF 30 batch: last night\'s critical path as a Gantt, initiator queue time against elapsed. Batch is a chain: as fast as its slowest link and its longest wait for an initiator. Tonight\'s chain is longer, because it is month-end.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, batch (SMF 30).'] },
+            { id: 'F4.batch', say: 'If last night\'s batch missed six, start with month-end volume. In SMF 30 batch, read last night\'s critical path and compare initiator queue time with elapsed time. Tonight\'s chain is longer, so watch how much slack is left.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, batch (SMF 30).'] },
             { id: 'F4.classes', say: 'Change Desk, Batch and operations: the job classes and their initiators, and Routing. Look, do not change. A night is won or lost by how many initiators the critical work can reach.', target: 'changes.ops', done: { id: 'ack' }, hints: ['Change Desk, Batch and operations.'] },
             { id: 'F4.tso', say: 'And TSO: the team\'s own goal. If TSO gets slow, everything we do takes longer, including the work that keeps the bank running.', done: { id: 'ack' }, hints: [] },
           ],
@@ -529,7 +529,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
               hints: ['The batch panel, the abended job, Restart.', 'A restarted job rejoins the critical path where it stopped.'],
             },
             { id: 'F5.auto', say: 'Automation: one rule can restart a critical job once when it abends. It can misfire, and it is still cheaper than waking you for a restart.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, Automation rules.'] },
-            { id: 'F5.night', say: 'Now let the night run. If it makes six, no incident is the best RCA. If it misses, the review will have one more for you.', done: { id: 'ack' }, hints: [] },
+            { id: 'F5.night', say: 'Now let the night run. If batch still misses six after the restart, follow up on the critical job abend separately. The RCA lesson in the review is for the online query.', done: { id: 'ack' }, hints: [] },
           ],
         },
         {
@@ -537,7 +537,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           at: { day: 5, time: '06:00' },
           when: { id: 'phase', args: { phase: 'REVIEW' } },
           steps: [
-            { id: 'F3.form', say: 'Friday\'s review, RCA #4. Choose Friday\'s 09:00 CARDAUTH incident. This one is yours.', done: { id: 'ack' }, hints: [] },
+            { id: 'F3.form', say: 'Friday\'s review, RCA #4. Choose the 09:00 CARDAUTH incident on PROD2 that you investigated this morning. Later Cards and Mobile CPU misses are separate month-end cases. This one is yours.', done: { id: 'ack' }, hints: [] },
             { id: 'F3.file', say: 'File it.', done: { id: 'rcaFiledToday' }, hints: [] },
             // WLMGL END/S, APPL and CPU delay are in RMF Report Analysis SC34-2665-60 PDF pp.530, 534, 540 (printed 490, 494, 500).
             { id: 'F3.reply', say: 'Read the reply, then check Workload Activity for D5 09:30–10:00 on PROD2. STCHI period 1 CPU delay shows the wait. DDFPRD period 2 APPL shows the competing work. Together they prove the priority mechanism. The same APPL spike and that row\'s steady ended/s prove the runaway trigger. The fix is the query or the policy.', done: { id: 'ack' }, hints: [] },

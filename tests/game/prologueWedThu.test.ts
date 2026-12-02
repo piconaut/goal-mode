@@ -67,7 +67,7 @@ describe('Wednesday and Thursday, do nothing (PRO-05)', () => {
   it('schedules the cooling fault and the CICS leak at their designed times', () => {
     expect(PROLOGUE_CARDS).toEqual([
       expect.objectContaining({ card: 'CAMPAIGN', day: 1, at: '11:00' }),
-      expect.objectContaining({ card: 'POWER_CAP', day: 2, at: '12:00' }),
+      expect.objectContaining({ card: 'POWER_CAP', day: 2, at: '12:27', durationHours: 4 / 60 }),
       expect.objectContaining({ card: 'CICS_SOS', day: 3, at: '10:00' }),
       expect.objectContaining({ card: 'RUNAWAY', day: 4, at: '09:30' }),
       expect.objectContaining({ card: 'JOB_ABEND', day: 4, at: '01:40' }),
@@ -78,14 +78,21 @@ describe('Wednesday and Thursday, do nothing (PRO-05)', () => {
     const r = playDays(3);
     const day2 = r.incidents.filter((i) => i.day === 2 && i.truth.cause === 'POWER_CAP@2');
     expect(day2.length).toBeGreaterThan(0);
-    // The card starts at 12:00 and the beat opens at 12:20, so the window is the same hour.
+    // The card starts in the 12:00 hour, so the incidents open in that hour.
     const open = 2 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
     for (const i of day2) expect(i.startTick).toBeGreaterThanOrEqual(open);
     for (const i of day2) expect(i.startTick).toBeLessThan(open + TICKS_PER_HOUR);
     const e = expectOf('WED');
-    const filed = day2.find((i) => i.workloadId === 'CARDAUTH')!;
-    expect({ mechanism: filed.truth.mechanism, trigger: filed.truth.trigger }).toEqual({ mechanism: e.mechanism, trigger: e.trigger });
-    expect([...filed.truth.accepted!.mechanisms].sort()).toEqual([...e.accepted.mechanisms].sort());
+    // With Tuesday's cap left in place, the primary verdict reflects each workload's bottleneck. The cooling
+    // fault remains an accepted capacity diagnosis for all four, even though the reference route removes that cap.
+    expect(day2.map((i) => [i.workloadId, i.truth.mechanism]).sort()).toEqual([
+      ['CARDAUTH', 'DEPENDENCY'], ['MOBILE', 'CAPPING'], ['PAYMQ', 'CPU_PRIORITY'], ['RBANK', 'CPU_PRIORITY'],
+    ]);
+    for (const incident of day2) {
+      expect(incident.truth.trigger).toBe(e.trigger);
+      expect(incident.truth.accepted!.mechanisms).toContain(e.mechanism);
+      expect(incident.truth.accepted!.triggers).toContain(e.trigger);
+    }
     // Retail and Cards both break: a smaller machine, not one person's work.
     expect(day2.map((i) => i.workloadId)).toEqual(expect.arrayContaining(['MOBILE', 'CARDAUTH']));
   }, 240_000);
@@ -134,6 +141,45 @@ describe('the reference route through Wednesday and Thursday (PRO-05)', () => {
     expect(undoPendingKeys(r, 'cics')).toEqual([]);
   }, 180_000);
 
+  it('accounts for every incident on the reference week, including batch (PT-28)', () => {
+    const incidents = endRun().incidents.map((i) => [
+      i.day, 6 + (i.startTick - i.day * TICKS_PER_DAY) / TICKS_PER_HOUR,
+      i.workloadId, i.truth.cause, i.truth.mechanism, i.truth.trigger,
+    ]);
+    expect(incidents).toEqual([
+      [1, 11, 'CARDAUTH', 'CAMPAIGN@1', 'DEPENDENCY', 'DEMAND_SURGE'],
+      [1, 11, 'MOBILE', 'CAMPAIGN@1', 'CAPPING', 'DEMAND_SURGE'],
+      [1, 12, 'RBANK', 'CAMPAIGN@1', 'DEPENDENCY', 'DEMAND_SURGE'],
+      [1, 12, 'TELLER', 'CAMPAIGN@1', 'DEPENDENCY', 'DEMAND_SURGE'],
+      [1, 12, 'PAYMQ', 'CAMPAIGN@1', 'DEPENDENCY', 'DEMAND_SURGE'],
+      [2, 12, 'RBANK', 'POWER_CAP@2', 'CPU_CAPACITY', 'HARDWARE_FAULT'],
+      [2, 12, 'CARDAUTH', 'POWER_CAP@2', 'DEPENDENCY', 'HARDWARE_FAULT'],
+      [2, 12, 'MOBILE', 'POWER_CAP@2', 'CPU_CAPACITY', 'HARDWARE_FAULT'],
+      [2, 12, 'PAYMQ', 'POWER_CAP@2', 'CPU_CAPACITY', 'HARDWARE_FAULT'],
+      [3, 9, 'CARDAUTH', 'none:CPU:PROD2', 'CPU_PRIORITY', 'POLICY'],
+      [3, 11, 'RBANK', 'CICS_SOS@3', 'THREAD_LIMIT', 'APPLICATION_ERROR'],
+      [3, 11, 'PAYMQ', 'CICS_SOS@3', 'THREAD_LIMIT', 'APPLICATION_ERROR'],
+      [3, 12, 'MOBILE', 'none:CPU:PROD2', 'CPU_PRIORITY', 'POLICY'],
+      [3, 14, 'CARDAUTH', 'none:CPU:PROD2', 'CPU_PRIORITY', 'POLICY'],
+      [3, 18, 'BATCH', 'none:CPU:PROD1', 'CPU_PRIORITY', 'POLICY'],
+      [4, 9, 'CARDAUTH', 'RUNAWAY@4', 'CPU_PRIORITY', 'RUNAWAY_WORK'],
+      [4, 12, 'MOBILE', 'none:CPU:PROD2', 'CPU_PRIORITY', 'POLICY'],
+      [4, 14, 'CARDAUTH', 'none:CPU:PROD2', 'CPU_PRIORITY', 'POLICY'],
+      [4, 18, 'BATCH', 'JOB_ABEND@4', 'JOB_FAILURE', 'APPLICATION_ERROR'],
+    ]);
+  }, 240_000);
+
+  it('the reference cooling fault degrades services without reducing their worst hour to zero (PT-28)', () => {
+    const incidents = endRun().incidents.filter((i) => i.day === 2 && i.truth.cause === 'POWER_CAP@2');
+    expect(incidents.length).toBeGreaterThan(0);
+    for (const incident of incidents) {
+      expect(incident.worstAttainmentPct, incident.workloadId).toBeGreaterThan(0);
+      expect(incident.truth.trigger, incident.workloadId).toBe('HARDWARE_FAULT');
+    }
+    const filed = incidents.find((i) => i.rca !== null);
+    expect(filed?.truth).toMatchObject({ mechanism: 'CPU_CAPACITY', trigger: 'HARDWARE_FAULT' });
+  }, 240_000);
+
   it('lends the two subsystem tools on Ruth\'s cost centre, with an expiry, and the CICS answer arrives', () => {
     const r = endRun();
     expect(r.tools).toEqual(expect.arrayContaining(['CICS_MON', 'CF_DASD']));
@@ -148,10 +194,12 @@ describe('the reference route through Wednesday and Thursday (PRO-05)', () => {
     const pass = referencePass();
     // Read the board at filing time because later pins can evict the oldest readings.
     const steps = { TUE: 'T6.draft', WED: 'W6.trust', THU: 'H5.reply', FRI: 'F3.reply' } as const;
-    for (const [day, chapter, id, mechanism] of [[1, 'TUE', 1, 'CAPPING'], [2, 'WED', 11, 'CPU_CAPACITY'], [3, 'THU', 22, 'THREAD_LIMIT'], [4, 'FRI', 32, 'CPU_PRIORITY']] as const) {
+    for (const [day, chapter, cause, mechanism] of [[1, 'TUE', 'CAMPAIGN@1', 'CAPPING'], [2, 'WED', 'POWER_CAP@2', 'CPU_CAPACITY'], [3, 'THU', 'CICS_SOS@3', 'THREAD_LIMIT'], [4, 'FRI', 'RUNAWAY@4', 'CPU_PRIORITY']] as const) {
       const r = pass.steps.get(steps[chapter])!;
-      const filed = r.incidents.find((i) => i.id === id && i.day === day);
+      const filed = r.incidents.find((i) => i.day === day && i.truth.cause === cause && i.rca !== null);
       expect(filed, chapter).toBeDefined();
+      if (chapter === 'THU') expect(filed).toMatchObject({ workloadId: 'RBANK', startTick: 3 * TICKS_PER_DAY + 5 * TICKS_PER_HOUR });
+      if (chapter === 'FRI') expect(filed).toMatchObject({ workloadId: 'CARDAUTH', startTick: 4 * TICKS_PER_DAY + 3 * TICKS_PER_HOUR });
       expect(filed!.rcaGroup, chapter).toBeUndefined();
       const rca = filed!.rca!;
       expect(rca.mechanism, chapter).toBe(mechanism);
@@ -165,9 +213,9 @@ describe('the reference route through Wednesday and Thursday (PRO-05)', () => {
       }
       const named = {
         TUE: { mechanism: [[3, 'DELAY_CAP'], [3, 'DELAY_CAP']], trigger: [[4, 'CPU_PER_TXN'], [4, 'CPU_PER_TXN']] },
-        WED: { mechanism: [[18, 'DELAY_CPU'], [17, 'CAPACITY_ADJ']], trigger: [[17, 'CAPACITY_ADJ'], [19, 'CPU_PER_TXN']] },
-        THU: { mechanism: [[28, 'SOS_MIN'], [29, 'QR_WAIT']], trigger: [[28, 'SOS_MIN'], [31, 'CPU_VS_BASE']] },
-        FRI: { mechanism: [[37, 'DELAY_CPU'], [38, 'APPL']], trigger: [[38, 'APPL'], [39, 'ENDED_RATE']] },
+        WED: { mechanism: [[17, 'DELAY_CPU'], [16, 'CAPACITY_ADJ']], trigger: [[16, 'CAPACITY_ADJ'], [18, 'CPU_PER_TXN']] },
+        THU: { mechanism: [[27, 'SOS_MIN'], [28, 'QR_WAIT']], trigger: [[27, 'SOS_MIN'], [30, 'CPU_VS_BASE']] },
+        FRI: { mechanism: [[36, 'DELAY_CPU'], [37, 'APPL']], trigger: [[37, 'APPL'], [38, 'ENDED_RATE']] },
       } as const;
       for (const half of ['mechanism', 'trigger'] as const) {
         for (const [index, predicate] of rca.proof![half].predicates.entries()) {
@@ -178,22 +226,22 @@ describe('the reference route through Wednesday and Thursday (PRO-05)', () => {
       }
       if (chapter === 'THU') {
         expect(rca.trigger).toBe('APPLICATION_ERROR');
-        expect(rca.evidence!.map((v) => v.pinId).sort((a, b) => a - b)).toEqual([28, 29, 30, 31]);
-        expect(rca.proof!.mechanism.predicates[1]!.pinIds).toEqual([29, 30]);
+        expect(rca.evidence!.map((v) => v.pinId).sort((a, b) => a - b)).toEqual([27, 28, 29, 30]);
+        expect(rca.proof!.mechanism.predicates[1]!.pinIds).toEqual([28, 29]);
         const hourEnd = 3 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
-        for (const [pinId, metric, subject] of [[28, 'SOS_MIN', 'CICSAOR2'], [29, 'QR_WAIT', 'RBANK'], [30, 'QR_WAIT', 'PAYMQ'], [31, 'CPU_VS_BASE', 'RBANK']] as const) {
+        for (const [pinId, metric, subject] of [[27, 'SOS_MIN', 'CICSAOR2'], [28, 'QR_WAIT', 'RBANK'], [29, 'QR_WAIT', 'PAYMQ'], [30, 'CPU_VS_BASE', 'RBANK']] as const) {
           expect(r.pins.find((p) => p.id === pinId)).toMatchObject({ metric, subject, tick: hourEnd });
         }
-        for (const pinId of [29, 30]) expect(r.pins.find((p) => p.id === pinId)!.value).toBeLessThan(5);
+        for (const pinId of [28, 29]) expect(r.pins.find((p) => p.id === pinId)!.value).toBeLessThan(5);
       }
     }
   }, 240_000);
 
   it('the planted DASD pin is irrelevant to the storage leak', () => {
     const r = referencePass().steps.get('H5.reply')!;
-    const day3 = r.incidents.find((i) => i.id === 22 && i.day === 3 && i.truth.cause === 'CICS_SOS@3')!;
+    const day3 = r.incidents.find((i) => i.day === 3 && i.truth.cause === 'CICS_SOS@3' && i.rca !== null)!;
     expect(day3.truth.mechanism).toBe('THREAD_LIMIT');
-    const dasd = r.pins.find((p) => p.id === 27)!;
+    const dasd = r.pins.find((p) => p.id === 26)!;
     expect(dasd).toBeDefined();
     const dayStart = 3 * TICKS_PER_DAY;
     expect(dasd).toMatchObject({ source: 'DASD', metric: 'DASD_RESP', subject: '10', tick: dayStart + 7.5 * TICKS_PER_HOUR });
@@ -221,7 +269,7 @@ describe('the reference route through Wednesday and Thursday (PRO-05)', () => {
     const view = buildMon3(at, MIDWEST_PROLOGUE);
     const row = view.cpc.find((c) => c.cpcId === 'CPCA')!;
     const review = referencePass().steps.get('W6.trust')!;
-    const out = addPin({ ...review, pins: review.pins.filter((p) => p.id !== 17) }, MIDWEST_PROLOGUE,
+    const out = addPin({ ...review, pins: review.pins.filter((p) => p.id !== 16) }, MIDWEST_PROLOGUE,
       { source: 'CPC', lparId: row.lparId, metric: 'CAPACITY_ADJ', tick },
       (requested) => requested === tick ? { tick, view } : null);
     expect(out.ok, out.message).toBe(true);
@@ -229,13 +277,32 @@ describe('the reference route through Wednesday and Thursday (PRO-05)', () => {
     expect(pin).toMatchObject({ subject: 'CPCA', tick, metric: 'CAPACITY_ADJ' });
     expect(pin.value).toBeGreaterThanOrEqual(1);
     const group = review.incidents.filter((i) => i.day === 2 && i.truth.cause === 'POWER_CAP@2');
-    const pins = [pin, ...review.pins.filter((p) => p.id === 18 || p.id === 19)];
+    const pins = [pin, ...review.pins.filter((p) => p.id === 17 || p.id === 18)];
     const proof = judgeProof(out.run, MIDWEST_PROLOGUE, group, 'CPU_CAPACITY', 'HARDWARE_FAULT', pins);
     expect(proof.mechanism.predicates[1]!.pinIds).toContain(pin.id);
     expect(proof.trigger.predicates[0]!.pinIds).toContain(pin.id);
     expect(proof.mechanism.complete).toBe(true);
     expect(proof.trigger.complete).toBe(true);
   }, 180_000);
+});
+
+describe('the scripted triage guidance (PT-28)', () => {
+  it('distinguishes the scripted cases from the background and explains the batch misses', () => {
+    const steps = rules.chapters.flatMap((c) => c.beats.flatMap((b) => b.steps));
+    const say = (id: string) => steps.find((s) => s.id === id)!.say;
+    expect(say('T6.form')).toMatch(/DEPENDENCY/);
+    expect(say('T6.form')).toMatch(/same downstream Db2/);
+    expect(say('H2.where')).toMatch(/Cards and Mobile.*PROD2/);
+    expect(say('H2.where')).toMatch(/Retail Banking and Payments/);
+    expect(say('H2.why')).toMatch(/storage limit/);
+    expect(say('H5.form')).toMatch(/11:00 RBANK/);
+    expect(say('H5.form')).toMatch(/Cards and Mobile CPU cases.*batch miss/);
+    expect(say('F2.card')).toMatch(/09:00 Cards/);
+    expect(say('F3.form')).toMatch(/09:00 CARDAUTH/);
+    expect(say('F3.form')).toMatch(/Later Cards and Mobile CPU misses/);
+    expect(say('F4.batch')).toMatch(/last night.s batch.*month-end volume/);
+    expect(say('F5.night')).toMatch(/batch still misses.*restart/);
+  });
 });
 
 describe('the undo beats (PRO-05)', () => {

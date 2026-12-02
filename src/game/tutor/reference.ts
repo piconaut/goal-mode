@@ -106,7 +106,8 @@ export const PROLOGUE_REFERENCE: ReplayLog = {
     { kind:  'PIN', req:  { source:  'CPC', lparId:  'PROD2', metric:  'CAPACITY_ADJ', index:  108}},
     { kind: 'PIN', req: { source: 'WLMGL', index: 108, system: 'PROD1', scKey: 'DDFPRD#2', metric: 'DELAY_CPU' } },
     { kind: 'PIN', req: { source: 'WLMGL', index: 108, system: 'PROD1', scKey: 'DDFPRD#2', metric: 'CPU_PER_TXN' } },
-    { kind: 'RCA', incidentId: 11, mechanism: 'CPU_CAPACITY', trigger: 'HARDWARE_FAULT', evidenceIds: [17, 18, 19] },
+    // Wednesday's 12:00 RBANK incident, the POWER_CAP group.
+    { kind: 'RCA', incidentId: 12, mechanism: 'CPU_CAPACITY', trigger: 'HARDWARE_FAULT', evidenceIds: [16, 17, 18] },
     { kind:  'TUTOR_ACK'},
     { kind:  'DRAFT', optionId:  null},
     { kind: 'CHAPTER', id: 'THU' },
@@ -137,7 +138,8 @@ export const PROLOGUE_REFERENCE: ReplayLog = {
     { kind: 'PIN', req: { source: 'CICS', hour: '3:11', workloadId: 'RBANK', metric: 'QR_WAIT' } },
     { kind: 'PIN', req: { source: 'CICS', hour: '3:11', workloadId: 'PAYMQ', metric: 'QR_WAIT' } },
     { kind: 'PIN', req: { source: 'CICS', hour: '3:11', workloadId: 'RBANK', metric: 'CPU_VS_BASE' } },
-    { kind: 'RCA', incidentId: 22, mechanism: 'THREAD_LIMIT', trigger: 'APPLICATION_ERROR', evidenceIds: [28, 29, 30, 31] },
+    // Thursday's 11:00 RBANK incident, the CICS_SOS group.
+    { kind: 'RCA', incidentId: 21, mechanism: 'THREAD_LIMIT', trigger: 'APPLICATION_ERROR', evidenceIds: [27, 28, 29, 30] },
     { kind:  'TUTOR_ACK'},
     { kind:  'DRAFT', optionId:  null},
     { kind: 'CHAPTER', id: 'FRI' },
@@ -171,7 +173,8 @@ export const PROLOGUE_REFERENCE: ReplayLog = {
     { kind: 'PIN', req: { source: 'WLMGL', index: 199, system: 'PROD2', scKey: 'STCHI#1', metric: 'DELAY_CPU' } },
     { kind: 'PIN', req: { source: 'WLMGL', index: 199, system: 'PROD2', scKey: 'DDFPRD#2', metric: 'APPL' } },
     { kind: 'PIN', req: { source: 'WLMGL', index: 199, system: 'PROD2', scKey: 'DDFPRD#2', metric: 'ENDED_RATE' } },
-    { kind: 'RCA', incidentId: 32, mechanism: 'CPU_PRIORITY', trigger: 'RUNAWAY_WORK', evidenceIds: [37, 38, 39] },
+    // Friday's 09:00 CARDAUTH incident, the RUNAWAY group.
+    { kind: 'RCA', incidentId: 31, mechanism: 'CPU_PRIORITY', trigger: 'RUNAWAY_WORK', evidenceIds: [36, 37, 38] },
     { kind: 'TUTOR_ACK' },
     { kind: 'TUTOR_ACK' },
     { kind: 'TUTOR_ACK' },
