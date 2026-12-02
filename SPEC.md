@@ -1605,8 +1605,9 @@ it (the RCA card, `play rca`), and the proof is stored on the RCA (`rca.proof`, 
 `accepted` or `not accepted`, and an accepted alternate adds `(primary …)`; each recipe then says `proven` or `your
 pins did not prove it`. A failed predicate is worded as the fact the pin must show and quotes the largest reading
 among the related pins that fail it (a pin the predicate's relation and option allow). Every filed pin is listed as counted or with why it did not count (wrong window or subject, value
-inside normal, or consistent but proving no predicate). When a pin met a CPU line the hour average misses, the reply
-says the truth reads the clock hour. **Time base (RT-31, user decision 2026-11-23):** the truth's CPU lines (busy,
+inside normal, or consistent but proving no predicate). At a single-incident filing, when a CP busy pin meets the
+evidence line and the same resource misses its capacity line for the hour, the reply names the first breached
+clock hour and the pin that met the evidence line (PT-33). **Time base (RT-31, user decision 2026-11-23):** the truth's CPU lines (busy,
 displaceable share, the RT-07 bands) read the clock-hour average, the basis the SLA is judged on; a pin reads the one
 RMF interval it came from. The worst interval would let a reporting lever move the verdict (`rmfIntervalMin` is the
 player's, and Midwest starts coarse on purpose), and a share of ticks over the line is visible in no report (CAPPING's

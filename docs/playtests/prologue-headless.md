@@ -114,3 +114,9 @@ were tooling gaps and wrong words, not missing hints.
 
 The Console and CLI heat map both read the current smoothed WLM samples. Both now label those readings as live
 WLM samples. The CLI’s separate closed RMF interval reading shows its own time range and can have a different PI.
+
+## PT-33 follow-up (2026-12-02)
+
+The 97 % reading from 20:15–20:30 can meet the recipe’s processor-busy predicate. The capacity verdict uses the
+first breached clock hour, 20:00–21:00, which averaged 63.2 %. The RCA reply gives the hour and identifies the
+pin that met the evidence line.

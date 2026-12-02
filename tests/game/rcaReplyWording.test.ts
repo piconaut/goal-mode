@@ -5,6 +5,8 @@ import { incidentSubjects, type EvidencePin } from '../../src/game/evidence';
 import { hourBaseNote, pinVerdictLines, type ProofResult } from '../../src/game/proof';
 import { newRun } from '../../src/game/run';
 import type { CapacityBasis, Incident, RunState } from '../../src/game/types';
+import { tickOfPlayedHour } from '../../src/sim/core/clock';
+import { TICKS_PER_HOUR } from '../../src/sim/core/units';
 import { applyPlayCommand, newPlayFile } from '../../tools/playCore';
 import { truthOf } from '../helpers/truth';
 
@@ -77,9 +79,26 @@ describe('RCA reply wording (RT-30)', () => {
       pin(2, { source: 'CPC', metric: 'CPC_BUSY', subject: 'CPCA', system: 'CPCA', value: 90.1 }),
     ], { basis }), 'CPU_CAPACITY');
     expect(out.ok, out.text).toBe(true);
-    expect(out.text).toContain('The truth reads the clock hour: CPC CPCA averaged 87.1 % busy, under the 90 % line your pin met.');
+    expect(out.text).toContain("The capacity verdict uses the incident's first clock hour (D1 06:00–07:00). CPC CPCA averaged 87.1 % busy then. PIN2's 90.1 % met the 90 % evidence line.");
     // Recorded at filing: the note is not recomputed from whatever pins are left on the board (RT-30).
     expect(out.file.run.incidents[0]!.rca!.hourNote).toContain('averaged 87.1 % busy');
+  });
+
+  it('explains the 20:15 interval proof against the incident hour when capacity is not accepted', () => {
+    const startTick = tickOfPlayedHour(20);
+    const basis: CapacityBasis = { lparId: 'PROD1', cpcId: 'CPCA', lparBusyPct: 60, cpcBusyPct: 63.2, donorPct: 12, full: false };
+    const fixture = state([
+      pin(29, { value: 25, tick: startTick + TICKS_PER_HOUR / 2 }),
+      pin(30, { source: 'CPC', metric: 'CPC_BUSY', subject: 'CPCA', system: 'CPCA', value: 97, text: 'CPC CPCA busy 97.0 % (D1 20:15–20:30)', tick: startTick + TICKS_PER_HOUR / 2 }),
+    ], { startTick, endTick: startTick + TICKS_PER_HOUR, basis, truth: truthOf('CPU_PRIORITY', 'POLICY') });
+    const out = file({ ...fixture, sim: { ...fixture.sim, tick: startTick + TICKS_PER_HOUR } }, 'CPU_CAPACITY');
+    expect(out.ok, out.text).toBe(true);
+    expect(out.text).toContain('Mechanism CPU_CAPACITY not accepted');
+    expect(out.text).toContain('Mechanism CPU_CAPACITY: proven, and it earns nothing');
+    expect(out.text).toContain('PIN30 counted for the mechanism');
+    expect(out.file.run.incidents[0]!.rca!.proof!.mechanism.complete).toBe(true);
+    expect(out.file.run.incidents[0]!.rca!.evidencePoints).toBe(0);
+    expect(out.text).toContain("The capacity verdict uses the incident's first clock hour (D1 20:00–21:00). CPC CPCA averaged 63.2 % busy then. PIN30's 97.0 % met the 90 % evidence line.");
   });
 
   it('quotes an ended rate as an ended rate, not as the cost metric that carries it', () => {
@@ -123,7 +142,7 @@ describe('RCA reply wording (RT-30)', () => {
       pin(2, { source: 'CPC', metric: 'CPC_BUSY', subject: 'CPCA', system: 'CPCA', value: 92 }),
     ], { basis }), 'CPU_CAPACITY');
     expect(out.ok, out.text).toBe(true);
-    expect(out.text).not.toContain('The truth reads the clock hour');
+    expect(out.text).not.toContain('The capacity verdict uses');
     expect(out.file.run.incidents[0]!.rca!.hourNote).toBeUndefined();
   });
 });
@@ -157,12 +176,16 @@ describe('RT-30 reply helpers', () => {
     const cpc = pin(1, { source: 'CPC', metric: 'CPC_BUSY', subject: 'CPCA', system: 'CPCA', value: 90.1 });
     const lpar = pin(2, { source: 'CPC', metric: 'LPAR_BUSY', subject: 'PROD1', system: 'PROD1', value: 95 });
     const basis = (cpcBusyPct: number, lparBusyPct: number): CapacityBasis => ({ lparId: 'PROD1', cpcId: 'CPCA', lparBusyPct, cpcBusyPct, donorPct: 0, full: false });
-    expect(hourBaseNote(proof, [cpc], basis(87.1, 80))).toContain('CPC CPCA averaged 87.1 % busy');
-    expect(hourBaseNote(proof, [cpc], basis(90, 80))).toBeNull();
-    expect(hourBaseNote(proof, [lpar], basis(95, 88))).toContain('LPAR PROD1 averaged 88.0 % busy');
-    expect(hourBaseNote(proof, [lpar], basis(95, 90))).toBeNull();
+    const incident = (b?: CapacityBasis) => ({ startTick: base.sim.tick, basis: b });
+    expect(hourBaseNote(proof, [cpc], incident(basis(87.1, 80)))).toContain('CPC CPCA averaged 87.1 % busy');
+    expect(hourBaseNote(proof, [cpc], incident(basis(90, 80)))).toBeNull();
+    expect(hourBaseNote(proof, [lpar], incident(basis(95, 88)))).toContain('LPAR PROD1 used 88.0 % of its available CP capacity then');
+    expect(hourBaseNote(proof, [lpar], incident(basis(95, 94.9)))).toContain('94.9 %');
+    expect(hourBaseNote(proof, [lpar], incident(basis(95, 95)))).toBeNull();
+    expect(hourBaseNote(proof, [cpc], incident({ ...basis(87.1, 80), pool: 'ZIIP' }))).toBeNull();
+    expect(hourBaseNote(proof, [{ ...cpc, subject: 'OTHER' }], incident(basis(87.1, 80)))).toBeNull();
     // A pin that met no predicate, or an incident with no recorded basis, gets no note.
-    expect(hourBaseNote({ ...proof, mechanism: check('CPU_CAPACITY', [[]]) }, [cpc], basis(87.1, 80))).toBeNull();
-    expect(hourBaseNote(proof, [cpc], undefined)).toBeNull();
+    expect(hourBaseNote({ ...proof, mechanism: check('CPU_CAPACITY', [[]]) }, [cpc], incident(basis(87.1, 80)))).toBeNull();
+    expect(hourBaseNote(proof, [cpc], incident())).toBeNull();
   });
 });

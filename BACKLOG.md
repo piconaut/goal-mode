@@ -71,16 +71,6 @@ for RT-13: recipe scoring raises RCA scores, which feed the grade.
 PT-25…PT-34: the headless intern playtest of the prologue, 2026-11-29 (docs/playtests/prologue-headless.md). The
 step ids below are the script's own (`src/content/prologue/script.ts`), so the fix can find the text.
 
-### PT-33 · A pin can be rejected for not matching the clock hour, inside the incident's window
-`list: playtest-fixes · status: ready · priority: low · size: S · area: game`
-
-PIN30 was refused although the 20:15–20:30 interval was the incident's window: the check compares the clock hour and
-the truth's average is 63.2 % against the pin's 97 %.
-
-- Accept an interval inside the incident's window, or say which hour the half expects.
-
-Done when a pin on the incident's own interval is accepted, tested at that window.
-
 ### PT-34 · `advance N` can return the same clock time and read as a lost action
 `list: playtest-fixes · status: ready · priority: low · size: S · area: tooling`
 

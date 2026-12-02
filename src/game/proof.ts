@@ -3,13 +3,16 @@
 // makes the evidence strong. Pure; judged against the incident's recorded subjects like the per-pin verdicts.
 
 import { EVIDENCE_METRICS, MECHANISM_RECIPES, PROOF, TRIGGER_RECIPES, type EvidenceMetric, type PinRelation, type PredicateOption, type ProofRecipe } from '../content/evidence';
+import { CPU_CAPACITY } from '../content/incidents';
 import { triggerLabel } from '../content/rca';
 import type { Scenario } from '../sim/core/scenario';
+import { formatClock, hhmm } from '../sim/core/clock';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../sim/core/units';
 import { classify } from '../sim/wlm/classify';
 import { incidentWindow, notableFloor, pinRelation, smfHourEndTick, fmtValue, type EvidencePin, type PinVerdict } from './evidence';
 import { displaceable } from './displaceable';
-import type { CapacityBasis, Incident, IncidentSubjects, Mechanism, RunState, Trigger } from './types';
+import { idText } from './ids';
+import type { Incident, IncidentSubjects, Mechanism, RunState, Trigger } from './types';
 import { subsystemClasses } from './wlmEdit';
 
 interface PredicateCheck {
@@ -290,18 +293,22 @@ export function pinVerdictLines(proof: ProofResult | undefined, verdicts: readon
   });
 }
 
-/** When a met CPU predicate's pin is over a line the hour average misses, the truth reads the clock hour
- *  (RT-30). The clock-hour average is the truth's time base by decision (RT-31, SPEC §10). */
-export function hourBaseNote(proof: ProofResult, pins: readonly EvidencePin[], basis: CapacityBasis | null | undefined): string | null {
-  if (!basis) return null;
+/** Explain the difference between a CP busy pin and the first breached hour's capacity basis (RT-31, SPEC §10). */
+export function hourBaseNote(proof: ProofResult, pins: readonly EvidencePin[], incident: Pick<Incident, 'startTick' | 'basis'>): string | null {
+  const { basis, startTick } = incident;
+  if (!basis || basis.pool === 'ZIIP') return null;
   const met = new Set(proof.mechanism.predicates.filter((x) => x.met).flatMap((x) => x.pinIds));
   const pct = (x: number) => `${x.toFixed(1)} %`;
   for (const p of pins) {
-    if (!met.has(p.id)) continue;
-    if (p.metric === 'CPC_BUSY' && p.value >= PROOF.busyPct && basis.cpcBusyPct < PROOF.busyPct)
-      return `The truth reads the clock hour: CPC ${basis.cpcId} averaged ${pct(basis.cpcBusyPct)} busy, under the ${PROOF.busyPct} % line your pin met.`;
-    if (p.metric === 'LPAR_BUSY' && p.value >= PROOF.busyPct && basis.lparBusyPct < PROOF.busyPct)
-      return `The truth reads the clock hour: LPAR ${basis.lparId} averaged ${pct(basis.lparBusyPct)} busy, under the ${PROOF.busyPct} % line your pin met.`;
+    if (!met.has(p.id) || !(p.value >= PROOF.busyPct)) continue;
+    let reading: string;
+    if (p.metric === 'CPC_BUSY' && p.subject === basis.cpcId && basis.cpcBusyPct < 100 * CPU_CAPACITY.cpcBusyFrac)
+      reading = `CPC ${basis.cpcId} averaged ${pct(basis.cpcBusyPct)} busy then.`;
+    else if (p.metric === 'LPAR_BUSY' && p.subject === basis.lparId && basis.lparBusyPct < 100 * CPU_CAPACITY.lparBusyFrac)
+      reading = `LPAR ${basis.lparId} used ${pct(basis.lparBusyPct)} of its available CP capacity then.`;
+    else continue;
+    const hour = `${formatClock(startTick).slice(0, -3)}–${hhmm(startTick + TICKS_PER_HOUR)}`;
+    return `The capacity verdict uses the incident's first clock hour (${hour}). ${reading} ${idText('pin', p.id)}'s ${pct(p.value)} met the ${PROOF.busyPct} % evidence line.`;
   }
   return null;
 }
