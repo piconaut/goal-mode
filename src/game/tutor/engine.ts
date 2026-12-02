@@ -65,8 +65,9 @@ export function enterBeat(run: RunState, rules: PrologueRules, index: number): R
   // A lesson's undo base is the configuration at the beat that opens before its changes (W2, H2): capture it once.
   const undoBase = beat.captureUndo ? { ...(t.undoBase ?? {}), ...captureUndo(run, beat.captureUndo) } : t.undoBase;
   const tutor: TutorState = { ...t, beat: index, step: 0, hintRung: 0, chapter: beats[index]!.chapter, done: [...t.done, ...rest, ...skipped], undoBase };
-  // Ruth's licences for the beat (H4's SMF 113) go on before its steps, so a trial never depends on the player buying it.
-  const lent = (beat.grantTools ?? []).reduce((r, id) => grantToolTrial(r, id), run);
+  // Ruth lends the tools before the beat's first step.
+  const lent = (beat.grantTools ?? []).reduce((r, tool) =>
+    typeof tool === 'string' ? grantToolTrial(r, tool) : grantToolTrial(r, tool.id, tool.extraDays), run);
   // The handover's note is written when its beat opens, so the player reads it, not a summary of it (§5.5 F7).
   const noted = beat.handover ? msg(lent, 'Ruth', 'Handover notes', handoverNote(lent)) : lent;
   return progressTutor({ ...noted, tutor }, rules);

@@ -15,7 +15,7 @@ import { addPin, judgeEvidence } from '../../src/game/evidence';
 import { buildMon3 } from '../../src/game/mon3';
 import { judgeProof } from '../../src/game/proof';
 import { advance, newRun, startDay } from '../../src/game/run';
-import { currentStep } from '../../src/game/tutor/engine';
+import { beatsOf, currentStep, enterBeat } from '../../src/game/tutor/engine';
 import { holds } from '../../src/game/tutor/predicates';
 import { PROLOGUE_REFERENCE } from '../../src/game/tutor/reference';
 import { captureUndo, undoPendingKeys } from '../../src/game/tutor/undo';
@@ -25,6 +25,9 @@ import { financeView } from '../../src/game/finance';
 import { expireToolTrials, grantToolTrial } from '../../src/game/tools';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../../src/sim/core/units';
 import { referencePass } from '../helpers/prologueReplay';
+import { applyPlayCommand, type PlayCommand, type PlayFile } from '../../tools/playCore';
+import { SAVE_VERSION } from '../../src/game/runFile';
+import { buildView } from '../../src/game/view';
 
 const game = MIDWEST_PROLOGUE_GAME;
 const rules = game.prologue!;
@@ -114,6 +117,47 @@ describe('Wednesday and Thursday, do nothing (PRO-05)', () => {
 });
 
 describe('the reference route through Wednesday and Thursday (PRO-05)', () => {
+  it('makes each subsystem tour view available at its reference step without spending Insight', () => {
+    const pass = referencePass();
+    const first = pass.steps.get('H4.db2')!;
+    for (const tool of ['DB2_ACCT', 'CF_DASD', 'SMF113']) {
+      expect(first.tools, tool).toContain(tool);
+      expect(first.toolTrials?.some((trial) => trial.id === tool), tool).toBe(true);
+    }
+    expect(first.toolTrials!.find((trial) => trial.id === 'DB2_ACCT')!.untilDay).toBe(first.day + 1);
+    expect(pass.steps.get('F1.whatif')!.tools).not.toContain('DB2_ACCT');
+    const commands: [string, PlayCommand][] = [
+      ['H4.db2', { cmd: 'smf', kind: 'DB2' }],
+      ['H4.db2', { cmd: 'smf', kind: 'DB2_STATS' }],
+      ['H4.cf', { cmd: 'report', kind: 'CF' }],
+      ['H4.dasd', { cmd: 'report', kind: 'DASD' }],
+      ['H4.cpumf', { cmd: 'smf', kind: 'SMF113' }],
+    ];
+    for (const [step, command] of commands) {
+      const run = pass.steps.get(step)!;
+      expect(run.insight, step).toBe(first.insight);
+      const file: PlayFile = { version: SAVE_VERSION, run, pendingPolicy: null, log: [] };
+      const out = applyPlayCommand(file, command);
+      expect(out.ok, `${step}: ${out.text}`).toBe(true);
+      expect(out.text, step).not.toMatch(/no data|requires|locked/i);
+    }
+    const mq = pass.steps.get('H4.mq')!;
+    expect(mq.insight).toBe(first.insight);
+    expect(buildView(mq, MIDWEST_PROLOGUE).config.mq.length).toBeGreaterThan(0);
+
+    // Even without enough Insight to buy the licences, entering H4 lends them and leaves the balance untouched.
+    const loanIds = ['DB2_ACCT', 'CF_DASD', 'SMF113'];
+    const short = { ...first, insight: 9.5, tools: first.tools.filter((id) => !loanIds.includes(id)),
+      toolTrials: (first.toolTrials ?? []).filter((trial) => !loanIds.includes(trial.id)) };
+    const index = beatsOf(rules).findIndex(({ beat }) => beat.id === 'H4');
+    const lent = enterBeat(short, rules, index);
+    expect(lent.insight).toBe(9.5);
+    for (const id of loanIds) expect(lent.tools, id).toContain(id);
+    const out = applyPlayCommand({ version: SAVE_VERSION, run: lent, pendingPolicy: null, log: [] }, { cmd: 'smf', kind: 'DB2' });
+    expect(out.ok, out.text).toBe(true);
+    expect(out.text).not.toMatch(/no data|requires|locked/i);
+  }, 300_000);
+
   it('completes every step, spends at most six of the eight hours a day, and ends with BASEPOL and the plant as it started', () => {
     const pass = referencePass();
     expect(pass.lastDay).toBe(4);

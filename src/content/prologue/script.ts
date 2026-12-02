@@ -398,7 +398,7 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
           failReason: 'Change board: a conflicting change is in flight; retry',
           steps: [
             { id: 'H2.where', say: 'Month-end puts CPU pressure on Cards and Mobile on PROD2. Check a red ticker before you decide whether to file an RCA. Our case is Retail Banking and Payments. Where are those CICS tasks waiting? Check SYSWKM or WFEX on PROD2.', target: 'tab.monitor', done: { id: 'ack' }, hints: ['Monitor III, SYSWKM or WFEX, the PROD2 regions.'] },
-            { id: 'H2.wait', say: 'What are those CICS tasks waiting for? In SMF CICS monitoring, MXT wait is up on PROD2 and the affected transactions have near-normal CPU and QR wait. Then the region storage view: EDSA at EDSALIM, and SOS minutes.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, CICS 110.', 'Then the CICS region storage view.'] },
+            { id: 'H2.wait', say: 'What are those CICS tasks waiting for? Open SMF 110 with CICS monitoring. MXT wait is up on PROD2 and the affected transactions have near-normal CPU and QR wait.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, CICS 110. In the CLI, use smf CICS.'] },
             { id: 'H2.why', say: 'A region has a storage limit. When in-flight tasks no longer fit, CICS stops starting new ones, so they queue for a slot even though MXT would allow more. More slots does not help when it is storage that is short.', done: { id: 'ack' }, hints: [] },
             {
               id: 'H2.fix', say: 'Pick a fix: recycle the PROD2 AORs, raise EDSALIM, lower MXT to what storage holds, or route the CICS work to PROD1. The recycle is immediate and leaves nothing behind. Routing that nobody remembers is how PROD1 ends up doing PROD2\'s job for a year.', target: 'changes.cics',
@@ -425,13 +425,13 @@ export const PROLOGUE_SCRIPT: PrologueRules = {
         {
           id: 'H4',
           at: { day: 3, time: '14:40' },
-          grantTools: ['SMF113'],
+          grantTools: [{ id: 'DB2_ACCT', extraDays: 0 }, 'CF_DASD', 'SMF113'],
           steps: [
-            { id: 'H4.db2', say: 'The subsystem tour. Db2 accounting (SMF 101): class 1 elapsed time, CPU per transaction against its baseline, class 3 suspensions. Db2 statistics: DBAT waits at MAXDBAT.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, Db2 101.'] },
-            { id: 'H4.mq', say: 'Change Desk, MQ: the queue managers, queue depth, and where MQ\'s address spaces are classified.', target: 'changes.mq', done: { id: 'ack' }, hints: ['Change Desk, Systems, MQ.'] },
-            { id: 'H4.cf', say: 'RMF, CF Activity: two coupling facilities, sync and async requests. When a CF is slow, z/OS spins waiting for it, so a CF problem can look like a CPU problem.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, CF Activity.'] },
-            { id: 'H4.dasd', say: 'RMF, DASD Activity: response, IOSQ and DISC per LCU. Change Desk, DASD: HyperPAV aliases per LCU. A busy LCU is a scary number, and often not the reason the work is slow.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, DASD Activity.', 'Change Desk, Systems, DASD.'] },
-            { id: 'H4.cpumf', say: 'SMF 113, CPU MF: one sentence on cache misses, and why low-polarity engines lose cache. I have turned it on for the afternoon: it costs a little, but you should see it once.', target: 'tab.reports', done: { id: 'ack' }, hints: [] },
+            { id: 'H4.db2', say: 'My cost centre covers any missing licences for the tour. The Db2 accounting loan (DB2_ACCT) runs until the day ends. Compare class 1 elapsed time, CPU per transaction and class 3 suspensions in SMF 101. Then check how many DBAT requests waited in Db2 statistics.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, Db2 101 and Db2 statistics. In the CLI, use smf DB2 and smf DB2_STATS. No Insight purchase needed today.'] },
+            { id: 'H4.mq', say: 'Change Desk, Systems, MQ is open with the basic tools. Read the Payments queue depth and its maximum. The CLI status command shows the PAYMQ service level.', target: 'changes.mq', done: { id: 'ack' }, hints: ['Change Desk, Systems, MQ. In the CLI, find PAYMQ in status.'] },
+            { id: 'H4.cf', say: 'Open RMF CF Activity with the CF Activity and DASD reports tool (CF_DASD). Compare synchronous service time on CF01 and CF02. A slow synchronous request can keep a CP busy waiting.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, CF Activity. In the CLI, use report CF. My cost centre covers the tool if you do not own it.'] },
+            { id: 'H4.dasd', say: 'The same CF_DASD tool opens DASD Activity. Compare response time, IOSQ and DISC per LCU. HyperPAV aliases are in Change Desk, Systems, DASD.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, DASD Activity. In the CLI, use report DASD.'] },
+            { id: 'H4.cpumf', say: 'Open CPU Measurement Facility counters in SMF analytics. My cost centre covers the SMF113 tool. Compare the L1 cache miss percentages across images. When work moves between engines, it can lose cache locality.', target: 'tab.reports', done: { id: 'ack' }, hints: ['RMF Reports, SMF analytics, SMF 113. In the CLI, use smf SMF113.'] },
           ],
         },
         {
