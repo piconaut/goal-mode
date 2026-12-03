@@ -10,6 +10,7 @@ Size rule (under 450 lines, one line per status item): CLAUDE.md. Design: [SPEC.
 ## Current status
 
 Recent work, one line each (details in the PRs and Git history):
+- 2026-12-03: release and preview artifacts rebuilt from `main` 2c0482b and `dev` 9eac9f0.
 - 2026-12-02: PT-34 makes the play CLI report when a tutorial beat opens before the clock advances.
 - 2026-12-02: PT-33 names the first breached clock hour in the RCA capacity reply and identifies the pin that met the evidence line for the same resource.
 - 2026-12-02: PT-32 labels the Console heat map and the play CLI’s PI readings as live WLM samples. The CLI also identifies PI from the closed RMF interval by its own time range.
@@ -139,10 +140,9 @@ Recent work, one line each (details in the PRs and Git history):
   The 27-card event deck is complete; add events only if a playtest asks for them.
 - **Published builds** (republish on request):
   - **Release (main):** [artifact](https://claude.ai/artifact/GD8gCYCtcpRMvdT9JybCVv) (sharing is "anyone with the
-    link"), "GOAL MODE (release · main 4a3a590)", rebuilt 2026-11-16 from `main` at `4a3a590` (merge of #363).
+    link"), "GOAL MODE (release · main 2c0482b)", rebuilt 2026-12-03 from `main` at `2c0482b` (merge of #517).
   - **Preview (dev):** [artifact](https://claude.ai/artifact/MbFdETzQXwuj87CvtiQyNW) (private until shared),
-    "GOAL MODE (preview · dev 3da33f5)", built 2026-11-16 from `dev` at `3da33f5` (#364; the same game as the
-    release, since #364 changed docs only).
+    "GOAL MODE (preview · dev 9eac9f0)", rebuilt 2026-12-03 from `dev` at `9eac9f0` (#543).
 - **Try it:** `npm run dev`; `npm run sim -- --days 2 --hourly --report 12 --detail ONLHI#1`.
   CLI reference: [docs/agents.md](docs/agents.md).
 
