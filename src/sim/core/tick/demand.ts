@@ -177,7 +177,10 @@ export function lparDemand(t: TickCtx, l: LparConfig): void {
       if (writeFrac > 0) {
         const drain = content!.drain;
         if (drain) {
-          const remainSec = Math.max(0, (drain.untilTick - prev.tick) * TICK_SEC);
+          // APPROX (PR-29): while claims are still held, use the release deadline plus the tick-rounded run window.
+          // The utility can get its drain sooner, or time out before it runs.
+          const pendingRunTicks = drain.phase === 'WAITING' ? Math.ceil(profile!.drain.runSec / TICK_SEC) : 0;
+          const remainSec = (Math.max(0, drain.untilTick - prev.tick) + pendingRunTicks) * TICK_SEC;
           if (remainSec > profile!.claimTimeoutSec) {
             failFrac = Math.max(failFrac, writeFrac);
           } else {

@@ -205,17 +205,6 @@ without query parallelism is plausibly about one engine, but the books read do n
 parallelism assumption; or make the reach a card/content property. Done when: the user decides and the cap, SPEC §17
 and the realism test match.
 
-### PR-29 · A posting's drain wait leaves out the drain's own run
-`list: pr-followups · status: ready · priority: low · size: S · area: sim`
-
-Source: review of PR #517 (RF-10, N3, 2026-11-28). While a drain is `WAITING` (`src/sim/subsys/db2Contention.ts`),
-`drain.untilTick` is the wait deadline, so the posting's remaining time in `src/sim/core/tick/demand.ts` (the RF-10
-block, `remainSec`) leaves out the run window that follows. With 25 s of wait left and a 20 s run, a posting is
-held 25 s when its real wait is 45 s, past the 30 s claim timeout. Postings early in the window also fail on the
-deadline even when the readers release sooner. Change: while `WAITING`, count the remaining wait plus the run
-window, or keep it and mark it `// APPROX:` with the reason. Done when: a test pins the posting's held time or
-failure in both phases, SPEC §17 states the rule, and goldens and the sweep follow the sim-entry rules.
-
 ### PR-30 · Does RMF hand the CF master gatherer to another system within an interval?
 `list: pr-followups · status: blocked: research · priority: low · size: S · area: sim`
 

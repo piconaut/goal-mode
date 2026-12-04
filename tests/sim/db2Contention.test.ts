@@ -86,10 +86,10 @@ describe('PT-51 Db2 reader and drain', () => {
     expect(stats(next)?.claimReleaseWaitSec).toBe(0);
     expect(next.env.db2Contention?.drain?.phase).toBe('DRAINED');
     expect(lock(next, 'CARDAUTH')).toBe(0); // Another object, same members.
-    // RF-10: a writers-only drain still stops the write class; a posting waits out its run window.
+    // A running drain holds a posting for the remaining 20 s run window.
     const rbank = next.last.workloads.find((w) => w.id === 'RBANK')!;
     expect(rbank.failed).toBe(0);
-    expect((rbank.parts.drainLock ?? 0) / rbank.completions).toBeCloseTo(profile.writes.RBANK! * profile.drain.runSec, 8);
+    expect((rbank.parts.drainLock ?? 0) / rbank.completions).toBeCloseTo(profile.writes.RBANK! * 20, 8);
     const outside = step(pressured, [{ kind: 'SET_ROUTING', workloadId: 'RBANK', routing: { DEVT: 1 } }], s);
     expect(lock(outside)).toBe(0); // Same workload, an independent Db2.
     expect(outside.last.workloads.find((w) => w.id === 'RBANK')!.parts.drainLock ?? 0).toBe(0);
@@ -108,13 +108,19 @@ describe('PT-51 Db2 reader and drain', () => {
     const other = draining.last.workloads.find((w) => w.id === 'CARDAUTH')!;
     expect(other.failed).toBe(0);
     expect(other.parts.drainLock ?? 0).toBe(0);
-    // In the drain's last wait ticks a posting's hold is under the timeout, so it commits and SMF 101 shows the wait.
-    const late = until(pressured, startDrain + 10, s);
+    // With 30 s until the deadline and a 20 s run, the 50 s estimate exceeds the timeout.
+    const nearDeadline = until(pressured, startDrain + 10, s);
+    expect(nearDeadline.env.db2Contention?.drain?.phase).toBe('WAITING');
+    const timedOut = nearDeadline.last.workloads.find((w) => w.id === 'RBANK')!;
+    expect(timedOut.failed).toBeGreaterThan(0);
+    expect(timedOut.parts.drainLock ?? 0).toBe(0);
+    // With 10 s until the deadline and a 20 s run, the 30 s estimate meets the timeout.
+    const late = until(pressured, startDrain + 12, s);
     expect(late.env.db2Contention?.drain?.phase).toBe('WAITING');
     const rbank = late.last.workloads.find((w) => w.id === 'RBANK')!;
     expect(rbank.failed).toBe(0);
     expect((rbank.parts.drainLock ?? 0) / rbank.completions)
-      .toBeCloseTo(profile.writes.RBANK! * profile.claimTimeoutSec, 8);
+      .toBeCloseTo(profile.writes.RBANK! * 30, 8);
     // The hold stays in the response time and SMF 101, but not in the CICS task-slot hold: no MXT queue.
     expect(Object.keys(late.env.slotQueue ?? {}).filter((k) => k.endsWith(':MXT'))).toEqual([]);
     const hour = newHour(late.tick - 1);
