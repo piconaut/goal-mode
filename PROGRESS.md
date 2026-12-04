@@ -10,6 +10,7 @@ Size rule (under 450 lines, one line per status item): CLAUDE.md. Design: [SPEC.
 ## Current status
 
 Recent work, one line each (details in the PRs and Git history):
+- 2026-12-04: PR-29 includes the upcoming utility run in a posting’s drain-wait estimate until the drain is granted, then uses the remaining run time.
 - 2026-12-03: release and preview artifacts rebuilt from `main` 2c0482b and `dev` 9eac9f0.
 - 2026-12-02: PT-34 makes the play CLI report when a tutorial beat opens before the clock advances.
 - 2026-12-02: PT-33 names the first breached clock hour in the RCA capacity reply and identifies the pin that met the evidence line for the same resource.
