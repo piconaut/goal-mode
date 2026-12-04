@@ -518,6 +518,17 @@ export const CODEX: CodexEntry[] = [
     discover: { tools: ['CICS_MON'] },
   },
   {
+    id: 'qr-dispatch-interval',
+    title: 'QR TCB dispatch / interval',
+    category: 'Measurement',
+    body: 'A CICS region runs one transaction at a time on its QR TCB. Its dispatch / interval ratio is the share of elapsed time it spent dispatched. The CICS region statistics show that share as a percentage. The game uses one pooled estimate for all AORs on an image. A high reading can explain why tasks hold their MXT slots longer. QR wait in the transaction table instead measures each task’s redispatch delay.',
+    sources: [
+      { label: 'IBM CICS TS 6 Performance Guide, PDF p.19 (printed 11)', url: 'https://www.ibm.com/docs/en/SSGMCP_6.1.0/pdf/performance_pdf.pdf#page=19' },
+      { label: 'IBM CICS TS 6 Monitoring CICS, PDF p.295 (printed 287)', url: 'https://www.ibm.com/docs/en/SSJL4D_6.x/pdf/monitoring-reference_pdf.pdf#page=295' },
+    ],
+    discover: { tools: ['CICS_MON'] },
+  },
+  {
     id: 'smf113',
     title: 'CPU MF counters (SMF 113), RNI and LSPR categories',
     category: 'Measurement',

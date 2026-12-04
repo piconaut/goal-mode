@@ -234,6 +234,8 @@ export interface LparTick {
   iipcpReported?: boolean;
   /** CICS AOR dynamic storage this tick (SOS = in-flight tasks no longer fit under EDSALIM). */
   cicsStorage?: CicsStorageTick[];
+  /** Reporting only: pooled QR dispatch / interval fraction for this image's AORs. Absent in older ticks. */
+  qrBusyFrac?: number;
   /** Transactions that abended in a sick region this tick, by region (PT-52); absent when none did. */
   cicsAbends?: Record<string, number>;
   /** DBAT requests that waited for a slot this tick (reporting: QUEDBAT/IFCID 73). */

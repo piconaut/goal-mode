@@ -213,7 +213,7 @@ export function step(before: SimState, commands: readonly Command[], scenario: S
     slotQueue: {},
     readerDispatch: undefined,
     dbatWaitedByLpar: {},
-    cicsStorageBy: {},
+    cicsStatsBy: {},
     cicsAbendsBy: {},
   };
   for (const l of zosLpars) lparDemand(t, l);

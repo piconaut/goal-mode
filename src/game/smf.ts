@@ -280,18 +280,23 @@ export interface CicsStorageRow {
   peakMb: number;
   limitMb: number;
   sosSec: number;
+  /** QR TCB dispatch / interval %, absent for hours without measured QR dispatch time. */
+  qrBusyPct?: number;
   /** Transactions that abended in the region during the hour. */
   abends?: number;
 }
 
-/** CICS statistics per AOR for an hour: storage manager (EDSA peak against EDSALIM, time short on storage) and the
- *  region's transaction abends (Abend Count XMRAENDC, kept per region: CICS TS 6 Statistics Reference PDF p.358
- *  (printed 348)). */
+/** CICS statistics per AOR for an hour: storage, transaction abends (CICS TS 6 Statistics Reference PDF p.358,
+ * printed 348) and QR dispatch / interval (CICS TS 6 Performance Guide PDF p.19, printed 11). */
 export function cicsStorageStats(run: RunState, key: string): CicsStorageRow[] {
   const st = key === 'current' ? run.hour?.cicsStorage : run.smfHours.find((x) => `${x.day}:${x.hourOfDay}` === key)?.cicsStorage;
   return Object.entries(st ?? {})
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([region, v]) => ({ region, ...v }));
+    .map(([region, { qrDispatch, ...v }]) => ({
+      region,
+      ...v,
+      ...(qrDispatch ? { qrBusyPct: 100 * qrDispatch.dispatchSec / qrDispatch.intervalSec } : {}),
+    }));
 }
 
 export interface BatchJobRow {

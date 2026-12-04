@@ -76,8 +76,8 @@ export type PinRequest =
   /** Db2 statistics (DISPLAY DDF): the cumulative count of DBAT requests that waited for a slot during the hour,
    * subject the Db2 member's LPAR. `hour` is an SMF hour key or `current` for the open hour. */
   | { source: 'DB2_STATS'; hour: string; lparId: string; metric: EvidenceMetric }
-  /** SMF 110 region storage (RT-11): an AOR's minutes short on storage in that hour, subject the region. */
-  | { source: 'CICS_STORAGE'; hour: string; region: string }
+  /** CICS statistics for an AOR. Requests without a metric pin SOS minutes. */
+  | { source: 'CICS_STORAGE'; hour: string; region: string; metric?: 'SOS_MIN' | 'QR_BUSY' }
   /** Monitor III PROCU (RT-11): one address space's EAppl CPU, subject the jobname. A past `tick` needs a view
    * whose history kept the job rows (the browser's, not the CLI's trimmed one). */
   | { source: 'PROCU'; system: string; jobname: string; tick?: number }
@@ -358,16 +358,13 @@ function locate(run: RunState, scenario: Scenario, req: PinRequest, history?: Mo
       return hourlyEvidence(run, req, req.workloadId, read, 'No such transaction row', 'That metric is not in CICS monitoring', 'CICS 110', true);
     }
     case 'CICS_STORAGE': {
-      const tick = hourEndTick(run, req.hour);
-      if (tick === null) return 'No such hour';
-      const read = (key: string): number | undefined => cicsStorageStats(run, key).find((x) => x.region === req.region)?.sosSec;
-      const sec = read(req.hour);
-      if (sec === undefined) return 'No such region row';
-      const i = run.smfHours.findIndex((h) => `${h.day}:${h.hourOfDay}` === req.hour);
-      const upto = i < 0 ? run.smfHours.length : i;
-      const earlier = run.smfHours.slice(Math.max(0, upto - EVIDENCE.baselineRows), upto);
-      const baseline = median(earlier.map((h) => read(`${h.day}:${h.hourOfDay}`)).map((x) => (x === undefined ? undefined : x / 60)).filter(NUM));
-      return { source: 'CICS 110', metric: 'SOS_MIN', subject: req.region, system: '*PLEX', tick, value: sec / 60, ...(baseline !== undefined ? { baseline } : {}) };
+      const metric = req.metric ?? 'SOS_MIN';
+      const read = (key: string) => {
+        const r = cicsStorageStats(run, key).find((x) => x.region === req.region);
+        return r ? { SOS_MIN: r.sosSec / 60, QR_BUSY: r.qrBusyPct ?? null } : null;
+      };
+      const source = metric === 'QR_BUSY' ? 'CICS statistics' : 'CICS 110';
+      return hourlyEvidence(run, { hour: req.hour, metric }, req.region, read, 'No such region row', 'No QR dispatch recorded for this region and hour', source);
     }
     case 'PROCU': {
       const m = mon3(req.tick);
@@ -477,7 +474,7 @@ export const fmtValue = (m: EvidenceMetric, v: number) => {
 function pinWhen(p: Located, req: PinRequest): string {
   // An RMF interval pin is about the whole interval, so label it as `report` does (PT-48).
   if (p.fromTick !== undefined) return `${formatClock(p.fromTick).slice(0, -3)}–${hhmm(p.tick)}`;
-  if (p.source === 'Db2 101' || p.source === 'CICS 110' || p.source === 'Db2 statistics') {
+  if (p.source === 'Db2 101' || p.source === 'CICS 110' || p.source === 'CICS statistics' || p.source === 'Db2 statistics') {
     const startTick = 'hour' in req && req.hour === 'current'
       ? Math.floor(p.tick / TICKS_PER_HOUR) * TICKS_PER_HOUR
       : p.tick - TICKS_PER_HOUR;
@@ -543,6 +540,8 @@ export function pinRelation(run: RunState, inc: Incident, p: EvidencePin, s: Inc
   switch (p.source) {
     case 'SYSWKM':
       return s.servers.some((a) => p.subject === a.jobname && p.system === a.lparId) ? 'server' : null;
+    case 'CICS statistics':
+      return s.servers.some((a) => a.jobname === p.subject) ? 'server' : null;
     case 'CICS 110':
       // A region's storage row names the region, not the workload (RT-11): a serving AOR is the work's server.
       return p.metric === 'SOS_MIN'

@@ -120,7 +120,7 @@ function placeFor(kind: Kind, o: PredicateOption, relation: string): Pick<Eviden
   }
   if (DB2_FAMILY.has(m)) return relation === 'self' && kind !== 'BATCH' ? { source: 'Db2 101', subject: workloadId, system: '*PLEX' } : null;
   if (CICS_FAMILY.has(m)) return relation === 'self' && kind === 'CICS' ? { source: 'CICS 110', subject: workloadId, system: '*PLEX' } : null;
-  if (m === 'SOS_MIN') return relation === 'server' && kind === 'CICS' ? { source: 'CICS 110', subject: 'CICSAOR1', system: '*PLEX' } : null;
+  if (m === 'SOS_MIN' || m === 'QR_BUSY') return relation === 'server' && kind === 'CICS' ? { source: m === 'QR_BUSY' ? 'CICS statistics' : 'CICS 110', subject: 'CICSAOR1', system: '*PLEX' } : null;
   if (m === 'JOB_APPL') {
     if (relation === 'server') return kind === 'CICS' ? { source: 'PROCU', subject: 'CICSAOR1', system: 'PROD1' } : null;
     // MONAGENT runs in STCMED (importance 3), below every hurt class here.
@@ -290,13 +290,14 @@ describe('proof recipe vocabulary (RT-13)', () => {
 describe('THREAD_LIMIT\'s ruling-out tie (RT-34)', () => {
   const rec = MECHANISM_RECIPES.THREAD_LIMIT;
   const pin = (kind: Kind, o: PredicateOption, id: number) => pinFor(fixtureRun, kind, o, id)!;
+  const qrWait = () => rec.predicates[1].options.find((o) => o.metric === 'QR_WAIT')!;
   const judge = (kind: Kind, pins: EvidencePin[]) =>
     judgeProof(fixtureRun, MIDWEST, [fixtureIncident(fixtureRun, kind, truthOf('THREAD_LIMIT', 'POLICY'))], 'THREAD_LIMIT', 'POLICY', pins).mechanism;
 
   it('rules out a CICS slot queue with the QR wait, not with a normal cost per transaction', () => {
     const mxt = pin('CICS', rec.predicates[0].options[0]!, 6000);
     const cpu = pin('CICS', rec.predicates[1].options[0]!, 6001);
-    const qr = pin('CICS', rec.predicates[1].options[2]!, 6002);
+    const qr = pin('CICS', qrWait(), 6002);
     const saturated = { ...qr, value: 6762 };
     const failed = judge('CICS', [mxt, cpu]);
     expect(failed.predicates[0]!.met).toBe(true);
@@ -318,11 +319,11 @@ describe('THREAD_LIMIT\'s ruling-out tie (RT-34)', () => {
     const cpu = pin('DDF', rec.predicates[1].options[0]!, 6101);
     expect(judge('DDF', [dbat, cpu]).complete).toBe(true);
     // A CICS queue's tie does not let a QR reading complete a DBAT symptom, nor the reverse.
-    expect(judge('DDF', [dbat, pin('CICS', rec.predicates[1].options[2]!, 6102)]).predicates[1]!.met).toBe(false);
+    expect(judge('DDF', [dbat, pin('CICS', qrWait(), 6102)]).predicates[1]!.met).toBe(false);
     const init = pin('BATCH', rec.predicates[0].options[3]!, 6200);
-    const jobCpu = pin('BATCH', rec.predicates[1].options[3]!, 6201);
+    const jobCpu = pin('BATCH', rec.predicates[1].options.find((o) => o.metric === 'JOB_CPU')!, 6201);
     expect(judge('BATCH', [init, jobCpu]).complete).toBe(true);
-    expect(judge('BATCH', [init, pin('CICS', rec.predicates[1].options[2]!, 6202)]).predicates[1]!.met).toBe(false);
+    expect(judge('BATCH', [init, pin('CICS', qrWait(), 6202)]).predicates[1]!.met).toBe(false);
   });
 
   it('needs every met symptom ruled out: a DBAT queue beside an MXT queue does not let cost stand in for QR', () => {
@@ -331,11 +332,40 @@ describe('THREAD_LIMIT\'s ruling-out tie (RT-34)', () => {
     // are met and each needs its own discriminator.
     const dbat = pin('CICS', rec.predicates[0].options[1]!, 6301);
     const cpu = pin('CICS', rec.predicates[1].options[0]!, 6302);
-    const qr = pin('CICS', rec.predicates[1].options[2]!, 6303);
+    const qr = pin('CICS', qrWait(), 6303);
     const costOnly = judge('CICS', [mxt, dbat, cpu]);
     expect(costOnly.predicates[0]!.met).toBe(true);
     expect(costOnly.predicates[1]!.met).toBe(false);
     expect(judge('CICS', [mxt, dbat, cpu, qr]).complete).toBe(true);
+  });
+
+  it('shares a region QR reading across grouped SOS incidents, but requires the SOS region', () => {
+    const a = fixtureIncident(fixtureRun, 'CICS', truthOf('THREAD_LIMIT', 'APPLICATION_ERROR'));
+    const b = { ...a, id: 1000, workloadId: 'TELLER', rcaGroup: a.id,
+      subjects: { ...a.subjects, servers: [...a.subjects.servers] } };
+    const sos = pin('CICS', rec.predicates[0].options.find((o) => o.metric === 'SOS_MIN')!, 6450);
+    const busy = pin('CICS', rec.predicates[1].options.find((o) => o.metric === 'QR_BUSY')!, 6451);
+    const cpu = pin('CICS', TRIGGER_RECIPES.APPLICATION_ERROR.predicates[1].options.find((o) => o.metric === 'CPU_PER_TXN')!, 6452);
+    const judgeGroup = (pins: EvidencePin[]) => judgeProof(fixtureRun, MIDWEST, [a, b], 'THREAD_LIMIT', 'APPLICATION_ERROR', pins);
+    const proof = judgeGroup([sos, busy, cpu]);
+    expect(proof.mechanism.complete).toBe(true);
+    expect(proof.trigger.complete).toBe(true);
+    const otherRegion = { ...busy, subject: 'CICSAOR3' };
+    // Even a different serving region cannot rule out the SOS pin's region.
+    const bothServing = [a, b].map((i) => ({ ...i, subjects: { ...i.subjects, servers: [...i.subjects.servers, { jobname: 'CICSAOR3', lparId: 'PROD1' }] } }));
+    expect(judgeProof(fixtureRun, MIDWEST, bothServing, 'THREAD_LIMIT', 'APPLICATION_ERROR', [sos, otherRegion, cpu]).mechanism.predicates[1]!.met).toBe(false);
+    expect(judgeGroup([sos, { ...busy, subject: 'NOT_A_REGION' }, cpu]).mechanism.predicates[1]!.met).toBe(false);
+  });
+
+  it('shares QR busy for MXT only when the region serves each incident', () => {
+    const a = fixtureIncident(fixtureRun, 'CICS', truthOf('THREAD_LIMIT', 'POLICY'));
+    const b = { ...a, id: 1000, workloadId: 'TELLER', rcaGroup: a.id };
+    const mxt = pin('CICS', rec.predicates[0].options.find((o) => o.metric === 'MXT_WAIT')!, 6460);
+    const mxtB = { ...mxt, id: 6461, subject: 'TELLER' };
+    const busy = pin('CICS', rec.predicates[1].options.find((o) => o.metric === 'QR_BUSY')!, 6462);
+    expect(judgeProof(fixtureRun, MIDWEST, [a, b], 'THREAD_LIMIT', 'POLICY', [mxt, mxtB, busy]).mechanism.complete).toBe(true);
+    const bElsewhere = { ...b, subjects: { ...b.subjects, servers: [{ jobname: 'CICSAOR3', lparId: 'PROD1' }] } };
+    expect(judgeProof(fixtureRun, MIDWEST, [a, bElsewhere], 'THREAD_LIMIT', 'POLICY', [mxt, mxtB, busy]).mechanism.predicates[1]!.met).toBe(false);
   });
 
   it('does not let a QR reading on another workload rule out this one in a grouped RCA', () => {
@@ -345,7 +375,7 @@ describe('THREAD_LIMIT\'s ruling-out tie (RT-34)', () => {
       id: 1000, workloadId: 'TELLER', subjects: incidentSubjects(fixtureRun, MIDWEST, 'TELLER', fixtureRun.day), rcaGroup: 999,
     };
     const mxt = pin('CICS', rec.predicates[0].options[0]!, 6400);
-    const qrLow = { ...pin('CICS', rec.predicates[1].options[2]!, 6401), subject: 'TELLER' };
+    const qrLow = { ...pin('CICS', qrWait(), 6401), subject: 'TELLER' };
     const mech = judgeProof(fixtureRun, MIDWEST, [a, b], 'THREAD_LIMIT', 'POLICY', [mxt, qrLow]).mechanism;
     expect(mech.predicates[0]!.met).toBe(true);
     expect(mech.predicates[1]!.met).toBe(false);
@@ -840,8 +870,14 @@ describe('every recipe from a replayed incident (RT-13)', () => {
       { source: 'CICS', hour: hour(r), workloadId: 'RBANK', metric: 'CPU_VS_BASE' },
       { source: 'WLMGL', index: last(r), system: 'PROD2', scKey: 'ONLHI#1', metric: 'WM_READY' },
       { source: 'CICS', hour: hour(r), workloadId: 'RBANK', metric: 'QR_WAIT' },
+      { source: 'CICS_STORAGE', hour: hour(r), region: 'CICSAOR2', metric: 'QR_BUSY' },
     ]);
     const inc = incidentOn(x, 'RBANK');
+    expect(pins[5]!.value).toBeLessThan(PROOF.qrBusyPct);
+    const grouped = [inc, { ...incidentOn(x, 'TELLER'), id: 1000, rcaGroup: inc.id }];
+    const groupProof = judgeProof(x, MIDWEST, grouped, 'THREAD_LIMIT', 'APPLICATION_ERROR', [pins[0]!, pins[5]!, pins[2]!]);
+    expect(groupProof.mechanism.complete).toBe(true);
+    expect(groupProof.trigger.complete).toBe(true);
     // The CICS slot queue is ruled out by the QR wait, not by the cost per transaction (RT-34), whether the
     // symptom is the MXT wait or a region's SOS time.
     proves(x, inc, [pins[1]!, pins[4]!], ['THREAD_LIMIT']);
@@ -862,8 +898,13 @@ describe('every recipe from a replayed incident (RT-13)', () => {
       { source: 'CICS', hour: hour(r), workloadId: 'TELLER', metric: 'MXT_WAIT' },
       { source: 'CICS', hour: hour(r), workloadId: 'TELLER', metric: 'QR_WAIT' },
       { source: 'CICS', hour: hour(r), workloadId: 'TELLER', metric: 'CPU_VS_BASE' },
+      { source: 'CICS_STORAGE', hour: hour(r), region: 'CICSAOR1', metric: 'QR_BUSY' },
     ]);
-    const [mxt, qr, cpu] = pins as [EvidencePin, EvidencePin, EvidencePin];
+    const [mxt, qr, cpu, busy] = pins as [EvidencePin, EvidencePin, EvidencePin, EvidencePin];
+    expect(busy.value).toBeGreaterThanOrEqual(PROOF.qrBusyPct);
+    const busyProof = judgeProof(x, MIDWEST, [incidentOn(x, 'TELLER')], 'THREAD_LIMIT', 'POLICY', [mxt, busy]);
+    expect(busyProof.mechanism.predicates[1]!.met).toBe(false);
+    expect(busyProof.mechanism.predicates[1]!.failedReading).toMatchObject({ metric: 'QR_BUSY', value: busy.value });
     expect(mxt.value).toBeGreaterThanOrEqual(5);
     expect(qr.value).toBeGreaterThanOrEqual(5);
     expect(Math.abs(cpu.value / cpu.baseline! - 1)).toBeLessThanOrEqual(PROOF.normalBand);

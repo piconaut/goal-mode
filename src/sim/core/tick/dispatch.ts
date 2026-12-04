@@ -382,7 +382,7 @@ export function dispatchLpar(t: TickCtx, l: LparConfig, sums: TickSums): void {
   const srv = t.imageInputs[l.id]!.servers;
   systems.push(srv ? { lparId: l.id, scps, servers: srv.map((x) => ({ ...x })) } : { lparId: l.id, scps });
   const cics = regions?.targets;
-  const cicsStorage = t.cicsStorageBy[l.id];
+  const cicsStats = t.cicsStatsBy[l.id];
   const cicsAbends = t.cicsAbendsBy[l.id];
   const dbatWaited = t.dbatWaitedByLpar[l.id];
   lparTicks.push({
@@ -397,7 +397,7 @@ export function dispatchLpar(t: TickCtx, l: LparConfig, sums: TickSums): void {
     iipcpReported: img.iipcpReported,
     ...(res.rcs ? { rcs: res.rcs } : {}),
     ...(cics ? { cics } : {}),
-    ...(cicsStorage ? { cicsStorage } : {}),
+    ...(cicsStats ? { cicsStorage: cicsStats.storage, qrBusyFrac: cicsStats.qrBusyFrac } : {}),
     ...(cicsAbends ? { cicsAbends } : {}),
     ...(dbatWaited !== undefined && dbatWaited > 1e-9 ? { dbatWaited } : {}),
   });
