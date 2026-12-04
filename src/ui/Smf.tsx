@@ -256,7 +256,7 @@ export function Smf({ v, game, openAnalytics }: { v: ViewModel; game: GameHandle
           ))}
         {d?.kind === 'CICS' && (d.storage?.length ?? 0) > 0 && (
           <>
-            <h4>Per region (storage manager and transaction statistics)</h4>
+            <h4>Per region (storage, dispatcher and transaction statistics)</h4>
             <table>
               <thead>
                 <tr>
@@ -264,6 +264,7 @@ export function Smf({ v, game, openAnalytics }: { v: ViewModel; game: GameHandle
                   <th className="num">EDSA peak MB</th>
                   <th className="num">EDSALIM MB</th>
                   <th className="num">SOS time</th>
+                  <th className="num">QR dispatch/interval %</th>
                   <th className="num">Abends</th>
                 </tr>
               </thead>
@@ -276,6 +277,12 @@ export function Smf({ v, game, openAnalytics }: { v: ViewModel; game: GameHandle
                     <td className={`num${r.sosSec > 0 ? ' bad' : ''}`}>
                       {r.sosSec > 0 ? `${(r.sosSec / 60).toFixed(0)} min (DFHSM0133)` : '0'}
                       <PinButton game={game} req={{ source: 'CICS_STORAGE', hour: h, region: r.region }} label={`${r.region} SOS time`} />
+                    </td>
+                    <td className="num">
+                      {r.qrBusyPct === undefined ? '—' : <>
+                        {f1(r.qrBusyPct)}
+                        <PinButton game={game} req={{ source: 'CICS_STORAGE', hour: h, region: r.region, metric: 'QR_BUSY' }} label={`${r.region} QR dispatch/interval`} />
+                      </>}
                     </td>
                     <td className={`num${(r.abends ?? 0) > 0 ? ' bad' : ''}`}>{Math.round(r.abends ?? 0)}</td>
                   </tr>

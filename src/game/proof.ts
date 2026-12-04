@@ -153,31 +153,28 @@ interface Related {
   p: EvidencePin;
   ctx: ProofContext;
   relation: PinRelation | null;
-  /** Index in the judged group: a tied ruling-out option must read the same incident as the symptom it rules out. */
+  /** Index in the judged group. A pin can relate to more than one incident. */
   incident: number;
 }
 
 type Predicate = ProofRecipe['predicates'][number];
 
+/** A regional QR reading for SOS must come from the AOR that reported SOS. A workload MXT reading names no AOR,
+ * so its QR reading can be from a related serving region. Other ruling-out readings stay tied to the incident. */
+function rulesOut(o: PredicateOption, reading: Related, symptom: Related): boolean {
+  return reading.incident === symptom.incident && (o.rulesOut?.includes(symptom.p.metric) ?? false)
+    && (o.metric !== 'QR_BUSY' || symptom.p.metric !== 'SOS_MIN' || reading.p.subject === symptom.p.subject);
+}
+
 function checkRecipe(related: readonly Related[], claim: Mechanism | Trigger, recipe: ProofRecipe, pins: readonly EvidencePin[]): RecipeCheck {
-  const meets = (pred: Predicate, e: Related): boolean => pred.options.some((o) => optionHolds(e.ctx, e.p, e.relation, o));
   const holding = (pred: Predicate, ok: (o: PredicateOption, p: EvidencePin, e: Related) => boolean) =>
     new Set(related.filter((e) => pred.options.some((o) => ok(o, e.p, e) && optionHolds(e.ctx, e.p, e.relation, o))).map((e) => e.p.id));
   // An option marked `sameWork` must read the same row (image and class, or workload) as a pin meeting the first
   // predicate: a cost rise on one class and a flat rate on another are not one regression. Group pooling is untouched,
   // since the tie is between pins, whichever incident each was judged for.
-  const first = holding(recipe.predicates[0], () => true);
+  const symptoms = related.filter((e) => recipe.predicates[0].options.some((o) => optionHolds(e.ctx, e.p, e.relation, o)));
+  const first = new Set(symptoms.map((e) => e.p.id));
   const firstWork = new Set(pins.filter((p) => first.has(p.id)).map(workOf));
-  // Which symptoms met the first predicate, per incident, for a ruling-out option tied to one of them (RT-34): the QR
-  // wait rules out a CICS slot queue, CPU per transaction a DBAT queue. A grouped RCA pools rows from several
-  // incidents, so the tie is per incident: a QR reading on another workload cannot rule out this one's slot queue.
-  const firstMetrics = new Map<number, Set<EvidenceMetric>>();
-  for (const e of related) {
-    if (e.relation === null || !meets(recipe.predicates[0], e)) continue;
-    const s = firstMetrics.get(e.incident) ?? new Set<EvidenceMetric>();
-    s.add(e.p.metric);
-    firstMetrics.set(e.incident, s);
-  }
   const predicates = recipe.predicates.map((pred, k): PredicateCheck => {
     // A predicate without tied options keeps the ordinary any-option rule; a tied one must cover every met symptom
     // on its own incident, so a CICS slot queue needs its QR reading even when a DBAT queue also shows.
@@ -187,21 +184,14 @@ function checkRecipe(related: readonly Related[], claim: Mechanism | Trigger, re
       const failed = pinIds.length > 0 ? undefined : failedReadingOf(pred, related);
       return { label: pred.label, met: pinIds.length > 0, pinIds, ...(failed ? { failedReading: failed } : {}) };
     }
-    const uncovered = new Map<number, Set<EvidenceMetric>>();
+    const uncovered: Related[] = [];
     const cover = new Set<number>();
-    for (const [incident, symptoms] of firstMetrics) {
-      for (const m of symptoms) {
-        const entries = related.filter((e) => e.incident === incident && e.relation !== null
-          && pred.options.some((o) => o.rulesOut?.includes(m) && optionHolds(e.ctx, e.p, e.relation, o)
-            && (!o.sameWork || firstWork.has(workOf(e.p)))));
-        if (entries.length === 0) {
-          const u = uncovered.get(incident) ?? new Set<EvidenceMetric>();
-          u.add(m);
-          uncovered.set(incident, u);
-        } else for (const e of entries) cover.add(e.p.id);
-      }
+    for (const symptom of symptoms) {
+      const ids = holding(pred, (o, p, e) => rulesOut(o, e, symptom) && (!o.sameWork || firstWork.has(workOf(p))));
+      if (ids.size === 0) uncovered.push(symptom);
+      else for (const id of ids) cover.add(id);
     }
-    const met = uncovered.size === 0 && firstMetrics.size > 0;
+    const met = uncovered.length === 0 && symptoms.length > 0;
     const pinIds = pins.map((p) => p.id).filter((id) => cover.has(id));
     const failed = met ? undefined : failedReadingOf(pred, related, uncovered);
     return { label: pred.label, met, pinIds, ...(failed ? { failedReading: failed } : {}) };
@@ -214,16 +204,14 @@ function checkRecipe(related: readonly Related[], claim: Mechanism | Trigger, re
  *  Only a pin the predicate's own relation and option allow is quoted: a wrong-class row must not explain the
  *  failure (RT-30). A rate reading is an ended rate, whatever metric carries the cost. With `required` (a tied
  *  predicate), only an option that rules out one of the uncovered symptoms on that pin's incident is quoted. */
-function failedReadingOf(pred: Predicate, related: readonly Related[], required?: ReadonlyMap<number, Set<EvidenceMetric>>): PredicateCheck['failedReading'] {
+function failedReadingOf(pred: Predicate, related: readonly Related[], required?: readonly Related[]): PredicateCheck['failedReading'] {
   let best: PredicateCheck['failedReading'];
-  for (const { p, ctx, relation, incident } of related) {
+  for (const e of related) {
+    const { p, ctx, relation } = e;
     if (relation === null) continue;
     const o = pred.options.find((x) => x.metric === p.metric && x.relations.includes(relation));
     if (!o) continue;
-    if (required) {
-      const needing = required.get(incident);
-      if (!o.rulesOut || !needing || !o.rulesOut.some((m) => needing.has(m))) continue;
-    }
+    if (required && !required.some((symptom) => rulesOut(o, e, symptom))) continue;
     if (optionHolds(ctx, p, relation, o)) continue;
     const value = o.reading === 'rate' ? p.rate?.value : p.value;
     if (value === undefined) continue;

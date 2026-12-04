@@ -94,8 +94,8 @@ export interface TickCtx {
   readerDispatch?: Record<string, ReaderDispatch>;
   /** DBAT requests that waited for a slot this tick, per LPAR (reporting: QUEDBAT/IFCID 73). */
   dbatWaitedByLpar: Record<string, number>;
-  /** CICS region storage per LPAR (reporting only). */
-  cicsStorageBy: Record<string, CicsStorageTick[]>;
+  /** CICS region storage and pooled QR dispatch per LPAR (reporting only). */
+  cicsStatsBy: Record<string, { storage: CicsStorageTick[]; qrBusyFrac: number }>;
   /** Transactions that abended in a sick CICS region, per LPAR and region (reporting only, PT-52). */
   cicsAbendsBy: Record<string, Record<string, number>>;
 }

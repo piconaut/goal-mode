@@ -1620,13 +1620,16 @@ Notable recipes: CPU_CAPACITY reads a full processor (CPC/image busy ≥ 90 %, o
 displaceable consumer (a less important period, or a job, at ≥ 10 % of the image), CAPPING a capped image or CAP delay;
 DEMAND_SURGE is the ended rate ≥ 1.25 × its normal at a flat CPU per transaction, and a change regression the reverse
 (≥ 1.3 ×, rate flat), both halves on the same row (the same class on the same image, or the same workload). THREAD_LIMIT
-ties its ruling-out half to the symptom that met the first predicate: a CICS slot queue (`MXT_WAIT`, or `SOS_MIN` on a
-region) is ruled out only by `QR_WAIT` < 5 ms/txn on the hurt work, because tasks held on a saturated QR TCB keep
-their MXT slots longer at an unchanged cost per transaction (MXT counts user tasks, and QRMODDLY is a dispatched task's
-wait for redispatch on QR: [CICS Performance PDF p.89 (printed 81)](https://www.ibm.com/docs/en/SSGMCP_6.1.0/pdf/performance_pdf.pdf#page=89),
-[CICS Monitoring PDF p.295 (printed 287)](https://www.ibm.com/docs/en/SSJL4D_6.x/pdf/monitoring-reference_pdf.pdf#page=295)); a DBAT queue keeps CPU per transaction normal and an
-initiator wait the jobs' CPU wait < 25 % (RT-34, `rulesOut`). Every symptom the first predicate shows needs its own
-reading, on that incident, so a CICS queue beside a DBAT queue needs both. CF_SERVICE and IO also accept a resource
+ties its ruling-out half to the symptom that met the first predicate. For a CICS slot queue, rule out QR saturation
+with QR TCB dispatch/interval under `PROOF.qrBusyPct` (FICTIONAL) at a serving AOR or QR wait < 5 ms/txn on the hurt
+work. Tasks held on a saturated QR TCB keep their MXT slots longer at an unchanged cost per transaction. To rule out
+QR saturation for a `SOS_MIN` pin using dispatch, read the same AOR. One regional pin can cover multiple incidents it serves, within
+each incident's evidence window. The workload-level QR wait option still applies per incident. A DBAT queue needs
+normal CPU per transaction and an initiator wait needs the jobs' CPU wait < 25 %. A CICS queue beside a DBAT queue
+requires both types of reading. [CICS Performance Guide PDF p.19 (printed 11)](https://www.ibm.com/docs/en/SSGMCP_6.1.0/pdf/performance_pdf.pdf#page=19)
+· [PDF p.89 (printed 81)](https://www.ibm.com/docs/en/SSGMCP_6.1.0/pdf/performance_pdf.pdf#page=89) · [CICS Monitoring PDF p.295 (printed 287)](https://www.ibm.com/docs/en/SSJL4D_6.x/pdf/monitoring-reference_pdf.pdf#page=295)
+
+CF_SERVICE and IO also accept a resource
 far slower than its peers (≥ 4× the best CF's sync time or async conversion, or ≥ 4× the all-LCU median DISC or
 response; the pin carries the peer reading), so a standing misconfiguration proves from the CF or DASD report even
 when its own history is flat (RT-35). The truth accepts it only when that resource carries ≥ ⅓ of the response time;
@@ -2245,7 +2248,7 @@ The confirmed facts behind these ratings, with page links and where the sim diff
 | SMF 113 counters, LSPR category | **Plausible model / real table** | L1MP/RNI/CPI are FICTIONAL functions of polarity mix and CPC busy; the LOW/AVERAGE/HIGH table is IBM's |
 | Response-time distributions | **Log-normal assumption** | Tunable σ per workload |
 | CF sync/async, 50% CF guideline, shared-CF penalties | **Real concepts, invented coefficients** | Per connected system with a 10 µs/km link round trip (RMF's own figure); CF-side utilisation stays plex-wide. Reported per structure copy × system and per CF × system as RMF does (p.372–378); a duplexed request's link term uses the farther copy for both rows (APPROX). Every line's service times are per request (synchronous time over the synchronous requests), so a CF line and a subchannel line are the request-weighted figures of the structure lines under them; a subchannel line equals the sum of its structure lines (real RMF's is usually larger: facility management commands, not modelled) |
-| CICS QR TCB single-engine limit | **Real** | |
+| CICS QR TCB single-engine limit | **Real limit, pooled reporting approximation** | The region statistics show QR dispatch time divided by the measured interval ([CICS TS 6 Performance Guide PDF p.19, printed 11](https://www.ibm.com/docs/en/SSGMCP_6.1.0/pdf/performance_pdf.pdf#page=19)). Every AOR on an image uses that image's pooled QR load, capped at continuous dispatch and averaged across measured ticks (APPROX). |
 | CICS dynamic storage and SOS | **Real concept**, FICTIONAL sizes | Per AOR: EDSA in use = base + leak + tasks × per-task storage (CICS Performance p.73); default EDSALIM 800 MB (p.73), settable while running (p.76). In-flight tasks (min of MXT and offered concurrency) above what EDSALIM holds put the region short on storage: it delivers cap × (cap ÷ in-flight)^0.5 task slots (APPROX thrash), so a higher MXT never helps and MXT at the cap avoids the thrash (p.78). A cushion keeps ≥ 10 tasks (APPROX). Storage manager statistics in the SMF 110 view: EDSA peak, EDSALIM, SOS time (`src/sim/subsys/cics.ts`, `src/content/subsys.ts` `CICS_STORAGE`) |
 | Db2 address space placement guidance | **Real (IBM)** | |
 | Db2 package backout and other teams’ rollouts | **Game rule with a real Db2 operation** | `REBIND PACKAGE SWITCH(PREVIOUS)` swaps in a valid previous package copy ([Db2 13 for z/OS Command Reference, PDF pp.178–179 (printed 162–163)](https://www.ibm.com/docs/en/SSEPEK_13.0.0/pdf/db2z_13_comrefbook.pdf#page=178)). Immediate effect, deployment scheduling, rollout CPU benefits and trust costs are game rules. |

@@ -46,6 +46,7 @@ export type EvidenceMetric =
   | 'WM_READY'
   | 'DBAT_QUEUE'
   | 'QR_WAIT'
+  | 'QR_BUSY'
   | 'MXT_WAIT'
   | 'FAIL_PCT'
   | 'ROLLBACK_PCT'
@@ -156,6 +157,7 @@ export const EVIDENCE_METRICS: Record<EvidenceMetric, EvidenceMetricDef> = {
   // restart, -DISPLAY DDF DETAIL, Db2 13 Command Reference p.303), shown per Db2 member per hour.
   DBAT_QUEUE: { label: 'DBAT queue', unit: '', mechanisms: ['THREAD_LIMIT'], triggers: [], notableAt: 5, weight: 1, relations: OWN },
   QR_WAIT: { label: 'QR wait ms/txn', unit: 'ms', mechanisms: ['QR_TCB'], triggers: [], notableAt: 5, weight: 1, relations: OWN },
+  QR_BUSY: { label: 'QR dispatch/interval %', unit: '%', mechanisms: ['QR_TCB'], triggers: [], notableAt: 90, weight: 1, relations: ['server'] },
   MXT_WAIT: { label: 'MXT wait ms/txn', unit: 'ms', mechanisms: ['THREAD_LIMIT'], triggers: [], notableAt: 5, weight: 1, relations: OWN },
   FAIL_PCT: { label: 'failed % of transactions', unit: '%', mechanisms: ['ROUTING'], triggers: [], notableAt: 1, weight: 1, relations: OWN },
   // Db2 accounting class 1 rollbacks (QWACABRT / (QWACCOMM + QWACABRT), RT-23): the units a client abandoned, which
@@ -236,9 +238,8 @@ export interface PredicateOption {
    * two halves of a surge or a regression describe one piece of work. */
   sameWork?: true;
   /** The symptoms this ruling-out option rules out (RT-34). A predicate with tied options is met only when every
-   * symptom the first predicate showed, on that same incident, has a matching option: a CICS slot queue needs the QR
-   * wait, a DBAT queue its own cost, an initiator wait the jobs' CPU wait. A normal cost per transaction therefore
-   * does not rule out QR saturation. */
+   * symptom the first predicate showed has a matching option: a CICS slot queue needs a serving region's QR
+   * dispatch or its own QR wait, a DBAT queue its own cost, an initiator wait the jobs' CPU wait. */
   rulesOut?: EvidenceMetric[];
 }
 
@@ -262,6 +263,8 @@ export const PROOF = {
   cappedPct: 5,
   capDelayPct: 5,
   readyLowPct: 5,
+  // FICTIONAL: separate the SOS and QR saturation hours in the game's CICS model.
+  qrBusyPct: 70,
   normalBand: 0.15,
   surgeRatio: 1.25,
   regressionRatio: 1.3,
@@ -381,7 +384,7 @@ export const MECHANISM_RECIPES: Readonly<Record<Mechanism, ProofRecipe>> = {
     options: [below('MXT_WAIT', 5, SELF), below('DELAY_CPU', PROOF.delayPct, ['server'])],
   }] },
   // The ruling-out half is tied to the symptom (RT-34): a CICS slot queue's nearest look-alike is QR saturation,
-  // which holds MXT slots longer at an unchanged cost per transaction, so only the QR wait rules it out. A DBAT
+  // which holds MXT slots longer at an unchanged cost per transaction, so the recipe reads QR dispatch or wait. A DBAT
   // queue and an initiator wait keep the cost and job readings. MXT limits concurrent user tasks (CICS Performance
   // PDF p.89, printed 81) and QRMODDLY is a dispatched task's wait for QR redispatch (CICS Monitoring PDF p.295,
   // printed 287), so a task waiting on QR still holds its slot.
@@ -389,11 +392,12 @@ export const MECHANISM_RECIPES: Readonly<Record<Mechanism, ProofRecipe>> = {
     label: 'queued for a slot: MXT wait ≥ 5 ms/txn or DBAT queue ≥ 5 per hour, the region short on storage (SOS), or the jobs\' initiator wait ≥ 25 %',
     options: [notable('MXT_WAIT', SELF), notable('DBAT_QUEUE', SELF), notable('SOS_MIN', ['server']), notable('JOB_INIT', SELF)],
   }, {
-    label: 'the extra wait was the slot, not slower work: QR wait < 5 ms/txn for a CICS slot queue, CPU per transaction within ±15 % of normal for a DBAT queue, or the jobs\' CPU wait < 25 % for an initiator wait',
+    label: `the extra wait was the slot, not slower work: QR dispatch/interval < ${PROOF.qrBusyPct} % at the serving region or QR wait < 5 ms/txn for a CICS slot queue, CPU per transaction within ±15 % of normal for a DBAT queue, or the jobs' CPU wait < 25 % for an initiator wait`,
     options: [
       { ...normal('CPU_PER_TXN', SELF), rulesOut: ['DBAT_QUEUE'] },
       { ...normal('CPU_VS_BASE', SELF), rulesOut: ['DBAT_QUEUE'] },
       { ...below('QR_WAIT', 5, SELF), rulesOut: ['MXT_WAIT', 'SOS_MIN'] },
+      { ...below('QR_BUSY', PROOF.qrBusyPct, ['server']), rulesOut: ['MXT_WAIT', 'SOS_MIN'] },
       { ...below('JOB_CPU', PROOF.jobWaitPct, SELF), rulesOut: ['JOB_INIT'] },
     ],
   }] },
@@ -499,6 +503,6 @@ export const METRIC_TIER: Record<EvidenceMetric, 0 | 1 | 2> = {
   DELAY_CPU: 0, DELAY_ZIIP: 0, DELAY_IO: 0, DELAY_STO: 0, DELAY_CAP: 0, DELAY_OTHER: 0, WM_LOCK: 0, WM_READY: 0,
   PRSM_DELAY: 1, CAPPED: 1, CPC_BUSY: 1, LPAR_BUSY: 1, CAPACITY_ADJ: 1, JOB_APPL: 1,
   CPU_VS_BASE: 2, LOCK_WAIT: 2, DB2_HOLDER: 2, DB2_DRAIN_LOCK: 2, DB2_CLAIM_RELEASE: 2, SYNC_IO: 2, CF_WAIT: 2, CF_SYNC: 2, CF_ASYNC_PCT: 2, DASD_DISC: 2, DASD_IOSQ: 2, DASD_RESP: 2,
-  SOS_MIN: 2, DBAT_QUEUE: 2, QR_WAIT: 2, MXT_WAIT: 2, FAIL_PCT: 2, ROLLBACK_PCT: 2,
+  SOS_MIN: 2, DBAT_QUEUE: 2, QR_WAIT: 2, QR_BUSY: 2, MXT_WAIT: 2, FAIL_PCT: 2, ROLLBACK_PCT: 2,
   JOB_CPU: 2, JOB_IO: 2, JOB_LOCK: 2, JOB_DB2: 2, JOB_SWAP: 2, JOB_INIT: 2, JOB_ABEND: 2,
 };

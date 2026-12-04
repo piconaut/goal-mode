@@ -705,7 +705,7 @@ out) the discriminator. Recipes live in `content/evidence.ts` beside the metrics
 | CPU_CAPACITY | as above | CPC or image busy ≥ 90 %, or a capacity adjustment below 100 |
 | CAPPING | as above, or CAP delay ≥ 10 % (a group cap's delay is CAP, not CPU) | Partition Data capped (WLM%) ≥ 5 % on that host, or CAP delay on the class |
 | DEPENDENCY | the server's class delayed (CPU delay ≥ 10 %, or velocity under goal) | the hurt class's own CPU delay low (< 10 %), or its work-manager state "waiting" |
-| THREAD_LIMIT | MXT wait, SOS on a region, or queued-DBAT count up; initiator wait for jobs | the symptom's own look-alike ruled out: QR wait < 5 ms/txn for a CICS slot queue, CPU per transaction normal for a DBAT queue, the jobs' CPU wait low for initiators |
+| THREAD_LIMIT | MXT wait, SOS on a region, or queued-DBAT count up; initiator wait for jobs | low QR dispatch/interval on the serving region or QR wait < 5 ms/txn for a CICS slot queue, CPU per transaction normal for a DBAT queue, the jobs' CPU wait low for initiators |
 | CF_SERVICE | CF time per transaction ≥ 5 ms or past its normal band (Db2 101) | the CF itself slow: sync time or async conversion past twice its normal, or ≥ `PEER_SLOW_RATIO` × the best CF (CF Activity) |
 | IO | I/O waits on the hurt work (WLMGL, Db2 101, SMF 30) | DASD itself slow: DISC, IOSQ or response past twice normal, or DISC or response at ≥ `PEER_SLOW_RATIO` × the all-LCU median (DASD Activity) |
 | DEMAND_SURGE | ended rate ≥ 1.25 × baseline on the surging workload | its CPU per transaction within ±15 % of baseline |
@@ -762,12 +762,12 @@ claim. Where the build differs from the table:
   other/UNK delay up ≥ 10 points over its normal (DDF's wait on a starved Db2 shows there, not as its CPU delay; a
   healthy DDF row already spends 50–75 % there, so the table's fixed line would pass every DDF row), against its own CPU delay
   < 10 % or a CICS class's READY < 5 %. SYSWKM velocity under goal is not an option: the pin does not carry the goal.
-- **THREAD_LIMIT's ruling-out options are tied to the symptom** that met the first predicate (`rulesOut`, RT-34): a
-  CICS slot queue (`MXT_WAIT`, or `SOS_MIN` on a region) needs QR wait < 5 ms/txn on the hurt work, because tasks
-  held on a saturated QR TCB keep their MXT slots longer at an unchanged cost per transaction; a DBAT queue needs CPU
-  per transaction normal, and an initiator wait the jobs' CPU wait < 25 %. Every symptom the first predicate shows
-  needs its own reading on that incident, so a CICS queue beside a DBAT queue needs both; a grouped RCA's rows are
-  pooled, but a tie is per incident. HARDWARE_FAULT's ruling-out half stays
+- **THREAD_LIMIT's ruling-out options are tied to the symptom** that met the first predicate (`rulesOut`). For a
+  CICS slot queue, either the work's QR wait is < 5 ms/txn or a serving region's QR dispatch/interval is below
+  `PROOF.qrBusyPct` (FICTIONAL). To use dispatch with a `SOS_MIN` pin, read the same AOR. A low region
+  reading can cover every incident it served whose evidence window includes the pin (RT-36). A DBAT queue needs
+  normal CPU per transaction, and an initiator wait needs the jobs' CPU wait < 25 %. A CICS queue beside a DBAT queue
+  still needs both readings. HARDWARE_FAULT's ruling-out half stays
   *or*: either normal reading counts, so the recipe stays two pins. HARDWARE_FAULT's second half also accepts the
   work's own CPU delay low.
 - **Cost pins carry their row's rate** (`pin.rate`), so DEMAND_SURGE and a change regression are each provable from

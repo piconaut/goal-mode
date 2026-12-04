@@ -135,12 +135,14 @@ export interface SmfHour {
   db2Contention?: Record<string, Db2ContentionCounters>;
 }
 
-/** CICS storage manager statistics for one region over an hour. */
+/** CICS statistics for one region over an hour. */
 export interface CicsStorageHour {
   peakMb: number;
   limitMb: number;
   /** Seconds the region spent short on storage. */
   sosSec: number;
+  /** Pooled QR dispatch and measured interval seconds. Older saves have no QR sample for their recorded ticks. */
+  qrDispatch?: { dispatchSec: number; intervalSec: number };
   /** Transactions that abended in this region (the region's transaction statistics, XMRAENDC); absent when none. */
   abends?: number;
 }

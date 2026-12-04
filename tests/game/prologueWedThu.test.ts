@@ -277,6 +277,18 @@ describe('the reference route through Wednesday and Thursday (PRO-05)', () => {
           expect(r.pins.find((p) => p.id === pinId)).toMatchObject({ metric, subject, tick: hourEnd });
         }
         for (const pinId of [28, 29]) expect(r.pins.find((p) => p.id === pinId)!.value).toBeLessThan(5);
+        const group = r.incidents.filter((i) => (i.rcaGroup ?? i.id) === filed!.id);
+        expect(group.map((i) => i.workloadId).sort()).toEqual(['PAYMQ', 'RBANK']);
+        const sos = r.pins.find((p) => p.id === 27)!;
+        const cpu = r.pins.find((p) => p.id === 30)!;
+        const out = addPin(r, MIDWEST_PROLOGUE, { source: 'CICS_STORAGE', hour: '3:11', region: 'CICSAOR2', metric: 'QR_BUSY' });
+        expect(out.ok, out.message).toBe(true);
+        const busy = out.run.pins.at(-1)!;
+        expect(busy).toMatchObject({ source: 'CICS statistics', metric: 'QR_BUSY', subject: 'CICSAOR2', tick: hourEnd });
+        expect(busy.value).toBeLessThan(PROOF.qrBusyPct);
+        const groupedProof = judgeProof(out.run, MIDWEST_PROLOGUE, group, 'THREAD_LIMIT', 'APPLICATION_ERROR', [sos, busy, cpu]);
+        expect(groupedProof.mechanism.complete).toBe(true);
+        expect(groupedProof.trigger.complete).toBe(true);
       }
     }
   }, 240_000);

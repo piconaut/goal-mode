@@ -126,7 +126,8 @@ export function lparDemand(t: TickCtx, l: LparConfig): void {
       sos: eff < c.maxTasks && inFlight > cap,
     });
   }
-  if (storage.length) t.cicsStorageBy[l.id] = storage;
+  // APPROX: all AORs on this image share the pooled QR load. Offered load above one engine means continuous dispatch.
+  if (storage.length) t.cicsStatsBy[l.id] = { storage, qrBusyFrac: Math.min(1, qr.qrBusy) };
   // Task-slot queues persist across ticks: offered load above MXT / MAXDBAT builds a backlog that only
   // drains at limit / hold time, and times out (MAXCONQW for DDF).
   const slotQ = (kind: 'MXT' | 'DBAT', on: boolean, rate: number, holdW: number, refW: number, limit: number, timeoutSec: number) => {

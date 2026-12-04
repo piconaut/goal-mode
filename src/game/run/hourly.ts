@@ -183,7 +183,17 @@ export function accumulateHour(run: RunState, h = copyHourForAdvance(run)): RunS
       const cicsStorage = (h.cicsStorage ??= {});
       const a = cicsStorage[x.region];
       const abends = (a?.abends ?? 0) + (lt.cicsAbends?.[x.region] ?? 0);
-      cicsStorage[x.region] = { peakMb: Math.max(a?.peakMb ?? 0, x.inUseMb), limitMb: x.limitMb, sosSec: (a?.sosSec ?? 0) + (x.sos ? TICK_SEC : 0), ...(abends > 0 ? { abends } : {}) };
+      const qrDispatch = lt.qrBusyFrac === undefined ? a?.qrDispatch : {
+        dispatchSec: (a?.qrDispatch?.dispatchSec ?? 0) + lt.qrBusyFrac * TICK_SEC,
+        intervalSec: (a?.qrDispatch?.intervalSec ?? 0) + TICK_SEC,
+      };
+      cicsStorage[x.region] = {
+        peakMb: Math.max(a?.peakMb ?? 0, x.inUseMb),
+        limitMb: x.limitMb,
+        sosSec: (a?.sosSec ?? 0) + (x.sos ? TICK_SEC : 0),
+        ...(abends > 0 ? { abends } : {}),
+        ...(qrDispatch ? { qrDispatch } : {}),
+      };
     }
   }
   const db2 = run.sim.last.db2Contention;

@@ -1081,6 +1081,14 @@ export const IDENTITIES: Identity[] = [
         for (const s of regions) {
           c.ok(s.peakMb >= 0 && s.sosSec >= 0 && s.sosSec <= 3600, where(`${s.region} storage statistics`));
           c.ok((s.abends ?? 0) >= 0, where(`${s.region} transaction abends non-negative`));
+          // The region's CICS dispatcher ratio is dispatch time / interval time (CICS TS 6 Performance Guide
+          // PDF p.19, printed 11). The model uses the image's pooled QR dispatch time for each of its AORs.
+          const qr = last.cicsStorage?.[s.region]?.qrDispatch;
+          if (qr) {
+            c.ok(qr.intervalSec > 0 && qr.intervalSec <= 3600, where(`${s.region} QR measured interval`));
+            c.close(s.qrBusyPct ?? NaN, (qr.dispatchSec / qr.intervalSec) * 100, ROUNDING, where(`${s.region} QR dispatch/interval`));
+            c.ok((s.qrBusyPct ?? NaN) >= 0 && (s.qrBusyPct ?? NaN) <= 100, where(`${s.region} QR dispatch percentage in range`));
+          } else c.ok(s.qrBusyPct === undefined, where(`${s.region} QR dispatch unavailable without measurements`));
         }
         // Game rule (PT-52): a sick region's abends (XMRAENDC, kept per region) are transactions the CICS work failed,
         // so the regions' abends never exceed the failed CICS transactions of the hour.
